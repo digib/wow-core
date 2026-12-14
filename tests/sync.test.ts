@@ -23,6 +23,8 @@ function emptyProject(): string {
 
 before(() => {
   copyTree(wow, clone);
+  // A source as the core is: a repository's record of the core it took is its own (digib/wow-core#4)
+  rmSync(join(clone, '.wow/core'), { force: true });
   git(clone, 'init', '-q');
   git(clone, 'add', '-A');
   git(clone, 'commit', '-qm', 'check');

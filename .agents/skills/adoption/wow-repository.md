@@ -79,7 +79,8 @@ repository's own, one `own <path>` line each. The PR's title names the version
 - **The own paths** are the repository's root `WOW.md`, `README.md`, `AGENTS.md` and `ROADMAP.md`, and any other
   file it must hold differently (an organisation's `.claude/settings.json`, whose commit line names
   its own agents' account). Each is an `own` line: one given after `take`'s version is added to the
-  record's, and one is dropped by editing the record on the hop's branch. An own folder (`own docs/`) is
+  record HEAD has, and one is dropped by editing the record on the hop's branch after `take`, which
+  writes it whole. An own folder (`own docs/`) is
   kept whole as it was, what the core adds or removes in it aside. The record isn't removed but with the
   core itself.
 - **The core's tags stay out of the repository's own:** fetched only as above, or from a remote added
