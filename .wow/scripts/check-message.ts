@@ -175,11 +175,13 @@ export function problems(kind: 'commit' | 'pr', raw: string, template = SECTIONS
   return found;
 }
 
-if (import.meta.main) {
-  const [kind, file] = process.argv.slice(2);
+if (import.meta.main) process.exitCode = await main(process.argv.slice(2));
+
+/** The command line's check: its exit code */
+async function main([kind, file]: string[]): Promise<number> {
   if ((kind !== 'commit' && kind !== 'pr') || !file) {
     console.error('usage: check-message.ts commit|pr <file>');
-    process.exit(2);
+    return 2;
   }
   const text = readFileSync(file === '-' ? 0 : file, 'utf8');
   const found = problems(kind, text, sections(), reviews());
@@ -187,7 +189,7 @@ if (import.meta.main) {
     let keys: Key[];
     try { keys = keysOf(existsSync('WOW.md') ? readFileSync('WOW.md', 'utf8') : ''); } catch (error) {
       console.log(`WOW.md: ${(error as Error).message}`);
-      process.exit(1);
+      return 1;
     }
     const subject = subjectProblem(text, keys);
     if (subject) found.unshift(subject);
@@ -196,5 +198,5 @@ if (import.meta.main) {
   // sent (digib/wow#505): the workflow sees a body whoever wrote it
   if (kind === 'pr') found.push(...await skillGates(process.cwd(), (gate) => gate.body?.(text, process.cwd())));
   for (const problem of found) console.log(problem);
-  process.exit(found.length ? 1 : 0);
+  return found.length ? 1 : 0;
 }

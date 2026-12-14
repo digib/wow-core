@@ -162,16 +162,20 @@ export function check(raw: string, today: string): { errors: string[]; summary: 
   return { errors, summary };
 }
 
-if (import.meta.main) {
+if (import.meta.main) process.exitCode = main();
+
+/** The check of the accessibility record: its exit code */
+function main(): number {
   if (!existsSync(RECORD)) {
     console.error(`${RECORD}: no record: start it from .agents/skills/accessibility/record-template.md`);
-    process.exit(1);
+    return 1;
   }
   const { errors, summary } = check(readFileSync(RECORD, 'utf8'), today());
   if (errors.length) {
     for (const e of errors) console.error(e);
     console.error(`${errors.length} thing${errors.length === 1 ? '' : 's'} the accessibility record lacks`);
-    process.exit(1);
+    return 1;
   }
   console.log(`Accessibility's record holds: ${summary}`);
+  return 0;
 }

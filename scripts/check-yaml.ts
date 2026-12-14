@@ -27,5 +27,5 @@ if (import.meta.main) {
   const errors = yamlErrors(files);
   for (const error of errors) console.error(`  ${error}`);
   if (!errors.length) console.log(`  ${files.length} files parse`);
-  process.exit(errors.length ? 1 : 0);
+  process.exitCode = errors.length ? 1 : 0;
 }

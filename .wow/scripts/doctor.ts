@@ -141,5 +141,5 @@ if (import.meta.main) {
     console.log(`${r.ok ? 'ok  ' : 'fail'} ${r.name.padEnd(width)}  ${r.said}`);
     if (!r.ok && r.fix) console.log(`     → ${r.fix}`);
   }
-  if (results.some((r) => !r.ok)) process.exit(1);
+  if (results.some((r) => !r.ok)) process.exitCode = 1;
 }

@@ -323,11 +323,14 @@ function asTasks(asks: ReturnType<typeof asksSince>): string {
   return out.replace(/\n$/, '');
 }
 
-if (import.meta.main) {
+if (import.meta.main) process.exitCode = await main();
+
+/** The command line's sync, check or asks: its exit code */
+async function main(): Promise<number> {
   const [dir, mode = '', format = ''] = process.argv.slice(2);
   if (!dir || !existsSync(dir) || !['', '--check', '--force', '--asks'].includes(mode) || (format && !(mode === '--asks' && format === '--json'))) {
     console.error('usage: sync.ts <project dir> [--check|--force|--asks [--json]]');
-    process.exit(2);
+    return 2;
   }
   const target = resolve(dir);
   // release-notes.ts and commits.ts read the git of the directory they run in
@@ -342,16 +345,16 @@ if (import.meta.main) {
   if (mode === '--asks') {
     if (!last) {
       console.error(`${readFrom || lockFile} names no sync: run sync.ts first.`);
-      process.exit(1);
+      return 1;
     }
     if (!knows(last)) {
       console.error(pullFirst(last));
-      process.exit(1);
+      return 1;
     }
     const asks = asksSince(last);
     if (format === '--json') console.log(JSON.stringify(asks, null, 2));
     else console.log(asks.length ? asTasks(asks) : `Nothing asked since the last sync (${last}).`);
-    process.exit(0);
+    return 0;
   }
 
   const stack = list('stack', join(target, 'WOW.md'));
@@ -359,14 +362,14 @@ if (import.meta.main) {
   const unknown = stack.filter((t) => !known.includes(t));
   if (unknown.length) {
     console.error(`WOW.md's stack: wow has no ${unknown.join(', ')} (stack/: ${known.join(', ') || 'none yet'})`);
-    process.exit(2);
+    return 2;
   }
   const { agents, named } = codingAgents(join(target, 'WOW.md'));
   const knownAgents = codingAgentsKnown();
   const unknownAgents = agents.filter((a) => !knownAgents.includes(a));
   if (unknownAgents.length) {
     console.error(`WOW.md's coding-agents: wow has no adapter for ${unknownAgents.join(', ')} (coding-agents/: ${knownAgents.join(', ')})`);
-    process.exit(2);
+    return 2;
   }
   if (!named) console.log(`agents    WOW.md names no coding-agents: taking ${agents.join(', ')}, as before; name the project's (adoption skill, 2. WOW.md)`);
   const adapters = new Map<string, Adapter>();
@@ -381,10 +384,10 @@ if (import.meta.main) {
   }
   const clashing = clashes(stack);
   for (const clash of clashing) console.error(`${clash}: one folder can't hold both; rename one in wow`);
-  if (clashing.length) process.exit(2);
+  if (clashing.length) return 2;
   if (gitWow('status', '--porcelain') && mode !== '--check') {
     console.error('wow has uncommitted changes: commit them first, so the copies name a commit that has them.');
-    process.exit(1);
+    return 1;
   }
   const sha = gitWow('rev-parse', '--short', 'HEAD');
   const stamp = `${STAMP}${sha} by its scripts/sync.ts: don't edit here. A difference goes in WOW.md.`;
@@ -400,16 +403,16 @@ if (import.meta.main) {
   const refusal = untakeable(target, written);
   if (refusal) {
     console.error(refusal);
-    process.exit(2);
+    return 2;
   }
   let ci: boolean;
   try { ci = ciOn(existsSync(join(target, 'WOW.md')) ? readFileSync(join(target, 'WOW.md'), 'utf8') : ''); } catch (error) {
     console.error((error as Error).message);
-    process.exit(2);
+    return 2;
   }
   try { agentsOf(target); } catch (error) {
     console.error((error as Error).message);
-    process.exit(2);
+    return 2;
   }
   const taken = new Set([...recorded.keys()].map(unit));
   const stateOf = (f: string, have: string, want: string, was: string) => have === want ? 'current'
@@ -579,7 +582,7 @@ if (import.meta.main) {
     console.log(releaseNotes(last));
   }
 
-  if (mode === '--check') process.exit(status);
+  if (mode === '--check') return status;
   mkdirSync(dirname(lockFile), { recursive: true });
   writeFileSync(lockFile, `${newLock.join('\n')}\n`);
   if (existsSync(oldLockFile)) console.log('gone      .wow-version: now .wow/version; remove it from the project');
@@ -601,5 +604,5 @@ if (import.meta.main) {
       console.log(`linked    ${link}`);
     }
   }
-  process.exit(status);
+  return status;
 }

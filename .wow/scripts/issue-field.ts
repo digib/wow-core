@@ -111,6 +111,6 @@ if (import.meta.main) {
   } catch (error) {
     if (!(error instanceof Refused)) throw error;
     console.error(error.message);
-    process.exit(1);
+    process.exitCode = 1;
   }
 }

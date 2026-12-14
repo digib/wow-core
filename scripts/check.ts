@@ -22,10 +22,12 @@ const STEPS: [string, string[]][] = [
   ['Stories', ['node', '.agents/skills/ux/check-stories.ts']],
 ];
 
-for (const [name, [command, ...args]] of STEPS) {
+// The first step failing ends it, and sets the exit code
+const failed = STEPS.find(([name, [command, ...args]]) => {
   console.log(`› ${name}`);
-  if (spawnSync(command, args, { stdio: 'inherit' }).status !== 0) {
-    console.error(`✗ ${name} failed`);
-    process.exit(1);
-  }
+  return spawnSync(command, args, { stdio: 'inherit' }).status !== 0;
+});
+if (failed) {
+  console.error(`✗ ${failed[0]} failed`);
+  process.exitCode = 1;
 }
