@@ -12,41 +12,46 @@ import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { analyze, isListed, record, sitemap, TAGS } from './accessibility.ts';
 
-const { values, positionals } = parseArgs({ allowPositionals: true, options: { limit: { type: 'string' } } });
-const [address, ...given] = positionals;
-if (!address || !/^https?:\/\//.test(address)) {
-  console.error('Usage: live.ts <address> [--limit <n>] [path ...]: the site\'s address, with https://');
-  process.exit(1);
-}
-const limit = values.limit === undefined ? undefined : Number(values.limit);
-if (limit !== undefined && !(Number.isInteger(limit) && limit > 0)) {
-  console.error(`--limit ${values.limit}: a number of pages, 1 or more`);
-  process.exit(1);
-}
-const paths = (given.length ? given : await sitemap(address)).slice(0, limit);
-const listed = record();
+process.exitCode = await main();
 
-const browser = await chromium.launch();
-const page = await (await browser.newContext()).newPage();
-console.log(`# Live scan of ${address}\n\n${paths.length} pages, ${new Date().toISOString().slice(0, 10)}, tags ${TAGS.join(', ')}.`);
-let read = 0;
-for (const path of paths) {
-  try {
-    const response = await page.goto(new URL(path, address).href, { waitUntil: 'load' });
-    const { violations, undecided } = await analyze(page, listed);
-    read++;
-    console.log(`\n## ${path}\n\n${response?.status() ?? 'No answer'}: ${violations.length} violations, ${undecided.length} undecided.`);
-    for (const [kind, found] of [['Violations', violations], ['Undecided', undecided]] as const) {
-      if (!found.length) continue;
-      console.log(`\n### ${kind}\n`);
-      for (const f of found) {
-        const known = kind === 'Violations' && isListed(f, listed);
-        console.log(`- \`${f.rule}\` \`${f.element.replace(/`/g, "'")}\`${known ? ' (listed)' : ''}: ${f.help}`);
-      }
-    }
-  } catch (error) {
-    console.log(`\n## ${path}\n\nNot read: ${(error as Error).message.split('\n')[0]}`);
+/** The scan of the pages asked for: its exit code */
+async function main(): Promise<number> {
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: { limit: { type: 'string' } } });
+  const [address, ...given] = positionals;
+  if (!address || !/^https?:\/\//.test(address)) {
+    console.error('Usage: live.ts <address> [--limit <n>] [path ...]: the site\'s address, with https://');
+    return 1;
   }
+  const limit = values.limit === undefined ? undefined : Number(values.limit);
+  if (limit !== undefined && !(Number.isInteger(limit) && limit > 0)) {
+    console.error(`--limit ${values.limit}: a number of pages, 1 or more`);
+    return 1;
+  }
+  const paths = (given.length ? given : await sitemap(address)).slice(0, limit);
+  const listed = record();
+
+  const browser = await chromium.launch();
+  const page = await (await browser.newContext()).newPage();
+  console.log(`# Live scan of ${address}\n\n${paths.length} pages, ${new Date().toISOString().slice(0, 10)}, tags ${TAGS.join(', ')}.`);
+  let read = 0;
+  for (const path of paths) {
+    try {
+      const response = await page.goto(new URL(path, address).href, { waitUntil: 'load' });
+      const { violations, undecided } = await analyze(page, listed);
+      read++;
+      console.log(`\n## ${path}\n\n${response?.status() ?? 'No answer'}: ${violations.length} violations, ${undecided.length} undecided.`);
+      for (const [kind, found] of [['Violations', violations], ['Undecided', undecided]] as const) {
+        if (!found.length) continue;
+        console.log(`\n### ${kind}\n`);
+        for (const f of found) {
+          const known = kind === 'Violations' && isListed(f, listed);
+          console.log(`- \`${f.rule}\` \`${f.element.replace(/`/g, "'")}\`${known ? ' (listed)' : ''}: ${f.help}`);
+        }
+      }
+    } catch (error) {
+      console.log(`\n## ${path}\n\nNot read: ${(error as Error).message.split('\n')[0]}`);
+    }
+  }
+  await browser.close();
+  return read ? 0 : 1;
 }
-await browser.close();
-if (!read) process.exit(1);

@@ -202,17 +202,20 @@ export function repoWowMd(repo: string): string {
   }
 }
 
-if (import.meta.main) {
+if (import.meta.main) process.exitCode = main() ?? process.exitCode;
+
+/** The setup of the repository given: its exit code where it stops early, the exit code set along the way where it runs to its end */
+function main(): number | undefined {
   const [repo, ...rest] = process.argv.slice(2);
   const args = argsOf(rest);
   if (!repo?.includes('/') || !args) {
     console.error('usage: setup-github.ts <owner>/<repo> [project number] [WOW.md file]');
-    process.exit(2);
+    return 2;
   }
   const wowMdFile = args.wowMdFile;
   if (wowMdFile && !existsSync(wowMdFile)) {
     console.error(`No such file: ${wowMdFile}`);
-    process.exit(2);
+    return 2;
   }
   const [owner, repoName] = repo.split('/');
   // The organisation's issue types and fields (the issues skill, Types and fields), read before
@@ -223,18 +226,18 @@ if (import.meta.main) {
     fields = orgNames(owner, 'issue-fields').split('\n');
   } catch (error) {
     console.error((error as Error).message);
-    process.exit(1);
+    return 1;
   }
   // The WOW.md given, or the repository's: its roles, its sprint and its Project, read before anything is made
   let wowMd: string;
   try { wowMd = wowMdFile ? readFileSync(wowMdFile, 'utf8') : repoWowMd(repo); } catch (error) {
     console.error((error as Error).message);
-    process.exit(1);
+    return 1;
   }
   let sprint: ReturnType<typeof sprintOf>, project: ReturnType<typeof projectOf>;
   try { sprint = sprintOf(wowMd); project = projectOf(owner, args.number, wowMd); keysOf(wowMd); ciOn(wowMd); } catch (error) {
     console.error((error as Error).message);
-    process.exit(2);
+    return 2;
   }
   const labels = gh('label', 'list', '-R', repo, '--limit', '200', '--json', 'name', '--jq', '.[].name').split('\n');
   const label = (name: string, color: string, description: string) => {
@@ -302,13 +305,13 @@ if (import.meta.main) {
 
   if (!project) {
     console.log("No Project: its Iteration field is skipped (no number given, and no project: in the WOW.md), as for a project planning by milestone");
-    process.exit();
+    return;
   }
   const projectId = gh('project', 'view', project.number, '--owner', project.owner, '--format', 'json', '--jq', '.id');
   const projectFields = gh('project', 'field-list', project.number, '--owner', project.owner, '--format', 'json', '--jq', '.fields[].name').split('\n');
   if (projectFields.includes('Iteration')) {
     console.log("The Project's Iteration field exists");
-    process.exit();
+    return;
   }
   const sprints = iterations(sprint);
   const listed = sprints.map((it) => `{title:"${it.title}",startDate:"${it.startDate}",duration:${it.duration}}`).join(',');

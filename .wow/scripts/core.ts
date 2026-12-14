@@ -119,23 +119,26 @@ export function take(version: string, own: string[] = []): string[] {
   return said;
 }
 
-if (import.meta.main) {
+if (import.meta.main) process.exitCode = main(process.argv.slice(2));
+
+/** The command line's command: its exit code */
+function main([command, version, ...own]: string[]): number {
   process.chdir(git('rev-parse', '--show-toplevel'));
-  const [command, version, ...own] = process.argv.slice(2);
   if (command === 'take' && version) {
     try {
       for (const line of take(version, own)) console.log(`  ${line}`);
     } catch (error) {
       console.error(`✗ ${(error as Error).message}`);
-      process.exit(1);
+      return 1;
     }
     console.log(`✓ ${RECORD}: the core's ${version}. Commit the merge: git commit -m "Merge wow-core ${version}"`);
-  } else if (command === 'check' && !version) {
+    return 0;
+  }
+  if (command === 'check' && !version) {
     const found = exactness();
     for (const problem of found) console.error(`✗ ${problem}`);
-    process.exit(found.length ? 1 : 0);
-  } else {
-    console.error('usage: core.ts take <version> [<own path>...] | core.ts check');
-    process.exit(2);
+    return found.length ? 1 : 0;
   }
+  console.error('usage: core.ts take <version> [<own path>...] | core.ts check');
+  return 2;
 }

@@ -192,22 +192,26 @@ export function check(dir: string, testDirs: string[]): { errors: string[]; stor
   return { errors: errors.sort(), stories: fileOf.size };
 }
 
-if (import.meta.main) {
+if (import.meta.main) process.exitCode = main();
+
+/** The check of WOW.md's stories: its exit code */
+function main(): number {
   const dir = setting('stories', 'docs/user-stories').replace(/\/$/, '');
   const testDirs = list('tests');
   if (!existsSync(dir)) {
     console.log(`No ${dir}/: no stories to check (WOW.md's stories says where they are)`);
-    process.exit(0);
+    return 0;
   }
   if (!existsSync(`${dir}/README.md`)) {
     console.error(`${dir}/README.md: no index of the stories`);
-    process.exit(1);
+    return 1;
   }
   const { errors, stories } = check(dir, testDirs.length ? testDirs : ['tests']);
   if (errors.length) {
     for (const e of errors) console.error(e);
     console.error(`${errors.length} disagreement${errors.length === 1 ? '' : 's'} between the stories, journeys and tests`);
-    process.exit(1);
+    return 1;
   }
   console.log(`Stories, journeys and tests agree: ${stories} stories in ${dir}/`);
+  return 0;
 }

@@ -198,5 +198,5 @@ if (import.meta.main) {
     console.error(`${name}: isn't wow's, and isn't in \`WOW.md\`'s Additions: its line there says why it's this project's, or which pack's it is (documentation skill, A rule's home)`);
     failed = true;
   }
-  process.exit(failed ? 1 : 0);
+  process.exitCode = failed ? 1 : 0;
 }

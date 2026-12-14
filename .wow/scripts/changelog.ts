@@ -40,8 +40,9 @@ if (import.meta.main) {
   const [version, date, notes, url] = process.argv.slice(2);
   if (!version || !date || !notes || !url) {
     console.error('usage: changelog.ts <version> <date> <notes file> <compare or release URL>');
-    process.exit(2);
+    process.exitCode = 2;
+  } else {
+    const changelog = existsSync(FILE) ? readFileSync(FILE, 'utf8') : HEAD;
+    writeFileSync(FILE, addRelease(changelog, version, date, readFileSync(notes, 'utf8'), url));
   }
-  const changelog = existsSync(FILE) ? readFileSync(FILE, 'utf8') : HEAD;
-  writeFileSync(FILE, addRelease(changelog, version, date, readFileSync(notes, 'utf8'), url));
 }

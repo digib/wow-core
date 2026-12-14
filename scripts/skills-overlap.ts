@@ -297,27 +297,30 @@ async function besideReport(projects: string, wows: string) {
   for (const { at, closest: k, score: s } of onlyTheirs) console.log(`        wow:${theirs![at]!.line}${closest('project', mine![k], s)}\n        ${cut(theirs![at]!.text)}\n`);
 }
 
-if (import.meta.main) {
+if (import.meta.main) process.exitCode = await main();
+
+/** The command line's report: its exit code */
+async function main(): Promise<number> {
   const args = process.argv.slice(2);
   const at = args.indexOf('--since');
   const since = at >= 0 ? args.splice(at, 2)[1] : undefined;
   const [dir, ...rest] = args;
   if (args.includes('--eval')) {
     await evaluate();
-    process.exit(0);
+    return 0;
   }
   if (dir === '--beside') {
     const files = rest.map((f) => resolve(f));
     if (files.length !== 2 || at >= 0 || files.some((f) => !existsSync(f))) {
       console.error("usage: skills-overlap.ts --beside <project's SKILL.md> <wow's SKILL.md>");
-      process.exit(2);
+      return 2;
     }
     await besideReport(files[0]!, files[1]!);
-    process.exit(0);
+    return 0;
   }
   if (rest.length || (at >= 0 && !since) || dir?.startsWith('-') || (dir && !existsSync(dir))) {
     console.error("usage: skills-overlap.ts [<project dir>] [--since <ref>] | --beside <project's SKILL.md> <wow's SKILL.md> | --eval");
-    process.exit(2);
+    return 2;
   }
   const root = dir ? resolve(dir) : wow;
   const project = root !== wow;
@@ -327,14 +330,14 @@ if (import.meta.main) {
     changed = since ? changedSince(root, since) : undefined;
   } catch {
     console.error(`--since ${since}: not a commit git knows in ${root}`);
-    process.exit(2);
+    return 2;
   }
   // --since lists the full report's pairs with a changed paragraph: the same pairs ranked the same, and
   // what a full run computed is reused
   const candidates = pairs(all, project);
   if (!candidates.length || (changed && !all.some(changed))) {
     console.log(`No pairs to compare${since ? ` with a paragraph changed since ${since}` : ''}.`);
-    process.exit(0);
+    return 0;
   }
   const m = await models(root);
   const texts = [...new Set(candidates.flat())];
@@ -361,4 +364,5 @@ if (import.meta.main) {
   console.log('Read both of each: the same rule gets one home, the other naming it and saying what in a few words, never the detail'
     + " (documentation skill, references/overlap.md); done differently in a project, a difference in its WOW.md; a lesson every project would want, wow's issue"
     + " (sprint skill, The retro).");
+  return 0;
 }

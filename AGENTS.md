@@ -66,7 +66,9 @@ Docs, templates, skills, issues and commits are in English.
   - a script acts as whoever `gh` is signed in as, the agents' account or a person;
   - when GitHub refuses something, the script says it was refused and names the permission it needs,
     and never takes the refusal to mean there's nothing there (only a 404 means that);
-  - a script reads before it writes anything.
+  - a script reads before it writes anything;
+  - a script ends by setting `process.exitCode`, never by `process.exit`, which on Linux drops what a
+    pipe hasn't taken yet (`tests/exit.test.ts`).
 
   The synced scripts need Node 26 or later.
 
