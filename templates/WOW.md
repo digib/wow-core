@@ -37,6 +37,9 @@ ci: on                                  # wow-check.yml runs the check on every 
                                         # requiring it; off where the project keeps a workflow of
                                         # its own (its check needs a database, a browser's image),
                                         # with why under Differences (adoption, 3. Sync)
+cite-private: off                       # on: this repository's records may cite a private one's
+                                        # issues, each organisation asked first (issues, Citing
+                                        # issues); off: its gate refuses them where it's public
 languages: docs en                      # and the product's, e.g. ui et en ru; the
                                         # glossary's terms in docs, messages translated from ui's first
 stories: docs/user-stories              # ux's stories and journeys, for its check-stories.ts

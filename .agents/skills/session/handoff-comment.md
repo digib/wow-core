@@ -33,8 +33,8 @@ companion here, "seen again" on an issue, or dropped and why.
 
 "Seen again", on the open issue that already has the finding (`SKILL.md`, Finishing 3), opens with
 these words, so a grooming counts the comments and not every mention of the phrase (`sprint`'s
-`preparing.md`, step 2). The session's issue is written in full (`owner/repo#n`) where the comment is
-in another repository:
+`preparing.md`, step 2). Its issues are cited as `issues` says (Citing issues), the session's own
+included:
 
 ```markdown
 **Seen again in #{issue}'s session (YYYY-MM-DD):** what was hit and what it cost (a workaround, a

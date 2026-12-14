@@ -634,7 +634,7 @@ test('git-workflow, synced before it split (digib/wow#428), is checked as git, i
   renameSync(join(p, '.agents/skills/issues/project.md'), join(p, '.agents/skills/git-workflow/project.md'));
   rmSync(join(p, '.agents/skills/issues'), { recursive: true });
   rmSync(join(p, '.agents/skills/git-workflow/agents.md'));
-  writeFileSync(lock, readFileSync(lock, 'utf8').split('\n').filter((l) => !/  \.agents\/skills\/(issues\/SKILL|git\/agents)\.md$/.test(l)).join('\n')
+  writeFileSync(lock, readFileSync(lock, 'utf8').split('\n').filter((l) => !/  \.agents\/skills\/(issues\/(?!project\.md$)|git\/agents\.md$)/.test(l)).join('\n')
     .replaceAll('  .agents/skills/git/', '  .agents/skills/git-workflow/').replace('  .agents/skills/issues/project.md', '  .agents/skills/git-workflow/project.md'));
 
   const check = sync(p, '--check');

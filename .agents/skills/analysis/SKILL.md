@@ -51,7 +51,8 @@ examples are made up (an event search, its organizers and venues).
 3. **Each reading is a comment, posted as it returns,** with its sources ([reading.md](reading.md),
    when posting one). The findings link
    the readings rather than repeating them. What the issue's readers can't open (another repository,
-   a private document) is linked, not quoted; a reading wholly about it goes on an issue there.
+   a private document) is linked, not quoted (a private repository's issue isn't cited from a
+   public one at all: `issues`, Citing issues); a reading wholly about it goes on an issue there.
 4. **The options are drafted off the issue,** with a recommendation: the next step's reader reads the
    issue, and mustn't see the recommendation before its own findings.
 5. **An analysis round, always, before the decider sees the result:** `session`'s round, its reader

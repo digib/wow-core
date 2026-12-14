@@ -1,6 +1,6 @@
 ---
 name: issues
-description: Issues, labels, milestones and the Project on GitHub - what each piece is for, searching before creating an issue, its structure and checklist, epics and sub-issues, types, Priority and Target date, the needs labels and whose move each is, milestones as stages, naming people by login, the Project's Status, iteration and order. Use when creating, updating or closing an issue, setting its type, labels, milestone, Priority, Target date or iteration, naming a person in a record, or setting up the Project.
+description: Issues, labels, milestones and the Project on GitHub - what each piece is for, searching before creating an issue, its structure and checklist, epics and sub-issues, types, Priority and Target date, the needs labels and whose move each is, milestones as stages, naming people by login, citing another repository's issue, the Project's Status, iteration and order. Use when creating, updating or closing an issue, setting its type, labels, milestone, Priority, Target date or iteration, naming a person or citing another repository's issue in a record, or setting up the Project.
 ---
 
 # Issues and the Project
@@ -156,6 +156,27 @@ session has, from `WOW.md`'s `roles` or `gh api user`; the full name stays only 
 `roles`. A record in someone's name notifies them, so they see what was recorded for them and can
 correct it; mentioning yourself notifies no one. In files (`roles`, templates) logins are bare,
 never `@`; commits and branch names name no people.
+
+## Citing issues
+
+**An issue or PR in another repository is written `owner/repo#n`,** in every record: an issue, a PR's
+body, a comment, a commit message, a handoff, a sprint's plan. A bare `#n` is this repository's own.
+GitHub links a bare `#n` to whatever has that number where it's written, so one meant for another
+repository doesn't fail: it reads as right and leads to the wrong issue. Work that spans two
+repositories (a project and wow's, a client's and a supplier's) cites across them in every record.
+
+**A public repository's records cite no private repository's issues,** unless `WOW.md`'s
+`cite-private` is on. Its readers can't open them, and the citation itself publishes the private
+repository's name. The record says what was decided, in general words ("one project found …"); the
+private issue links the public one, so the trail runs from where it can be read. Where it's on, a
+citation shows where a change came from, and the organisation it names is asked before its first one.
+
+**The gate holds the second** ([gate.ts](gate.ts)): in a public repository with `cite-private` off,
+it refuses a body for
+GitHub citing an issue or PR of a repository GitHub says is private or can't find: a PR's body in CI,
+and any body a coding agent sends through `gh`. It can't tell which repository a bare `#n` was meant
+for, and doesn't see another link to a private repository, commit messages or what's typed on GitHub's
+site: those are the writer's to get right.
 
 ## The Project
 
