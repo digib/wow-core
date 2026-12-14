@@ -62,6 +62,17 @@ test('a copy breaking each rule is refused, naming it', () => {
   refuses('@covers AC.2.1.7 names no criterion');
 });
 
+test("a tag is read only on a comment's line, and a fixtures folder not at all", () => {
+  fresh();
+  mkdirSync(join(s, 'tests/fixtures'), { recursive: true });
+  writeFileSync(join(s, 'tests/fixtures/made-up.test.ts'), '/**\n * @covers AC.9.1.1\n */\n');
+  writeFileSync(join(s, 'tests/text.test.ts'), "const tag = '@covers AC.9.1.2';\n");
+  const { status, err } = stories();
+  assert.equal(status, 0, err);
+  writeFileSync(join(s, 'tests/text.test.ts'), '// @covers AC.9.1.2\n');
+  refuses('@covers AC.9.1.2 names no criterion');
+});
+
 test('stories where WOW.md says they are', () => {
   fresh();
   renameSync(join(s, docs), join(s, 'docs/stories'));
