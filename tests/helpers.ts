@@ -27,9 +27,10 @@ export function copyTree(from: string, to: string): void {
   }
 }
 
-/** git in a directory, as a person named check */
+/** git in a directory, as a person named check, in the environment run() gives: a hook it starts, a
+ * check among them, fails when its tests fail */
 export function git(dir: string, ...args: string[]): string {
-  return execFileSync('git', ['-C', dir, '-c', 'user.name=check', '-c', 'user.email=check@example.test', ...args], { encoding: 'utf8' }).trim();
+  return execFileSync('git', ['-C', dir, '-c', 'user.name=check', '-c', 'user.email=check@example.test', ...args], { encoding: 'utf8', env: withoutCheck() }).trim();
 }
 
 /**
