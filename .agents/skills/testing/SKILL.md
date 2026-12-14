@@ -260,7 +260,8 @@ add up to the same number.
 Where a project writes user stories with acceptance criteria (its `ux` skill, where it has one):
 
 - A criterion is ticked only when a test checks it.
-- The test names the story and criteria back, in its file's comment or its `describe`'s:
+- The test names the story and criteria back, in a comment on its file or its `describe`, one
+  `@covers` a line (a `fixtures` folder's made-up tests aren't read):
 
   ```ts
   /**

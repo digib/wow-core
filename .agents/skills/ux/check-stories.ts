@@ -9,6 +9,8 @@
 //   - where the index keeps a story's journeys or tests, any but the journeys whose steps name its
 //     criteria and the tests whose @covers tags do;
 //   - a criterion ticked that no test tags, and a tag that names no criterion.
+// A tag is a comment's line (` * @covers …` or `// @covers …`), so a test's text naming one isn't read
+// as one; a `fixtures` folder (made-up data, not tests of this project) and node_modules aren't read.
 // Where they are: WOW.md's `stories` (docs/user-stories) and `tests` (tests; several, between spaces).
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -37,12 +39,14 @@ const slug = (s: string) => trim(s).toLowerCase().replace(/[\][!"#$%&'()*+,./:;<
 /** awk's split on |: the text before the first | is cell 1 */
 const cells = (line: string) => ['', ...line.split('|')];
 
-/** Files under a directory holding @covers, as grep -rl finds them */
+/** A comment's line holding a test's tags */
+const TAG = /^\s*(?:\*|\/\/)\s*@covers\b/;
+/** Files under a directory holding @covers, as grep -rl finds them, its fixtures and node_modules left out */
 function covering(dir: string): string[] {
   const found: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, entry.name);
-    if (entry.isDirectory()) found.push(...covering(p));
+    if (entry.isDirectory()) { if (entry.name !== 'fixtures' && entry.name !== 'node_modules') found.push(...covering(p)); }
     else if (entry.isFile() && readFileSync(p, 'utf8').includes('@covers')) found.push(p);
   }
   return found;
@@ -137,7 +141,7 @@ export function check(dir: string, testDirs: string[]): { errors: string[]; stor
     if (!existsSync(base) || !statSync(base).isDirectory()) continue;
     for (const f of covering(base)) {
       readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
-        if (!line.includes('@covers')) return;
+        if (!TAG.test(line)) return;
         for (const code of codes(line)) { covers.add(key(f, code)); tagAt.set(code, `${f}:${i + 1}`); testsOf.add(key(storyOf(code), f)); }
       });
     }

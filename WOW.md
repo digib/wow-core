@@ -11,6 +11,8 @@ sprint:                                 # planned in digib/wow, whose sprint's i
 check: node scripts/check.ts            # its steps; pnpm run check runs them through
                                         # .wow/scripts/check.ts, which records them passed
 ci: on                                  # wow-check.yml runs the check on every PR, a fork's too
+cite-private: on                        # its records cite where a change came from, an
+                                        # organisation asked before it's first cited (GH-8)
 agents: digib-kratt <252793394+digib-kratt@users.noreply.github.com>
                                         # the agents' own account: it opens their PRs, co-authors
                                         # their commits; .claude/settings.json says the same
