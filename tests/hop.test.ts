@@ -14,6 +14,8 @@ const commitOf = (dir: string, ref: string) => git(dir, 'rev-parse', `${ref}^{co
 // The core: this repository's files and three notes, its first version tagged as version-tag.yml tags, annotated
 const core = scratch();
 copyTree(wow, core);
+// A repository's record of the core it took is its own, never the core's (digib/wow-core#4)
+rmSync(join(core, '.wow/core'), { force: true });
 mkdirSync(join(core, 'notes'));
 for (const note of ['a', 'b', 'c', 'ä']) writeFileSync(join(core, `notes/${note}.md`), `# Note ${note}\n`);
 git(core, 'init', '-q', '-b', 'main');
@@ -220,4 +222,38 @@ test('a record of a version not merged into HEAD fails the check', () => {
   assert.equal(failed.status, 1);
   assert.match(failed.err, /✗ the core's 1\.3\.0 \(\w+\) isn't merged into HEAD/);
   git(repo, 'switch', '-q', 'main');
+});
+
+test("a record the core's tag carries isn't read as the repository's own, whether the repository has one or not (digib/wow-core#4)", () => {
+  const carrying = scratch();
+  writeFileSync(join(carrying, 'a.md'), '# The core\'s a\n');
+  mkdirSync(join(carrying, '.wow'));
+  writeFileSync(join(carrying, '.wow/core'), `core 9.9.9 ${'0'.repeat(40)}\nown a.md\n`);
+  git(carrying, 'init', '-q', '-b', 'main');
+  commitAll(carrying, 'feat(GH-1): A core carrying a record');
+  git(carrying, 'tag', '1.0.0');
+  writeFileSync(join(carrying, 'a.md'), '# The core\'s a, changed\n');
+  writeFileSync(join(carrying, '.wow/core'), `core 9.9.10 ${'0'.repeat(40)}\nown a.md\n`);
+  commitAll(carrying, 'fix(GH-2): Changed');
+  git(carrying, 'tag', '1.0.1');
+  const taking = scratch();
+  git(taking, 'init', '-q', '-b', 'main');
+  writeFileSync(join(taking, 'WOW.md'), '---\nrepo: example/wow\n---\n');
+  commitAll(taking, 'feat(GH-1): Our own');
+
+  const hopTo = (version: string, own: string[], ...args: string[]) => {
+    git(taking, 'fetch', '-q', '--no-tags', carrying, `refs/tags/${version}:refs/core/${version}`);
+    run(taking, 'git', ['merge', '-q', '--no-commit', '--no-ff', ...args, `refs/core/${version}`]);
+    const take = node(taking, '.wow/scripts/core.ts', ['take', version, ...own]);
+    assert.equal(take.status, 0, take.err);
+    git(taking, 'commit', '-qm', `Merge wow-core ${version}`);
+  };
+  // No record here: the merge brings the core's in, and take writes the repository's over it
+  hopTo('1.0.0', ['WOW.md'], '--allow-unrelated-histories');
+  assert.equal(readFileSync(join(taking, '.wow/core'), 'utf8'), `core 1.0.0 ${commitOf(carrying, '1.0.0')}\nown WOW.md\n`);
+  assert.equal(readFileSync(join(taking, 'a.md'), 'utf8'), '# The core\'s a\n');
+  // A record on both sides conflicts: HEAD's own paths are kept, given again or not, the core's ignored
+  hopTo('1.0.1', []);
+  assert.equal(readFileSync(join(taking, '.wow/core'), 'utf8'), `core 1.0.1 ${commitOf(carrying, '1.0.1')}\nown WOW.md\n`);
+  assert.equal(readFileSync(join(taking, 'a.md'), 'utf8'), '# The core\'s a, changed\n');
 });

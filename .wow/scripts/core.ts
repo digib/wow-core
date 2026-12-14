@@ -84,15 +84,25 @@ export function exactness(): string[] {
   return found;
 }
 
+/** The record HEAD has, never what a merge left in the working tree, which can be the other side's:
+ * undefined where HEAD has none, an error where it isn't one */
+function previous(): Core | undefined {
+  const text = tried('show', `HEAD:${RECORD}`);
+  if (text === null) return undefined;
+  const core = parse(text);
+  if (!core) throw new Error(`HEAD's ${RECORD} doesn't start with core <version> <commit>: git merge --abort, mend it on the hop's branch, then hop again`);
+  return core;
+}
+
 /** The merge of refs/core/<version> finished for its commit: the own paths (the record's, and any
  * given) as HEAD has them, any other conflict the core's side, and the record written and staged. Says
  * how each conflict was resolved */
 export function take(version: string, own: string[] = []): string[] {
   const commit = tried('rev-parse', '-q', '--verify', `refs/core/${version}^{commit}`);
   if (!commit) throw new Error(`refs/core/${version} isn't here: git fetch --no-tags <the core's address> refs/tags/${version}:refs/core/${version}`);
-  const before = read(false);
-  const kept = [...new Set([...(typeof before === 'object' ? before.own : []), ...own])];
-  const conflicts = paths('diff', '--name-only', '--diff-filter=U');
+  const kept = [...new Set([...(previous()?.own ?? []), ...own])];
+  // The record is written below, whatever the merge left of it
+  const conflicts = paths('diff', '--name-only', '--diff-filter=U').filter((file) => file !== RECORD);
   for (const path of kept) {
     git('rm', '-r', '-q', '-f', '--ignore-unmatch', '--', path);
     if (tried('cat-file', '-e', `HEAD:${path}`) !== null) git('checkout', 'HEAD', '--', path);
