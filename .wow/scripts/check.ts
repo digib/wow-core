@@ -20,29 +20,36 @@ import { checkCommand, content, git, lastPassed, recorded, recordPassed, RUNNER,
 import { exactness, guard } from './core.ts';
 
 process.chdir(git('rev-parse', '--show-toplevel'));
-// The sync's copies first: a synced gate.ts staged with a change is refused before any is run
-if (process.argv[2] === '--commit') process.exit(commit(process.argv.slice(3)) && said(guard()) && await skills((gate) => gate.commit?.(process.argv.slice(3))) ? 0 : 1);
-// Git's lines on stdin when pushing: <local ref> <local sha> <remote ref> <remote sha>, a deletion's sha all zeros
-const pushing = process.argv.includes('--push');
-const pushed = pushing ? readFileSync(0, 'utf8').split('\n').filter(Boolean).map((line) => line.split(' ')) : [];
-// Where each ref goes, so HEAD:main from a branch too (digib/wow#261)
-if (pushed.some(([, , remote]) => remote === 'refs/heads/main')) {
-  console.error('✗ Push a branch and open a PR; main takes PRs only.');
-  process.exit(1);
-}
-const command = checkCommand();
-if (!command) {
-  console.error('✗ WOW.md names no check: set `check:` to the command a branch passes before its PR');
-  process.exit(1);
-}
-// WOW.md's check calling this script again (`pnpm run check`, where package.json's check is this) would never end
-if (process.env.WOW_CHECK) {
-  console.error(`✗ WOW.md's check (${command}) runs ${RUNNER} again: set it to the check's own steps`);
-  process.exit(1);
-}
-process.exit(await (pushing ? push() : check(workingTree())) ? 0 : 1);
+// Exiting by the code rather than process.exit, which on Linux drops what a pipe hasn't taken yet, the
+// last problems of a long list among them
+process.exitCode = await main() ? 0 : 1;
 
-async function check(tree: string): Promise<boolean> {
+/** The runner's steps for its arguments: whether they passed */
+async function main(): Promise<boolean> {
+  // The sync's copies first: a synced gate.ts staged with a change is refused before any is run
+  if (process.argv[2] === '--commit') return commit(process.argv.slice(3)) && said(guard()) && await skills((gate) => gate.commit?.(process.argv.slice(3)));
+  // Git's lines on stdin when pushing: <local ref> <local sha> <remote ref> <remote sha>, a deletion's sha all zeros
+  const pushing = process.argv.includes('--push');
+  const pushed = pushing ? readFileSync(0, 'utf8').split('\n').filter(Boolean).map((line) => line.split(' ')) : [];
+  // Where each ref goes, so HEAD:main from a branch too (digib/wow#261)
+  if (pushed.some(([, , remote]) => remote === 'refs/heads/main')) {
+    console.error('✗ Push a branch and open a PR; main takes PRs only.');
+    return false;
+  }
+  const command = checkCommand();
+  if (!command) {
+    console.error('✗ WOW.md names no check: set `check:` to the command a branch passes before its PR');
+    return false;
+  }
+  // WOW.md's check calling this script again (`pnpm run check`, where package.json's check is this) would never end
+  if (process.env.WOW_CHECK) {
+    console.error(`✗ WOW.md's check (${command}) runs ${RUNNER} again: set it to the check's own steps`);
+    return false;
+  }
+  return pushing ? push(pushed, command) : check(workingTree(), command);
+}
+
+async function check(tree: string, command: string): Promise<boolean> {
   // Before the record of a passed tree: a tag in refs/tags isn't in the tree
   if (!said(exactness())) return false;
   if (lastPassed() === tree) {
@@ -64,13 +71,13 @@ async function check(tree: string): Promise<boolean> {
   return true;
 }
 
-async function push(): Promise<boolean> {
+async function push(pushed: string[][], command: string): Promise<boolean> {
   const commits = pushed.map(([, sha]) => sha).filter((sha) => sha && !/^0+$/.test(sha));
   const trees = new Set(commits.map((sha) => git('rev-parse', `${sha}^{tree}`)));
   trees.delete(lastPassed());
   if (!trees.size) return true;
   const [tree] = trees;
-  if (trees.size === 1 && tree === git('rev-parse', 'HEAD^{tree}') && tree === workingTree()) return check(tree);
+  if (trees.size === 1 && tree === git('rev-parse', 'HEAD^{tree}') && tree === workingTree()) return check(tree, command);
   console.error(`✗ ${command} hasn't passed on what's pushed: commit or stash what's left, ${RUNNER}, then push`);
   return false;
 }

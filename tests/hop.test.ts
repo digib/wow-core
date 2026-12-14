@@ -257,3 +257,24 @@ test("a record the core's tag carries isn't read as the repository's own, whethe
   assert.equal(readFileSync(join(taking, '.wow/core'), 'utf8'), `core 1.0.1 ${commitOf(carrying, '1.0.1')}\nown WOW.md\n`);
   assert.equal(readFileSync(join(taking, 'a.md'), 'utf8'), '# The core\'s a, changed\n');
 });
+
+test('what the check says arrives whole through a pipe, past its buffer, the last line too (digib/wow-core#10)', () => {
+  // A core of 600 files with long names, recorded but neither merged nor present: one line for each, about 100 KB
+  const many = scratch();
+  mkdirSync(join(many, 'notes'));
+  for (let i = 0; i < 600; i++) writeFileSync(join(many, `notes/a-note-with-a-long-name-so-that-each-line-the-check-says-is-long-${i}.md`), `# Note ${i}\n`);
+  git(many, 'init', '-q', '-b', 'main');
+  commitAll(many, 'feat(GH-1): Many notes');
+  const taking = scratch();
+  git(taking, 'init', '-q', '-b', 'main');
+  writeFileSync(join(taking, 'WOW.md'), '---\nrepo: example/wow\ncheck: "true"\n---\n');
+  git(taking, 'fetch', '-q', '--no-tags', many, 'main:refs/core/9.9.9');
+  mkdirSync(join(taking, '.wow'));
+  writeFileSync(join(taking, '.wow/core'), `core 9.9.9 ${commitOf(many, 'main')}\nown WOW.md\n`);
+  commitAll(taking, 'feat(GH-1): Our own, the core recorded but not merged');
+  const failed = node(taking, '.wow/scripts/check.ts');
+  assert.equal(failed.status, 1);
+  assert.ok(Buffer.byteLength(failed.err) > 65536, `${Buffer.byteLength(failed.err)} bytes: more than a pipe's buffer`);
+  assert.equal(failed.err.match(/differs from the core's 9\.9\.9/g)?.length, 600);
+  assert.match(failed.err, /✗ the core's 9\.9\.9 \(\w+\) isn't merged into HEAD: .*\n$/);
+});
