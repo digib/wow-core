@@ -1,0 +1,24 @@
+// Type checks wow's scripts (pnpm run check): run by Node as they are, by its type stripping, so only
+// syntax Node can erase (no enum, no namespace, no parameter properties) and imports with their .ts
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "noEmit": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": false,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    // A technology's skills import wow's as they sit once synced, side by side in .agents/skills/
+    // (each technology's README.md): one folder to the type check, as to the sync
+    "rootDirs": [".agents/skills", "stack/playwright"]
+  },
+  "include": ["scripts/**/*.ts", ".wow/scripts/**/*.ts", "coding-agents/**/*.ts", ".agents/skills/**/*.ts", "stack/**/*.ts", "tests/*.ts"]
+}

@@ -1,0 +1,299 @@
+{
+  "about": "Pairs of paragraphs judged by reading: same, one rule said twice; not, close in topic or words but a different rule. 28 were judged from wow's skills of November 2026, among e5-small's closest; the made-up ones no model chose, two across Estonian and English. scripts/skills-overlap.ts --eval sets its CUT from them.",
+  "pairs": [
+    {
+      "a": "- A change to what a page does changes its story's criteria and the tests' tags in the same branch.",
+      "b": "- **A change to what a page does changes its story** in the same branch: its criteria, its tests' names, its journeys.",
+      "same": true,
+      "from": "testing:141 · ux:39, November 2026"
+    },
+    {
+      "a": "- **Tested:** a page showing people's text has a test that writes markup into it (an event's title of `<img src=x onerror=\"window.injected=true\">`) and checks it shows as text and runs nothing.",
+      "b": "- **Input shown to others** gets a test with markup in it that shows as text and runs nothing.",
+      "same": true,
+      "from": "security:34 · testing:73, November 2026"
+    },
+    {
+      "a": "- [ ] **Text from people:** escaped everywhere it's shown, no raw HTML; a test with markup in it.",
+      "b": "- **Input shown to others** gets a test with markup in it that shows as text and runs nothing.",
+      "same": true,
+      "from": "security:160 · testing:73, November 2026"
+    },
+    {
+      "a": "- **Only those whose role needs it,** checked on the server for every read, never only hidden in the page: a buyer's contacts to the event's organizer, not to other organizers or visitors. How those checks are written and tested, and links that grant access without signing in, are the `security` skill's.",
+      "b": "- **Checked on the server, every time:** every action, every page and every file served checks the signed-in user before it reads anything else. A hidden button or link isn't protection.",
+      "same": true,
+      "from": "privacy:99 · security:60, November 2026"
+    },
+    {
+      "a": "- **Nothing running is disturbed:** no install while something `WOW.md` names is running from the checkout (a dev server, a long run), without asking first. An install changes the files it reads.",
+      "b": "- **Something running:** nothing that would disturb it (a restart, an install, switching the branch it runs from, the branching here included) without asking.",
+      "same": true,
+      "from": "upgrades:25 · session:41, November 2026"
+    },
+    {
+      "a": "An upgrade is the change most likely to break what no test covers, and the one where \"everything is green\" proves least: `main` may have failures of its own. It's verified against a baseline, not by a green run. The examples use pnpm, Vitest and Playwright where a tool is named; the rules hold for others.",
+      "b": "A change is verified when it adds no failures compared with `main`, which may have some of its own. Run the same tests on both and compare the failing tests by name, not by count: one fixed and one broken add up to the same number.",
+      "same": true,
+      "from": "upgrades:19 · testing:123, November 2026"
+    },
+    {
+      "a": "**What a change in wow asks of the projects that sync it** goes in a `Projects:` footer, one line each, beside `BREAKING CHANGE:`: what a project does beyond taking the copy (`Projects: run scripts/setup-github.ts again for the needs: wow label.`), a `WOW.md` setting new or renamed, a skill to weigh before taking it. A change from one project's lesson also asks the others whether it held: `Projects: at the next retro, check that <what it changes> held; answer on wow#<n>.` The Release puts each under its PR, and `node scripts/sync.ts --check` shows them at each project's grooming.",
+      "b": "6. **wow's defaults:** `node scripts/sync.ts <project> --check` from a clone of wow; a project behind is synced in a branch of its own, a copy edited in the project is moved to `WOW.md`; a skill new in wow is weighed with the team before it's taken. `--check` also prints what wow merged since the last sync, each change with its `Projects:` lines: an action is a task on the sync's PR, and a check of whether a lesson held goes on the week's issue, under its retro, with wow's issue. Then the companion issues waiting on wow:",
+      "same": false,
+      "from": "adoption:42 · sprint:55, November 2026"
+    },
+    {
+      "a": "The policy says what's kept, why, how long, who processes it and how people use their rights, in every language the product has (`WOW.md`'s `languages`). It's kept in step with the code: **a change to what's kept, why, how long or who processes it changes the policy in the same branch**, its text from whoever answers legally. Where people agree to it, its version is a constant in the code, raised with each change that needs agreeing again.",
+      "b": "- **Every language the product has** (`WOW.md`'s `languages`): every word people read from the translations, none in the code; numbers, money and dates by the reader's locale; text in another language than the page's marked with `lang`; room for languages that run longer, each checked.",
+      "same": false,
+      "from": "privacy:144 · ux:105, November 2026"
+    },
+    {
+      "a": "- **Its pages:** looked at in both themes, at the widths designed for, in each language.",
+      "b": "- **Its pages:** at the three widths, by keyboard, without scripts where a form has both, in each language.",
+      "same": false,
+      "from": "design:133 · ux:117, November 2026"
+    },
+    {
+      "a": "- **Private by default:** nothing about a person is public until they choose it, and a public page of theirs shows only what they entered for it, never their account's contacts.",
+      "b": "- **Private until shown:** a bucket with no public access, each file served through a check of who may see what it belongs to; never a file served from a key that came from the request.",
+      "same": false,
+      "from": "privacy:89 · security:105, November 2026"
+    },
+    {
+      "a": "- [ ] **Tests** with made-up data, and one showing that another account or organizer can't see it.",
+      "b": "- **Input shown to others** gets a test with markup in it that shows as text and runs nothing.",
+      "same": false,
+      "from": "privacy:166 · testing:73, November 2026"
+    },
+    {
+      "a": "Before its PR, for each thing the branch changed in how the product looks:",
+      "b": "Before its PR, each behaviour the branch changed (its last version, not only its first):",
+      "same": false,
+      "from": "design:128 · ux:111, November 2026"
+    },
+    {
+      "a": "- **Real values in examples** (the actual file paths, commands and ids from the code), not placeholders, and only examples that work.",
+      "b": "- **In the environment,** read only by server code; never in the repository, client code, logs, issues or PRs. The committed example file holds only local values, marked as such.",
+      "same": false,
+      "from": "documentation:85 · security:122, November 2026"
+    },
+    {
+      "a": "- **Not indexed:** a page showing a person's data answers `noindex` unless they chose to be found.",
+      "b": "- **No referrer and not indexed:** the page sends `Referrer-Policy: no-referrer` and `noindex`.",
+      "same": false,
+      "from": "privacy:106 · security:83, November 2026"
+    },
+    {
+      "a": "- `WOW.md`: where the project differs from wow's defaults, and its own skills by name.",
+      "b": "6. **wow's defaults:** `node scripts/sync.ts <project> --check` from a clone of wow; a project behind is synced in a branch of its own, a copy edited in the project is moved to `WOW.md`; a skill new in wow is weighed with the team before it's taken. `--check` also prints what wow merged since the last sync, each change with its `Projects:` lines: an action is a task on the sync's PR, and a check of whether a lesson held goes on the week's issue, under its retro, with wow's issue. Then the companion issues waiting on wow:",
+      "same": false,
+      "from": "documentation:26 · sprint:55, November 2026"
+    },
+    {
+      "a": "- **Widths designed for:** a phone's first, then a tablet's and a big screen's (`ux` skill, Phone first), with a few column widths (a form's, a page's, two columns) rather than a width per page; long words wrap.",
+      "b": "- **Phone first,** at three widths, written here and nowhere else: a phone's (360 px), a tablet's (768) and a big screen's (1920). Built at the phone's and checked at all three, every public page by a test (`testing` skill, End-to-end tests); nothing scrolls sideways; main actions big enough to tap (44 px), with space between links in a row; inputs at least 16 px, or phones zoom in on focus.",
+      "same": false,
+      "from": "design:54 · ux:98, November 2026"
+    },
+    {
+      "a": "- **Not a synced copy:** a skill stamped `Synced from wow` is never edited in the project. A difference goes in `WOW.md`; what's only the project's goes in a skill of its own under another name (`<project>-documentation`), started from the template and named in `WOW.md`.",
+      "b": "6. **wow's defaults:** `node scripts/sync.ts <project> --check` from a clone of wow; a project behind is synced in a branch of its own, a copy edited in the project is moved to `WOW.md`; a skill new in wow is weighed with the team before it's taken. `--check` also prints what wow merged since the last sync, each change with its `Projects:` lines: an action is a task on the sync's PR, and a check of whether a lesson held goes on the week's issue, under its retro, with wow's issue. Then the companion issues waiting on wow:",
+      "same": false,
+      "from": "documentation:57 · sprint:55, November 2026"
+    },
+    {
+      "a": "- **After the merge,** once `gh pr view <n> --json mergedAt` shows it, the branch goes, here and on GitHub, unless the repository deletes it itself (`gh api repos/<owner>/<repo> --jq .delete_branch_on_merge`): `git switch main && git pull && git branch -d <branch> && git push origin --delete <branch>`, then `git fetch --prune`. `git branch -d` refuses a branch whose commits `main` doesn't have as they are, which after a squash merge is every one: `-D` it only when the branch is what the PR merged (`git rev-parse <branch>` is `gh pr view <n> --json headRefOid`), else find out what the rest is first.",
+      "b": "5. **Once the PR is merged,** delete its branch, locally and on GitHub (`git`, After the merge), in the same session that hears it's merged.",
+      "same": false,
+      "from": "git:59 · session:91, November 2026"
+    },
+    {
+      "a": "- `WOW.md`'s `check`, and the project's upgrade skill's checks for the libraries upgraded.",
+      "b": "- `WOW.md`: where the project differs from wow's defaults, and its own skills by name.",
+      "same": false,
+      "from": "upgrades:70 · documentation:26, November 2026"
+    },
+    {
+      "a": "Docs are in the language `WOW.md`'s `languages` gives them (`docs en`). The examples are made up (an event search, its venues and tickets).",
+      "b": "- **Every language the product has** (`WOW.md`'s `languages`): every word people read from the translations, none in the code; numbers, money and dates by the reader's locale; text in another language than the page's marked with `lang`; room for languages that run longer, each checked.",
+      "same": false,
+      "from": "documentation:18 · ux:105, November 2026"
+    },
+    {
+      "a": "- `WOW.md`: where the project differs from wow's defaults, and its own skills by name.",
+      "b": "- **The process itself:** a step no one needed, or one missing, goes into `WOW.md` as a difference. One that every project would want goes to wow, as **For whom first** says.",
+      "same": false,
+      "from": "documentation:26 · sprint:109, November 2026"
+    },
+    {
+      "a": "- **Every public page at each width** (`ux` skill, Phone first) is one test that fails when anything is wider than the screen (`document.documentElement.scrollWidth` above `clientWidth`). It runs on an emulated phone and tablet (Playwright's `devices`, `isMobile` with them), not only a narrow window: a phone zooms out a page that's too wide instead of scrolling it, so it looks fine and reads tiny. The pages come from the routes or the sitemap, never a list kept by hand; a page that needs data or a sign-in starts from a seed scenario. A project that can't run it yet says so in its `WOW.md`.",
+      "b": "- **Phone first,** at three widths, written here and nowhere else: a phone's (360 px), a tablet's (768) and a big screen's (1920). Built at the phone's and checked at all three, every public page by a test (`testing` skill, End-to-end tests); nothing scrolls sideways; main actions big enough to tap (44 px), with space between links in a row; inputs at least 16 px, or phones zoom in on focus.",
+      "same": false,
+      "from": "testing:74 · ux:98, November 2026"
+    },
+    {
+      "a": "- **See what the browser does** before calling something working:",
+      "b": "- **Run it as written** before the PR, at a phone's width, and without scripts where it says so.",
+      "same": false,
+      "from": "testing:90 · ux:72, November 2026"
+    },
+    {
+      "a": "- [ ] **Tests** with made-up data, and one showing that another account or organizer can't see it.",
+      "b": "- **Made-up data** shaped like the real thing, never real people's names, phones, emails or links. Accounts are `@example.test`; places and organisations are invented.",
+      "same": false,
+      "from": "privacy:166 · testing:46, November 2026"
+    },
+    {
+      "a": "- **Nothing running is disturbed:** no install while something `WOW.md` names is running from the checkout (a dev server, a long run), without asking first. An install changes the files it reads.",
+      "b": "- **The process itself:** a step no one needed, or one missing, goes into `WOW.md` as a difference. One that every project would want goes to wow, as **For whom first** says.",
+      "same": false,
+      "from": "upgrades:25 · sprint:109, November 2026"
+    },
+    {
+      "a": "- **Changed pages looked at** in both themes, at the widths designed for, in each language (`testing` skill, Looking at pages).",
+      "b": "- **A change to what a page does changes its story** in the same branch: its criteria, its tests' names, its journeys.",
+      "same": false,
+      "from": "design:114 · ux:39, November 2026"
+    },
+    {
+      "a": "- **Nothing running is disturbed:** no install while something `WOW.md` names is running from the checkout (a dev server, a long run), without asking first. An install changes the files it reads.",
+      "b": "- **Every language the product has** (`WOW.md`'s `languages`): every word people read from the translations, none in the code; numbers, money and dates by the reader's locale; text in another language than the page's marked with `lang`; room for languages that run longer, each checked.",
+      "same": false,
+      "from": "upgrades:25 · ux:105, November 2026"
+    },
+    {
+      "a": "- **Only those whose role needs it,** checked on the server for every read, never only hidden in the page: a buyer's contacts to the event's organizer, not to other organizers or visitors. How those checks are written and tested, and links that grant access without signing in, are the `security` skill's.",
+      "b": "- **Made-up data** shaped like the real thing, never real people's names, phones, emails or links. Accounts are `@example.test`; places and organisations are invented.",
+      "same": false,
+      "from": "privacy:99 · testing:46, November 2026"
+    },
+    {
+      "a": "Never log a person's email address or phone number; error reports get the record's id instead.",
+      "b": "- **Not in logs:** personal data stays out of logs and error reports, which name a row by its id.",
+      "same": true,
+      "from": "made up"
+    },
+    {
+      "a": "A bug fix starts from a test that fails because of the bug, then the fix makes it pass.",
+      "b": "- **Fixing a bug:** first write the test that reproduces it and watch it fail; only then change the code.",
+      "same": true,
+      "from": "made up"
+    },
+    {
+      "a": "Secrets are read from the environment and never committed; `.env` is listed in `.gitignore`.",
+      "b": "- **No keys in the repository:** API keys and passwords come from environment variables, and the file holding them locally is git-ignored.",
+      "same": true,
+      "from": "made up"
+    },
+    {
+      "a": "Every date shown to a reader is formatted in the event's own time zone, not the server's.",
+      "b": "- **A time is the place's:** an event's start is shown in the time zone of where it happens, never the one the server runs in.",
+      "same": true,
+      "from": "made up"
+    },
+    {
+      "a": "A pull request says which checks were run and what each of them showed.",
+      "b": "- **The PR's body names its checks:** what ran (the check, the tests, a look in the browser) and its result.",
+      "same": true,
+      "from": "made up"
+    },
+    {
+      "a": "Upgrade one major version at a time, reading each version's migration guide before changing any code.",
+      "b": "- **Major versions:** never skip one; read the migration guide of every major version in between first.",
+      "same": true,
+      "from": "made up"
+    },
+    {
+      "a": "A form keeps what the person typed when it shows an error, and says the error beside the field it's about.",
+      "b": "- **Errors at their field:** a refused form comes back filled in as it was sent, each message next to the input it concerns.",
+      "same": true,
+      "from": "made up"
+    },
+    {
+      "a": "Every public page has an end-to-end test at a phone's width that checks nothing is wider than the screen.",
+      "b": "- **Narrow screens:** each public page is opened at 360 px in a test, which fails if anything scrolls sideways.",
+      "same": true,
+      "from": "made up"
+    },
+    {
+      "a": "Isikuandmeid ei kirjutata logidesse ega veateadetesse; kirje tuvastatakse seal ainult selle id järgi.",
+      "b": "- **Not in logs:** personal data never goes in logs or error reports; a record is named there by its id alone.",
+      "same": true,
+      "from": "made up"
+    },
+    {
+      "a": "Iga muudatus algab GitHubi issue'st ja selle haru nimi algab issue numbriga.",
+      "b": "- **Issue first:** every change has an issue, and its branch is named starting with the issue's number.",
+      "same": true,
+      "from": "made up"
+    },
+    {
+      "a": "Personal data is kept only as long as its purpose needs; a nightly job deletes accounts unused for two years.",
+      "b": "- **Not in logs:** personal data stays out of logs and error reports, which name a row by its id.",
+      "same": false,
+      "from": "made up"
+    },
+    {
+      "a": "Flaky tests are fixed, or set aside with an issue of their own, never retried until they happen to pass.",
+      "b": "- **Fixing a bug:** first write the test that reproduces it and watch it fail; only then change the code.",
+      "same": false,
+      "from": "made up"
+    },
+    {
+      "a": "Each outside service is called with a timeout, and its answer is validated before anything uses it.",
+      "b": "- **No keys in the repository:** API keys and passwords come from environment variables, and the file holding them locally is git-ignored.",
+      "same": false,
+      "from": "made up"
+    },
+    {
+      "a": "Money is stored as an integer number of cents, never as a floating-point number.",
+      "b": "- **A time is the place's:** an event's start is shown in the time zone of where it happens, never the one the server runs in.",
+      "same": false,
+      "from": "made up"
+    },
+    {
+      "a": "A commit message says only what its own diff holds, in the imperative, with the issue's number.",
+      "b": "- **The PR's body names its checks:** what ran (the check, the tests, a look in the browser) and its result.",
+      "same": false,
+      "from": "made up"
+    },
+    {
+      "a": "pnpm installs only versions published at least a week ago, so a broken release has time to be found.",
+      "b": "- **Major versions:** never skip one; read the migration guide of every major version in between first.",
+      "same": false,
+      "from": "made up"
+    },
+    {
+      "a": "The style page draws every component in each theme and language, with made-up data.",
+      "b": "- **Errors at their field:** a refused form comes back filled in as it was sent, each message next to the input it concerns.",
+      "same": false,
+      "from": "made up"
+    },
+    {
+      "a": "Contrast between text and its background is at least 4.5:1, computed from the tokens and tested.",
+      "b": "- **Narrow screens:** each public page is opened at 360 px in a test, which fails if anything scrolls sideways.",
+      "same": false,
+      "from": "made up"
+    },
+    {
+      "a": "A user story names who wants it, what they want and why, with numbered acceptance criteria.",
+      "b": "- **Issue first:** every change has an issue, and its branch is named starting with the issue's number.",
+      "same": false,
+      "from": "made up"
+    },
+    {
+      "a": "Each language's message file has the same keys as the others, which a test checks.",
+      "b": "- **Page titles:** every page's title comes from the messages in the reader's language, never written into the page.",
+      "same": false,
+      "from": "made up"
+    },
+    {
+      "a": "Lingid, mis annavad ligipääsu, on juhuslikud, andmebaasis räsitud ja aeguvad.",
+      "b": "- **Checked on the server:** every action checks the signed-in user's role before it reads anything.",
+      "same": false,
+      "from": "made up"
+    }
+  ]
+}

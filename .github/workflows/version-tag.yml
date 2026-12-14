@@ -1,0 +1,60 @@
+# Tags main after each merge with its next version (.wow/scripts/next-version.ts): semantic
+# versioning from the Conventional Commits merged since the last tag; 1.0.0 is tagged by hand. Each
+# tag gets a GitHub Release, its notes the merged PRs under Keep a Changelog's headings
+# (release-notes.ts). Where WOW.md says `changelog: file`, the notes go into CHANGELOG.md too, committed
+# to main by this workflow and tagged with it, which branch protection must let it do.
+name: Version tag
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: version-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # main as it is now, not the commit that started the run: runs queue, and one started by an
+      # earlier merge versions what came after it too, leaving the next nothing to do
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      # Node as package.json's devEngines.runtime names it: the scripts are TypeScript Node runs as it is
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+      - name: Tag and release the next version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(git tag -l '[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -n 1)
+          version=$(node .wow/scripts/next-version.ts)
+          if [ -z "$version" ]; then echo "Nothing merged since the last tag"; exit 0; fi
+          # A merge commit's first body line is its PR's title; a squash's subject is
+          summary=$(git log -1 --format=%s)
+          case "$summary" in "Merge pull request"*) summary=$(git log -1 --format=%b | head -n 1) ;; esac
+          notes="$RUNNER_TEMP/notes.md"
+          node .wow/scripts/release-notes.ts "$last" > "$notes"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          changelog=$(node -e "import('./.wow/scripts/front-matter.ts').then((m) => console.log(m.setting('changelog', '')))")
+          if [ "$changelog" = file ]; then
+            repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+            url="$repo/releases/tag/$version"
+            [ -z "$last" ] || url="$repo/compare/$last...$version"
+            node .wow/scripts/changelog.ts "$version" "$(date -u +%F)" "$notes" "$url"
+            git add CHANGELOG.md
+            git commit -q -m "chore(release): $version"
+            git push origin HEAD:main
+          fi
+          git tag -a "$version" -m "Release $version: $summary"
+          git push origin "$version"
+          gh release create "$version" --verify-tag --title "$version" --notes-file "$notes"
+          echo "Released $version: $summary"

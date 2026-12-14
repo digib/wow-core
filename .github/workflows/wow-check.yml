@@ -1,0 +1,60 @@
+# Runs WOW.md's check on every PR, through its runner (.wow/scripts/check.ts), so the taken skills' gates
+# on the branch run too: what the hooks hold on a contributor's machine, for a PR whose author hasn't
+# installed them or skipped them, a fork's among them (digib/wow#505). A project whose check needs
+# services keeps its own workflow and says `ci: off` in WOW.md, with why; the sync then leaves this one
+# out. The job's name is the check a ruleset requires (scripts/setup-github.ts): it never changes, and
+# nothing here skips it, so a check that can't run fails rather than passing as skipped.
+name: wow check
+
+on:
+  pull_request:
+
+# A PR's newer push cancels its older run
+concurrency:
+  group: wow-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# Read-only, as GitHub gives a fork's PR anyway: the check reads the code, never writes
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: wow check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # The whole history: the skills' gates read what the branch adds since main, and the core a hop
+      # took is checked against its commit; its token not kept in .git/config while the PR's code runs
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Without main, the skills' branch gates have nothing to compare with and would pass unseen
+      # (digib/wow#417)
+      - name: Find main
+        run: |
+          git rev-parse -q --verify origin/main > /dev/null && exit 0
+          echo "::error::No main branch: the skills' branch gates compare a PR with main, the default branch wow's guards know"
+          exit 1
+      # Node as package.json's devEngines.runtime names it
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+      # pnpm as package.json's packageManager names it, by Corepack, which Node no longer ships since 25:
+      # npm only installs Corepack. Not pnpm/action-setup, which took minutes now and then in a project's
+      # CI and puts pnpm under a node_modules folder
+      - run: npm install -g corepack@0.36.0 && corepack enable
+      # Again, now that pnpm is there, for the pnpm store's cache
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Chromium and its system packages where the project has Playwright, at the version it pins
+      - name: Playwright's browser
+        run: |
+          [ -x node_modules/.bin/playwright ] || exit 0
+          pnpm exec playwright install --with-deps chromium
+      - name: Run WOW.md's check
+        run: node .wow/scripts/check.ts

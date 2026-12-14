@@ -1,0 +1,200 @@
+#!/usr/bin/env node
+// Checks a commit message (the commit-msg hook) or a PR's body (.github/workflows/pr-body.yml):
+//   check-message.ts commit <file>   its subject `type(<key>-<n>[/component]): Description`, the key one of
+//                                    WOW.md's keys (GH by default) and n any issue, asking GitHub nothing (digib/wow#365);
+//                                    git's Merge, Revert, Reapply, fixup!, squash! and amend! subjects let through;
+//                                    and no agent's line: a `Co-authored-by:` or "Generated with/by" naming one
+//   check-message.ts pr <file|->     no agent's line, `Closes #<n>` (or `Follows #<n>`, gh saying n is a closed
+//                                    issue, or `Refs #<n>`, an open one), the sections (its ## headings) of the
+//                                    project's .github/pull_request_template.md: wow's What changed,
+//                                    Testing, Review, Try it, where there's none, each saying more than
+//                                    space, the template's comments and empty list items; and under Review,
+//                                    each of the template's `- **<review>:**` lines with text after it or
+//                                    indented under it; and what the taken skills' gates refuse in a body (gates.ts)
+// Prints each line or section at fault and exits 1. No agent signs a commit or a PR: the person who
+// makes it answers for it (the git skill). A new agent's name, a vendor's bot account or address goes in
+// this list; an organisation's own agents' account (WOW.md's `agents:`) never does: it co-authors their commits (digib/wow#211).
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { parse } from './front-matter.ts';
+import { skillGates } from './gates.ts';
+
+const AGENTS = ['anthropic\\.com', 'claude\\.com', 'claude code', 'claude\\[bot\\]', 'copilot', 'codex', 'chatgpt',
+  'openai\\.com', 'cursor agent', 'cursoragent', 'cursor\\.com', 'gemini', 'google-labs-jules', 'jules\\.google', 'aider',
+  'devin-ai-integration', 'devin\\.ai', 'windsurf', 'codeium', 'amazon q', 'amazon-q', 'junie', 'cline\\.bot', 'roo code',
+  'roocode', 'continue\\.dev', 'ampcode', 'sourcegraph', 'openhands', 'all-hands\\.dev', 'tabnine', 'zed\\.dev', 'zed-industries'];
+const SIGNED = new RegExp(`^(co-authored-by:|[^\\p{L}\\p{N}]*generated (with|by) ).*(^|[^\\p{L}\\p{N}])(${AGENTS.join('|')})([^\\p{L}\\p{N}]|$)`, 'iu');
+const SECTIONS = ['What changed', 'Testing', 'Review', 'Try it'];
+const REVIEWS = ['Correctness', 'Security', 'Performance', 'Consistency', 'Simplicity', 'Way of working'];
+// A review's former label, accepted for one release so a PR opened before the sync renamed it isn't
+// refused: removed in the release after the one that brings the new label (digib/wow#456)
+const FORMERLY: Record<string, string | undefined> = { 'Way of working': 'wow' };
+const REVIEW = /^- \*\*(.+?):\*\*(.*)$/;
+const TYPES = ['feat', 'fix', 'docs', 'refactor', 'perf', 'test', 'build', 'ci', 'chore', 'style', 'revert'];
+// git's own subjects: a merge, a revert and a revert's revert, and the commits `git commit --fixup` makes to fold in later
+const GITS = /^(Merge |Revert |Reapply |fixup! |squash! |amend! )/;
+
+/** An issues' key (git, The issue's key): GH for GitHub's issues, or a tracker's with its address, where
+ * `<num>` takes a number (Jira's APP-42) and `<id>` letters and digits (Trello's card, TR-aBc123) */
+export interface Key { key: string; address?: string; alphanumeric: boolean }
+
+/** WOW.md's keys, the issues' keys in branches, commits and PR titles: a map of each key to its address
+ * (`GH: github` for GitHub's own issues), from which setup-github.ts makes each tracker's autolink; GH alone
+ * where it has none. A key or an address that can't be one is an error, never taken for GH */
+export function keysOf(wowMd: string): Key[] {
+  const keys = parse(wowMd).data.get('keys');
+  if (keys === undefined || keys === '') return [{ key: 'GH', alphanumeric: false }];
+  if (typeof keys !== 'object' || Array.isArray(keys)) {
+    throw new Error("WOW.md's keys: each key on a line under it, with its tracker's address, e.g. APP: https://example.atlassian.net/browse/APP-<num> (templates/WOW.md)");
+  }
+  return Object.entries(keys).map(([key, address]) => {
+    // a tracker's key as GitHub's autolinks and Jira write it: a capital, then capitals, digits or _
+    if (!/^[A-Z][A-Z0-9_]+$/.test(key)) throw new Error(`WOW.md's key "${key}": capitals, digits and _, starting with a capital, e.g. GH or APP`);
+    if (key === 'GH') {
+      if (address !== 'github') throw new Error("WOW.md's key GH is GitHub's own issues, linked without an address: write GH: github");
+      return { key, alphanumeric: false };
+    }
+    const holes = address.match(/<num>|<id>/g) ?? [];
+    if (!/^https:\/\/\S+$/.test(address) || holes.length !== 1) {
+      throw new Error(`WOW.md's key ${key}: an https address with <num> where its issue's number goes, or <id> for letters and digits, e.g. https://example.atlassian.net/browse/${key}-<num>`);
+    }
+    return { key, address, alphanumeric: holes[0] === '<id>' };
+  });
+}
+
+/** What's wrong with a commit's subject, its first line not git's comment, under the keys; undefined where
+ * nothing is. Any issue goes: the branch's, a sub-issue, another its PR closes (digib/wow#339) */
+export function subjectProblem(raw: string, keys: Key[]): string | undefined {
+  // git drops its comments and the blank lines above the subject
+  const subject = raw.replace(/\r/g, '').split('\n').find((line) => !line.startsWith('#') && line.trim()) ?? '';
+  if (GITS.test(subject)) return undefined;
+  const issue = keys.map(({ key, alphanumeric }) => `${key}-${alphanumeric ? '[A-Za-z0-9]+' : '[1-9][0-9]*'}`).join('|');
+  const form = new RegExp(`^(${TYPES.join('|')})\\((${issue})(/[A-Za-z0-9_-]+)?\\)!?: \\p{Lu}`, 'u');
+  if (form.test(subject)) return undefined;
+  const key = keys.length === 1 ? keys[0].key : '<key>';
+  return `The commit's subject must be 'type(${key}-<issue>): Description' (or 'type(${key}-<issue>/<component>): …'), the description starting with a capital letter${keys.length > 1 ? `, the key one of ${keys.map((k) => k.key).join(', ')} (WOW.md's keys)` : ''}; types: ${TYPES.join(', ')}. Its files are still staged: commit again with the subject fixed, after unstaging (git restore --staged <file>) any that aren't this commit's.`;
+}
+
+/** A PR template's sections, its ## headings; wow's where the file isn't there */
+export function sections(template = '.github/pull_request_template.md'): string[] {
+  if (!existsSync(template)) return SECTIONS;
+  return readFileSync(template, 'utf8').split(/\r?\n/).flatMap((line) => /^## (.+?) *$/.exec(line)?.[1] ?? []);
+}
+
+/** The lines under a text's `## <section>`, up to its next section; none where it isn't there */
+function sectionLines(lines: string[], section: string): string[] {
+  const start = lines.findIndex((line) => line.trimEnd() === `## ${section}`);
+  if (start === -1) return [];
+  const end = lines.findIndex((line, i) => i > start && line.startsWith('## '));
+  return lines.slice(start + 1, end === -1 ? undefined : end);
+}
+
+/** A PR template's reviews, the `- **<review>:**` lines under its Review; wow's where the file isn't there */
+export function reviews(template = '.github/pull_request_template.md'): string[] {
+  if (!existsSync(template)) return REVIEWS;
+  return sectionLines(readFileSync(template, 'utf8').split(/\r?\n/), 'Review').flatMap((line) => REVIEW.exec(line)?.[1] ?? []);
+}
+
+/** Whether a section's lines say something: more than space, the template's comments and empty list items */
+function said(lines: string[]): boolean {
+  return lines.join('\n').replace(/<!--[\s\S]*?-->/g, '').split('\n')
+    .some((line) => !/^\s*([-*+]|[0-9]+[.)])?\s*$/.test(line));
+}
+
+/** What's wrong with a body naming #n, asked of gh: a body following #n (digib/wow#357) needs it a closed issue, one
+ * that's part of it (digib/wow#308) an open one; n a PR, the other state, or gh unable to say is a problem */
+function issueProblem(n: string, word: 'Follows' | 'Refs'): string | undefined {
+  const wanted = word === 'Follows' ? 'closed' : 'open';
+  let answer: string;
+  try {
+    answer = execFileSync('gh', ['issue', 'view', n, '--json', 'state,url', '--jq', '.state + " " + .url'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  } catch (error) {
+    const said = String((error as { stderr?: string }).stderr || (error as Error).message).trim().split('\n')[0];
+    // a refusal is said as one, naming the permission it needs, never taken for an answer (digib/wow#235)
+    if (/HTTP 403|not accessible|forbidden/i.test(said)) return `gh was refused reading #${n} (${said}): its token needs issues: read, and pull-requests: read where #${n} is a PR.`;
+    // only GitHub's answer that there's none is taken for none
+    if (/Could not resolve to an issue|HTTP 404/i.test(said)) return `#${n} isn't an issue here: '${word}' names ${wanted === 'open' ? 'an open' : 'a closed'} issue of this repository.`;
+    return `Couldn't check that #${n} is ${wanted} (gh: ${said}): try again once gh answers.`;
+  }
+  const [state, url] = answer.split(' ');
+  if (/\/pull\/[0-9]+$/.test(url ?? '')) return `#${n} is a PR: '${word}' names the ${wanted} issue this ${word === 'Follows' ? 'follows up' : 'is part of'}.`;
+  if (word === 'Follows' && state !== 'CLOSED') return `#${n} is open: close it with 'Closes #${n}'; 'Follows' is for a follow-up of a closed issue.`;
+  if (word === 'Refs' && state !== 'OPEN') return `#${n} is closed: 'Refs' names an open issue this PR is part of; a follow-up of a closed one says 'Follows #${n}'.`;
+  return undefined;
+}
+
+/** Each problem with a commit message or a PR's body, a body held to the template's sections and reviews */
+export function problems(kind: 'commit' | 'pr', raw: string, template = SECTIONS, named = REVIEWS): string[] {
+  // github.com saves a body with CRLF
+  let lines = raw.replace(/\r/g, '').split('\n');
+  if (kind === 'commit') {
+    // git's comments and what's under the scissors (`commit -v`) aren't in the commit
+    const scissors = lines.findIndex((line) => /^# -* >8 -*$/.test(line));
+    if (scissors !== -1) lines = lines.slice(0, scissors);
+    lines = lines.filter((line) => !line.startsWith('#'));
+  }
+  const found = lines.filter((line) => SIGNED.test(line))
+    .map((line) => `No agent signs a ${kind === 'pr' ? 'PR' : 'commit'}: the person making it answers for it. Remove: ${line}`);
+  if (kind === 'pr') {
+    const text = lines.join('\n');
+    // A follow-up of an issue already closed can't close it again: it says Follows (digib/wow#357). A PR that's
+    // one of several on an issue mustn't close it: it says Refs (digib/wow#308). gh is asked about the issue only then
+    const after = (word: string) => new RegExp(`(?:^|[^\\p{L}\\p{N}])${word} #([0-9]+)`, 'imu').exec(text)?.[1];
+    const follows = after('follows'), refs = after('refs'), partOf = after('part of');
+    const issue = after('closes') ? undefined
+      : follows ? issueProblem(follows, 'Follows')
+      : refs ? issueProblem(refs, 'Refs')
+      : partOf ? `'Part of #${partOf}' closes nothing and isn't checked: write 'Refs #${partOf}' for a PR that's one of several on an open issue, or 'Closes #${partOf}' where it finishes it.`
+      : "The PR's body names no issue: add 'Closes #<issue>', 'Refs #<issue>' for one of several PRs on an open issue, or 'Follows #<issue>' for a follow-up of a closed one.";
+    if (issue) found.push(issue);
+    for (const section of template) {
+      if (!lines.some((line) => line.trimEnd() === `## ${section}`)) {
+        found.push(`The PR's body has no '## ${section}' section (.github/pull_request_template.md).`);
+      } else if (!said(sectionLines(lines, section))) {
+        found.push(`The PR's '## ${section}' says nothing: fill it in, or say why there's nothing to (.github/pull_request_template.md).`);
+      }
+    }
+    // a review answered has text after its label, or indented under it up to the next label, the
+    // template's comments aside: several findings are written as sub-bullets (digib/wow#317)
+    const review = sectionLines(lines, 'Review');
+    const answered = new Set(review.flatMap((line, i) => {
+      const [, label, rest] = REVIEW.exec(line.trimEnd()) ?? [];
+      if (!label) return [];
+      const next = review.findIndex((other, j) => j > i && REVIEW.test(other.trimEnd()));
+      const under = review.slice(i + 1, next === -1 ? undefined : next).filter((other) => /^\s/.test(other));
+      return said([rest, ...under]) ? [label] : [];
+    }));
+    if (lines.some((line) => line.trimEnd() === '## Review')) {
+      for (const review of named) {
+        if (!answered.has(review) && !answered.has(FORMERLY[review] ?? '')) {
+          found.push(`The PR's Review doesn't say what '- **${review}:**' found, or "not needed" and why (.github/pull_request_template.md).`);
+        }
+      }
+    }
+  }
+  return found;
+}
+
+if (import.meta.main) {
+  const [kind, file] = process.argv.slice(2);
+  if ((kind !== 'commit' && kind !== 'pr') || !file) {
+    console.error('usage: check-message.ts commit|pr <file>');
+    process.exit(2);
+  }
+  const text = readFileSync(file === '-' ? 0 : file, 'utf8');
+  const found = problems(kind, text, sections(), reviews());
+  if (kind === 'commit') {
+    let keys: Key[];
+    try { keys = keysOf(existsSync('WOW.md') ? readFileSync('WOW.md', 'utf8') : ''); } catch (error) {
+      console.log(`WOW.md: ${(error as Error).message}`);
+      process.exit(1);
+    }
+    const subject = subjectProblem(text, keys);
+    if (subject) found.unshift(subject);
+  }
+  // A PR's body is held to the taken skills' gates too, as the coding agent's gate holds it before it's
+  // sent (digib/wow#505): the workflow sees a body whoever wrote it
+  if (kind === 'pr') found.push(...await skillGates(process.cwd(), (gate) => gate.body?.(text, process.cwd())));
+  for (const problem of found) console.log(problem);
+  process.exit(found.length ? 1 : 0);
+}

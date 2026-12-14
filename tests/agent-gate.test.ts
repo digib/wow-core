@@ -1,0 +1,520 @@
+// Claude Code's hook before a Bash command (.wow/scripts/agent-gate.ts): a PR's body file it can't read
+// yet is a refusal saying what to do, never a crash; only a command that opens a PR, or marks one
+// ready, is held to the PR's checks, never words naming it in a heredoc, quoted text or a comment; the
+// check, the repository and the body's sections are the project's (WOW.md, its PR template); and what
+// the project adds in scripts/gate.local.ts is refused too
+import assert from 'node:assert/strict';
+import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fakeGh, filled, git, node, scratch, wow } from './helpers.ts';
+
+const repo = scratch();
+git(repo, 'init', '-q', '-b', 'main');
+writeFileSync(join(repo, 'WOW.md'), '---\nrepo: example/events\ncheck: pnpm test\n---\n');
+git(repo, 'add', 'WOW.md');
+git(repo, 'commit', '-q', '-m', 'feat(GH-1): Start');
+writeFileSync(join(repo, 'pr.md'), filled(readFileSync(join(wow, '.github/pull_request_template.md'), 'utf8')));
+
+/** The hook run on a command in the scratch repository, as Claude Code runs it */
+const gate = (command: string, cwd = repo) => node(repo, '.wow/scripts/agent-gate.ts', [], JSON.stringify({ tool_input: { command }, cwd }));
+
+const unreadable = /can't be read before the command runs: write it first, then pass its literal path to --body-file/;
+
+function refusesBodyFile(command: string, path: string): void {
+  const { status, err } = gate(command);
+  assert.equal(status, 2, err);
+  assert.doesNotMatch(err, /ENOENT|EISDIR|at .*\.ts:\d+/);
+  assert.match(err, unreadable);
+  assert.ok(err.includes(path), err);
+}
+
+test('a body file in a variable, under ~, missing or written by the same command is refused, not a crash', () => {
+  refusesBodyFile('S=/tmp/x && printf "body" > $S/pr.md && gh pr create --title "Add" --body-file $S/pr.md', '$S/pr.md');
+  refusesBodyFile('gh pr create --title Add --body-file "${S}/pr.md"', '${S}/pr.md');
+  refusesBodyFile('gh pr create --title Add --body-file `mktemp`', '`mktemp`');
+  refusesBodyFile('gh pr create --title Add --body-file ~/pr.md', '~/pr.md');
+  refusesBodyFile('gh pr create --title Add -F prr.md', 'prr.md');
+  refusesBodyFile('printf "body" > new.md && gh pr create --title Add --body-file=new.md', 'new.md');
+  refusesBodyFile('gh pr create --title Add --body-file .', '.');
+});
+
+test("a readable body file is checked: only the check that hasn't run is refused", () => {
+  for (const command of [
+    'gh pr create --title Add --body-file pr.md',
+    'cd . && gh pr create --title Add --body-file "pr.md"',
+    "git status; gh pr create --title 'Says --body-file $S/x.md' --body-file pr.md",
+    'GH_REPO=example/events gh pr create --body-file pr.md',
+  ]) {
+    const { status, err } = gate(command);
+    assert.equal(status, 2, command);
+    assert.match(err, /pnpm test hasn't passed on this branch's last commit \([0-9a-f]{7}\): run node \.wow\/scripts\/check\.ts/, command);
+    assert.doesNotMatch(err, unreadable, command);
+    assert.doesNotMatch(err, /## Testing/, command);
+    assert.doesNotMatch(err, /Review doesn't say/, command);
+  }
+});
+
+test('a PR without a body file is still told to write one', () => {
+  assert.match(gate('gh pr create --title Add --body "Closes #1"').err, /pass it as --body-file <file>/);
+  assert.match(gate('gh pr create --title Add --body-file -').err, /pass it as --body-file <file>/);
+});
+
+test('words naming the PR command in a heredoc, quoted text or a comment open no PR', () => {
+  for (const command of [
+    "cat > issue.md <<'EOF'\nThe gate crashed on gh pr create --body-file $S/pr.md, which doesn't exist.\nEOF\ngh issue create --body-file issue.md",
+    'cat > 1.md <<-EOF\n\tgh pr create --body-file $n.md\n\tEOF\nfor n in 1; do gh issue comment 100 --body-file $n.md; done',
+    'gh issue comment 100 --body "run gh pr create --body-file $S/pr.md"',
+    "gh issue comment 100 --body 'then; gh pr ready 12'",
+    'git status # then gh pr create --body-file $S/pr.md',
+    'echo gh pr create --body-file $S/pr.md',
+  ]) {
+    const { status, err } = gate(command);
+    assert.equal(status, 0, `${command}\n${err}`);
+  }
+});
+
+test('the PR command is found after &&, ||, ;, | and a new line', () => {
+  for (const separator of [' && ', ' || ', '; ', ' | ', '\n']) {
+    const { status, err } = gate(`git status${separator}gh pr create --body-file $S/pr.md`);
+    assert.equal(status, 2, JSON.stringify(separator));
+    assert.match(err, unreadable);
+  }
+});
+
+test('a draft, and a flag only named in quoted text, are told apart', () => {
+  assert.equal(gate('gh pr create --draft --body-file $S/pr.md').status, 0);
+  assert.match(gate('gh pr create --title "not --draft" --body-file $S/pr.md').err, unreadable);
+  assert.equal(gate('gh pr create -R other/repo --body-file $S/pr.md').status, 0);
+  assert.equal(gate('gh pr create -R other/example/events --body-file $S/pr.md').status, 2);
+  assert.equal(gate('gh pr create -R notexample/events --body-file $S/pr.md').status, 0);
+  assert.match(gate('gh pr create -R example/events --body-file $S/pr.md').err, unreadable);
+  assert.match(gate('gh pr create -R https://github.com/Example/Events.git --body-file $S/pr.md').err, unreadable);
+  assert.match(gate('gh pr create -R git@github.com:example/events.git --body-file $S/pr.md').err, unreadable);
+});
+
+test("the body is held to the project's PR template's sections, wow's where it has none", () => {
+  writeFileSync(join(repo, 'short.md'), 'Closes #12\n\n## What changed\n\nA filter.\n');
+  assert.match(gate('gh pr create --body-file short.md').err, /no '## Testing' section/);
+  mkdirSync(join(repo, '.github'), { recursive: true });
+  writeFileSync(join(repo, '.github/pull_request_template.md'), '# Summary\n\nCloses #\n\n## What changed\n\n## Screenshots (if any)\n');
+  try {
+    const { err } = gate('gh pr create --body-file short.md');
+    assert.doesNotMatch(err, /## Testing/);
+    assert.match(err, /no '## Screenshots \(if any\)' section/);
+  } finally {
+    rmSync(join(repo, '.github'), { recursive: true });
+  }
+});
+
+test('from a subdirectory, WOW.md is read at the root and the body file where the command runs', () => {
+  mkdirSync(join(repo, 'docs'), { recursive: true });
+  writeFileSync(join(repo, 'docs/pr.md'), readFileSync(join(repo, 'pr.md')));
+  const { status, err } = gate('gh pr create --body-file pr.md', join(repo, 'docs'));
+  assert.equal(status, 2);
+  assert.match(err, /^- pnpm test hasn't passed/m);
+  assert.doesNotMatch(err, unreadable);
+});
+
+test("what the project adds in scripts/gate.local.ts is refused beside the gate's own", () => {
+  mkdirSync(join(repo, 'scripts'), { recursive: true });
+  writeFileSync(join(repo, 'scripts/gate.local.ts'), "export default ({ command, pr, root }: { command: string; pr: string | null; root: string }) =>\n  pr === 'create' && root ? [`Run the end-to-end tests first (${command.length})`] : [];\n");
+  try {
+    assert.match(gate('gh pr create --body-file pr.md').err, /^- Run the end-to-end tests first \(\d+\)$/m);
+    assert.equal(gate('git status').status, 0);
+  } finally {
+    rmSync(join(repo, 'scripts'), { recursive: true });
+  }
+});
+
+test('outside a repository, a git command passes and skipping the hooks is still refused', () => {
+  const outside = scratch();
+  const clone = gate('git clone https://example.test/events.git', outside);
+  assert.equal(clone.status, 0, clone.err);
+  assert.equal(gate('git commit --no-verify -m x', outside).status, 2);
+});
+
+const skipping = /Git's hooks can't be skipped by a coding agent/;
+
+test('skipping the hooks is refused bare, as a quoted word and in the command bash -c, sh -c or eval runs', () => {
+  for (const command of [
+    'git commit --no-verify -m x',
+    'git commit -n -m x',
+    'git commit -anm x',
+    'git push --no-verify',
+    'LEFTHOOK=0 git commit -m x',
+    'LEFTHOOK_EXCLUDE=lint git push',
+    'git -c core.hooksPath=/dev/null commit -m x',
+    'git config core.hooksPath /dev/null',
+    'git commit "--no-verify" -m x',
+    "git -c 'core.hooksPath=/dev/null' commit -m x",
+    'bash -c "git commit --no-verify -m x"',
+    "sh -c 'git commit -n -m x'",
+    'bash -c "LEFTHOOK=0 git push"',
+    "eval 'git -c core.hooksPath=/dev/null push'",
+    'cd . && bash -lc "git commit -am x --no-verify"',
+    'echo "done: $(git commit --no-verify -m x)"',
+    'echo "done: `git push --no-verify`"',
+  ]) {
+    const { status, err } = gate(command);
+    assert.equal(status, 2, command);
+    assert.match(err, skipping, command);
+  }
+});
+
+test('text only naming a way to skip the hooks, in quotes, a heredoc or a comment, is no skip', () => {
+  for (const command of [
+    'gh issue comment 12 --body "Never commit with --no-verify"',
+    "gh issue create --title 'Refuse LEFTHOOK=0 and core.hooksPath=x' --body-file issue.md",
+    'git commit -m "fix: refuse --no-verify"',
+    'git commit -m "see -n and -an"',
+    "cat > note.md <<'EOF'\nNever git commit --no-verify, nor LEFTHOOK=0.\nEOF\ngh issue comment 12 --body-file note.md",
+    'cat > note.md <<EOF\ngit commit -n\nEOF',
+    'git status # never --no-verify',
+    'git config --get core.hooksPath',
+    `bash -c "gh issue comment 12 --body 'Never --no-verify'"`,
+    'gh issue comment 12 --body "🚫 Never commit with --no-verify, nor LEFTHOOK=0"',
+  ]) {
+    const { status, err } = gate(command);
+    assert.equal(status, 0, `${command}\n${err}`);
+  }
+});
+
+test('a project whose WOW.md names no check is told to set one', () => {
+  const bare = join(repo, 'WOW.md');
+  const kept = readFileSync(bare, 'utf8');
+  writeFileSync(bare, '---\ncheck: <command>\n---\n');
+  try {
+    assert.match(gate('gh pr create --body-file pr.md').err, /WOW\.md names no check: set `check:`/);
+  } finally {
+    writeFileSync(bare, kept);
+  }
+});
+
+// A fake gh: an open PR's head is a file named for its branch in `open`, holding the
+// line gh prints for it; a file named `fail` makes every call fail with its text
+const gh = fakeGh((fake) => `if [ -f "${fake}/fail" ]; then cat "${fake}/fail" >&2; exit 1; fi
+while [ $# -gt 0 ]; do [ "$1" = --head ] && head=$2; shift; done
+[ -f "${fake}/open/$head" ] && cat "${fake}/open/$head"
+exit 0
+`);
+const fake = gh.dir;
+mkdirSync(join(fake, 'open'));
+writeFileSync(join(fake, 'open/GH-12-search'), '#13 https://github.com/example/events/pull/13\n');
+const push = (command: string) => node(repo, '.wow/scripts/agent-gate.ts', [], JSON.stringify({ tool_input: { command }, cwd: repo }), gh.env);
+const calls = () => { try { return gh.calls(); } finally { gh.forget(); } };
+
+test("deleting the branch an open PR has as its head is refused, naming the PR", () => {
+  for (const command of [
+    'git push origin --delete GH-12-search',
+    'git push --delete origin GH-12-search',
+    'git push -d origin GH-11-done GH-12-search',
+    'git push origin :GH-12-search',
+    'git push origin +:refs/heads/GH-12-search',
+    'gh pr view 13 --json mergedAt && git push origin --delete GH-12-search',
+    'git switch main && git branch -D GH-12-search && git push origin --delete "GH-12-search" && git fetch --prune',
+  ]) {
+    const { status, err } = push(command);
+    assert.equal(status, 2, command);
+    assert.match(err, /^- GH-12-search is the head of open PR #13 https:\/\/github\.com\/example\/events\/pull\/13: delete it once the PR has merged/m, command);
+    assert.doesNotMatch(err, /GH-11-done/, command);
+  }
+  calls();
+});
+
+test('deleting a merged branch passes, and gh is asked only for a push that deletes', () => {
+  assert.equal(push('git push origin --delete GH-11-done').status, 0);
+  assert.match(calls(), /^pr list --head GH-11-done --state open /);
+  for (const command of [
+    'git push origin GH-12-search',
+    'git push -u origin GH-12-search:GH-12-search',
+    'git status',
+    'echo git push origin --delete GH-12-search',
+    "gh issue comment 1 --body 'then git push origin --delete GH-12-search'",
+  ]) {
+    assert.equal(push(command).status, 0, command);
+  }
+  assert.equal(calls(), '');
+});
+
+test("a delete gh can't check is refused, saying why", () => {
+  writeFileSync(join(fake, 'fail'), 'error connecting to api.github.com\n');
+  try {
+    const { status, err } = push('git push origin --delete GH-11-done');
+    assert.equal(status, 2);
+    assert.match(err, /^- Couldn't check that no open PR has GH-11-done as its head \(gh: error connecting to api\.github\.com\)/m);
+  } finally {
+    rmSync(join(fake, 'fail'));
+    calls();
+  }
+});
+
+const rewrites = /^- A force push to main, the default branch, rewrites its history for everyone: push your own branch and open a PR \(`git`\)$/m;
+
+test('a force push to the default branch is refused, by flag, by +refspec and from it with no refspec', () => {
+  for (const command of [
+    'git push --force origin main',
+    'git push -f origin main',
+    'git push origin main --force-with-lease',
+    'git push --force-with-lease=main:abc123 origin main',
+    'git push -uf origin main',
+    'git push origin +main',
+    'git push origin +HEAD:main',
+    'git push origin GH-12-search:refs/heads/main -f',
+    'git push --force',
+    'git push -f origin',
+    'git push --force origin HEAD',
+    'git push --mirror origin',
+    'git push --all --force origin',
+    'git status && git push "--force" origin main',
+  ]) {
+    const { status, err } = push(command);
+    assert.equal(status, 2, command);
+    assert.match(err, rewrites, command);
+  }
+  assert.equal(calls(), '', 'gh is asked about no force push');
+});
+
+test("a force push to another branch, and a push to the default branch that doesn't force, pass", () => {
+  for (const command of [
+    'git push origin main',
+    'git push -u origin HEAD',
+    'git push --force origin GH-12-search',
+    'git push origin +GH-12-search',
+    'git push --force-with-lease origin main:GH-12-search',
+    'git commit -m "never git push --force origin main"',
+    'echo git push -f origin main',
+  ]) {
+    const { status, err } = push(command);
+    assert.equal(status, 0, `${command}\n${err}`);
+  }
+  git(repo, 'switch', '-q', '-c', 'GH-12-search');
+  try {
+    assert.equal(push('git push --force').status, 0, 'from a branch of its own');
+    assert.match(push('git push --force origin HEAD:main').err, rewrites);
+  } finally {
+    git(repo, 'switch', '-q', 'main');
+    git(repo, 'branch', '-q', '-D', 'GH-12-search');
+  }
+});
+
+test('deleting the default branch is refused without asking gh', () => {
+  for (const command of ['git push origin --delete main', 'git push -d origin main', 'git push origin :main', 'git push origin :refs/heads/main']) {
+    const { status, err } = push(command);
+    assert.equal(status, 2, command);
+    assert.match(err, /^- main is the default branch: it's never deleted by a coding agent; ask the person$/m, command);
+  }
+  assert.equal(calls(), '');
+});
+
+test("the default branch is the remote's HEAD where it has one", () => {
+  git(repo, 'update-ref', 'refs/remotes/origin/trunk', 'HEAD');
+  git(repo, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk');
+  try {
+    assert.match(push('git push -f origin trunk').err, /A force push to trunk, the default branch/);
+    assert.equal(push('git push -f origin main').status, 0);
+  } finally {
+    git(repo, 'symbolic-ref', '--delete', 'refs/remotes/origin/HEAD');
+    git(repo, 'update-ref', '-d', 'refs/remotes/origin/trunk');
+  }
+});
+
+const outside = /reaches outside the repository \(.+\): delete only within it or the temp directory, or ask the person to run it$/m;
+const unchecked = /can't be checked before the command runs \(a variable, ~user, \$\(…\) or a glob outside the root\): write the literal path$/m;
+
+test('rm -rf, git clean -f and git reset --hard reaching outside the root are refused, ~ and absolute paths included', () => {
+  for (const command of [
+    'rm -rf ~/Projects/other',
+    'rm -fr /etc/example',
+    'rm -r -f ../../../other',
+    'rm -Rf ~/Projects',
+    'rm --recursive --force /etc',
+    'rm -rf dist ../../../other',
+    'cd ~/Projects/other && rm -rf dist',
+    'cd /etc; rm -rf example',
+    'sudo rm -rf /etc/example',
+    'sudo -u root rm -rf /etc/example',
+    'bash -c "rm -rf ~/Projects/other"',
+    'git -C ~/Projects/other reset --hard',
+    'cd ~/Projects/other && git reset --hard origin/main',
+    'git -C /etc clean -fdx',
+    'git -C ~/Projects/other clean -fd',
+    'git -C ~/Projects/other clean -ffdx',
+    'git -C ~/Projects/other clean --force -d',
+  ]) {
+    const { status, err } = gate(command);
+    assert.equal(status, 2, command);
+    assert.match(err, outside, command);
+  }
+});
+
+test('within the root, or the temp directory, they pass', () => {
+  mkdirSync(join(repo, 'docs'), { recursive: true });
+  for (const command of [
+    'rm -rf dist',
+    'rm -rf ./node_modules docs/old "docs/with space"',
+    'rm -rf dist/*',
+    `rm -rf ${join(repo, 'dist')}`,
+    'cd docs && rm -rf ../dist',
+    'rm -rf /tmp/wow-example',
+    `rm -rf ${join(tmpdir(), 'wow-example')}`,
+    'rm -r ~/Projects/other',
+    'rm -f ~/notes.md',
+    'git reset --hard',
+    'git reset --hard origin/main',
+    'git clean -fdx',
+    'git clean -ffdx docs',
+    'cd docs && git clean -fd .',
+    'git reset --soft HEAD~1',
+    'git -C ~/Projects/other status',
+    'gh issue comment 1 --body "never rm -rf ~"',
+    'git commit -m "Refuse it; rm -rf /etc is refused"',
+    "git log --format='%h; rm -rf /'",
+    `git commit -m "$(cat <<'EOF'\nfix: Refuse deleting outside\n\nrm -rf ~/Projects/other is refused; git reset --hard too\nEOF\n)"`,
+    'echo rm -rf ~ # never',
+  ]) {
+    const { status, err } = gate(command);
+    assert.equal(status, 0, `${command}\n${err}`);
+  }
+});
+
+test("rm -rf of the root itself, or a directory holding it, is refused, and git clean there isn't", () => {
+  for (const command of ['rm -rf .', `rm -rf ${repo}`, 'cd docs && rm -rf ..', 'rm -rf ./', 'rm -rf ..', 'rm -rf ../../..', 'rm -rf /']) {
+    const { status, err } = gate(command);
+    assert.equal(status, 2, command);
+    assert.match(err, /removes the repository's root \(.+\) with it: delete what's within it, or ask the person to run it$/m, command);
+  }
+  assert.equal(gate('git clean -fdx .').status, 0);
+});
+
+test("a path the gate can't read before the shell expands it is refused, saying why", () => {
+  for (const command of [
+    'rm -rf $DIR',
+    'rm -rf "$S"/x',
+    'rm -rf ${HOME}/x',
+    'rm -rf $(pwd)/..',
+    'rm -rf `pwd`',
+    'rm -rf ~other/x',
+    'rm -rf /*/cache',
+    'rm -rf .*',
+    'cd $S && rm -rf dist',
+    'git -C $S reset --hard',
+  ]) {
+    const { status, err } = gate(command);
+    assert.equal(status, 2, command);
+    assert.match(err, unchecked, command);
+  }
+});
+
+/** The hook run on an Edit or a Write of a file, as Claude Code runs it */
+const write = (tool: 'Edit' | 'Write', file: string, cwd: string) => node(cwd, '.wow/scripts/agent-gate.ts', [], JSON.stringify({ tool_name: tool, tool_input: { file_path: file }, cwd }));
+
+test("an Edit or Write of a file the sync recorded is refused in a project, never wow's sources", () => {
+  const project = scratch();
+  git(project, 'init', '-q', '-b', 'main');
+  mkdirSync(join(project, '.agents/skills/testing'), { recursive: true });
+  mkdirSync(join(project, '.claude'));
+  mkdirSync(join(project, '.wow'));
+  symlinkSync('../.agents/skills', join(project, '.claude/skills'));
+  const stamped = '<!-- Synced from wow@abc1234 by its scripts/sync.ts: don\'t edit here. A difference goes in WOW.md. -->\n';
+  writeFileSync(join(project, '.agents/skills/testing/SKILL.md'), stamped);
+  writeFileSync(join(project, '.claude/settings.json'), '{}\n');
+  writeFileSync(join(project, '.wow/version'), 'sync abc1234\n0123  .agents/skills/testing/SKILL.md\n4567  .claude/settings.json\n  .github/ISSUE_TEMPLATE/bug.yml\n');
+
+  for (const [tool, file] of [
+    ['Edit', join(project, '.agents/skills/testing/SKILL.md')],
+    ['Write', join(project, '.claude/skills/testing/SKILL.md')],
+  ] as const) {
+    const { status, err } = write(tool, file, project);
+    assert.equal(status, 2, `${tool} ${file}`);
+    assert.match(err, /^- \.\S+ is synced from wow: a difference goes in `WOW\.md`, or propose wow's issue \(`session`\)$/m, file);
+  }
+  assert.equal(write('Edit', 'skills/testing/SKILL.md', join(project, '.agents')).status, 2, 'a path relative to the session');
+
+  // The project's own: its settings beside the gate's hooks, its WOW.md, a new file, one outside it,
+  // a copy it skipped, whose stamp stays though the record no longer lists it, and a copy it kept from
+  // before wow, which the record lists with no hash (digib/wow#272)
+  writeFileSync(join(project, '.agents/skills/testing/notes.md'), stamped);
+  for (const file of ['.claude/settings.json', 'WOW.md', '.agents/skills/testing/notes.md', 'docs/new.md', '.github/ISSUE_TEMPLATE/bug.yml']) {
+    const { status, err } = write('Write', join(project, file), project);
+    assert.equal(status, 0, `${file}\n${err}`);
+  }
+  assert.equal(write('Write', join(scratch(), 'memory.md'), project).status, 0, 'outside the project');
+
+  // wow, where the synced files are the sources, has no record of a sync
+  rmSync(join(project, '.wow/version'));
+  assert.equal(write('Edit', join(project, '.agents/skills/testing/SKILL.md'), project).status, 0);
+});
+
+test("an agent's approval of a PR is refused, its other reviews and words naming it aren't", () => {
+  for (const command of [
+    'gh pr review 12 --approve',
+    'gh pr review --approve=true',
+    'gh pr review 12 -a -b "Looks right"',
+    'git status && gh pr review 12 -a',
+    'gh pr review 12 -ab ok',
+    "gh pr review 12 '-a'",
+    '(gh pr review 12 -a)',
+    'gh pr review 12 -a&',
+  ]) {
+    const { status, err } = gate(command);
+    assert.equal(status, 2, command);
+    assert.match(err, /A coding agent never approves a PR/, command);
+  }
+  for (const command of [
+    'gh pr review 12 --comment -b "See the -a flag"',
+    'gh pr review 12 --request-changes --body "no --approve yet"',
+    'gh pr review 12 -c -b -a',
+    'gh pr review 12 -ba',
+    'gh issue comment 12 --body "gh pr review 12 --approve"',
+    'gh pr view 12 --json reviews',
+  ]) {
+    const { status, err } = gate(command);
+    assert.equal(status, 0, `${command}\n${err}`);
+  }
+});
+
+test("each coding agent's hook reaches the same gate through its adapter; an agent without one is refused (digib/wow#402)", () => {
+  const project = scratch();
+  git(project, 'init', '-q', '-b', 'main');
+  mkdirSync(join(project, '.wow'));
+  mkdirSync(join(project, '.codex'));
+  writeFileSync(join(project, 'WOW.md'), '---\ncoding-agents: [claude-code, codex]\n---\n');
+  writeFileSync(join(project, 'AGENTS.md'), 'synced\n');
+  writeFileSync(join(project, '.codex/hooks.json'), '{}\n');
+  writeFileSync(join(project, '.wow/version'), 'sync abc1234\n0123  AGENTS.md\n4567  .codex/hooks.json\n');
+  const codex = (tool: string, command: string) => node(project, '.wow/scripts/agent-gate.ts', ['codex'], JSON.stringify({ tool_name: tool, tool_input: { command }, cwd: project }));
+
+  // Codex's shell command, as Claude Code's Bash
+  const skipped = codex('Bash', 'git commit --no-verify -m x');
+  assert.equal(skipped.status, 2);
+  assert.match(skipped.err, /Git's hooks can't be skipped by a coding agent/);
+  assert.equal(codex('Bash', 'git status').status, 0);
+  // Codex's patch, each file it names: a synced one refused, its settings and a new file not
+  const patch = (...files: string[]) => `*** Begin Patch\n${files.map((f) => `*** Update File: ${f}\n@@\n-a\n+b`).join('\n')}\n*** End Patch\n`;
+  const refused = codex('apply_patch', patch('docs/new.md', 'AGENTS.md'));
+  assert.equal(refused.status, 2);
+  assert.match(refused.err, /^- AGENTS\.md is synced from wow/m);
+  assert.equal(codex('apply_patch', patch('docs/new.md', '.codex/hooks.json')).status, 0, refused.err);
+  assert.equal(codex('apply_patch', `*** Begin Patch\n*** Add File: AGENTS.md\n+x\n*** End Patch\n`).status, 2, 'a file added over a synced one');
+
+  // A command given as its words: a shell's script is what the gate reads
+  const argv = (command: string[]) => node(project, '.wow/scripts/agent-gate.ts', ['codex'], JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: project }));
+  assert.equal(argv(['bash', '-lc', 'rm -rf /Users/someone-else']).status, 2);
+  assert.equal(argv(['/bin/zsh', '-c', 'git commit --no-verify -m x']).status, 2);
+  assert.equal(argv(['git', 'commit', '--no-verify', '-m', 'a message']).status, 2);
+  assert.equal(argv(['git', 'commit', '-m', 'a message with --no-verify in it']).status, 0, 'quoted words stay one');
+
+  // Claude Code's, named or from a hook before adapters, which named no agent
+  for (const args of [['claude-code'], []]) {
+    const r = node(project, '.wow/scripts/agent-gate.ts', args, JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: join(project, 'AGENTS.md') }, cwd: project }));
+    assert.equal(r.status, 2, args.join(' '));
+  }
+  // An agent wow has no adapter for, or a name that isn't one, refuses rather than letting all through
+  for (const name of ['nobody', '../scripts']) {
+    const r = node(project, '.wow/scripts/agent-gate.ts', [name], JSON.stringify({ tool_input: { command: 'git status' }, cwd: project }));
+    assert.equal(r.status, 2, name);
+    assert.match(r.err, /No adapter for the coding agent/);
+  }
+});

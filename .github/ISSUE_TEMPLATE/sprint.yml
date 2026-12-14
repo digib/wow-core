@@ -1,0 +1,41 @@
+name: Sprint
+description: The sprint's planning, review and retro, opened before it starts, titled as WOW.md's sprint issue setting says
+title: "Week <n>: planning, review and retro"
+labels: ["sprint"]
+body:
+  - type: textarea
+    id: last-sprint
+    attributes:
+      label: Last sprint
+      description: What closed, what didn't and why (blocked, grew, bumped).
+  - type: textarea
+    id: plan
+    attributes:
+      label: This sprint's plan
+      description: The issues chosen at planning, in order, a pool taken from by assigning an issue when its work starts. `(@login)` beside an issue only where it needs that person. Ticked as they close.
+      value: |
+        - [ ] #
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Open decisions
+      description: Questions waiting on someone, each with its owner and a deadline.
+  - type: textarea
+    id: check-ins
+    attributes:
+      label: Check-ins
+      description: Kept as it is, so the issue shows where check-ins go.
+      value: |
+        Daily, with the day's first session, as this issue's comments, one per person: `@login Since: #42 merged (#41); #45 in review (#44). Blocked: none.`, each issue with its PR in brackets. A session drafts the day's one when it starts (`sprint`, Check-in).
+  - type: textarea
+    id: review
+    attributes:
+      label: Review
+      description: Filled in at the review. What was shown, accepted, and what's missing (as new issues).
+  - type: textarea
+    id: retro
+    attributes:
+      label: Retro
+      description: Filled in at the retro. What helped, what slowed us, and each action with its owner, as an issue or a change to a rule, template or check.
+      value: |
+        - [ ] Rules said twice, before the retro (`skills:overlap --since` the last sprint's commit): pairs found, each decided, the commit it ran at

@@ -1,0 +1,190 @@
+---
+name: issues
+description: Issues, labels, milestones and the Project on GitHub - what each piece is for, searching before creating an issue, its structure and checklist, epics and sub-issues, types, Priority and Target date, the needs labels and whose move each is, milestones as stages, naming people by login, the Project's Status, iteration and order. Use when creating, updating or closing an issue, setting its type, labels, milestone, Priority, Target date or iteration, naming a person in a record, or setting up the Project.
+---
+
+# Issues and the Project
+
+What each of the tracker's pieces is for here, on GitHub, and the conventions on it. Branches, commits
+and pull requests are the `git` skill's, which carries only the issue's key; setting the tracker up
+for a new repository is the `adoption` skill's. A team on another tracker skips this skill whole
+(`WOW.md`'s `skip`) and keeps `git`.
+
+**The project's `WOW.md` first.** This skill is a default from wow. The project's `WOW.md`, at its
+root, fills in `<owner>/<repo>` (`repo`), the Project (`project`) and who holds each role (`roles`) and replaces
+the rules it names. Where they disagree, `WOW.md` wins; where it's silent, this skill holds. A
+difference found on the way goes into `WOW.md`, never into this file, which the next sync overwrites.
+A skill `WOW.md` skips (its directory under `skip`) doesn't apply there, nor do other skills' links to it.
+wow's words are defined in its [glossary](../documentation/references/glossary.md).
+
+## The pieces
+
+| Piece | Means | Example |
+| --- | --- | --- |
+| **Issue** | One piece of work, small enough for a sprint | "Search results show the event's date" |
+| **Epic** | An issue whose sub-issues are its work; it holds the goal and their order | "Event search" with five sub-issues |
+| **Sub-issue** | An issue under an epic (GitHub's sub-issues, not only a link) | |
+| **Type** | What kind of work: the organisation's issue types | Bug, Feature, Task |
+| **Issue fields** | The organisation's fields on every issue: Priority, Target date | Urgent; 2026-12-15 |
+| **Milestone** | A stage of the product, with a goal: what has to be true when it closes | "Beta", "1.0.0" |
+| **Iteration** | A sprint in the Project's `Iteration` field | "Week 45" |
+| **Project** | The board and views across issues, with fields of its own | "This sprint", "Backlog", "Roadmap" |
+
+## Issues
+
+**Search before creating one,** and before choosing a new one's parent: the open issues by words from
+its title, and the open epics.
+
+```bash
+gh issue list --search "<words>"
+gh issue list --label epic
+```
+
+What the search finds takes the work (a comment, a task on its checklist, or a sub-issue under it); a
+new issue is opened only for what nothing open covers. A duplicate found later is closed as
+"duplicate", linking the other. Use the form of its
+kind (`.github/ISSUE_TEMPLATE/`: feature, bug, epic, analysis, the sprint), which asks for what the kind
+needs so the product owner doesn't face a blank page, or this structure, leaving out what doesn't apply:
+
+```markdown
+### Problem description
+### Root cause analysis          (bugs)
+### Steps to reproduce           (bugs: numbered, expected and actual)
+### Proposed solution            (options with trade-offs, the recommended first)
+### Decisions                    (what was decided, by whom as @login, when)
+### Implementation checklist     (- [ ] tasks)
+### Testing strategy
+### Files to modify
+```
+
+- **The checklist is the state,** ticked as the work is done, so another person or session picks it up.
+- **Changing a description:** comment what changed and whether the scope grew, shrank or stayed. Scope
+  that grows mid-sprint is split into a new issue, not absorbed.
+- **An analysis issue** has a question and ends with decisions: its result is the issue itself, and the
+  issues it opens. For spikes, comparisons and anything to decide before building; worked as the
+  `analysis` skill says.
+- **Assignee:** whoever works on it now; unassigned means no one has started.
+- **Closing** without doing it: "not planned" or "duplicate", with a comment saying why.
+- **Epics:** the work as GitHub sub-issues (`gh api repos/<owner>/<repo>/issues/<epic>/sub_issues`),
+  and listed in order in the epic's checklist, ticked as they close. An epic carries the `epic` label,
+  so the search finds it before it has sub-issues: its form sets it, `gh issue create --label epic`
+  otherwise.
+- **Milestone:** the stage it belongs to, named for its goal ("Beta", "Open to the public"); none
+  means not planned. An issue goes into a milestone only if it serves that milestone's goal, as its
+  description says, an issue opened in a session too; otherwise it has none, and the next grooming
+  places it (`sprint`). Before `1.0.0` a stage may be named `1.0.0`, the one version tagged by hand (`git`, Versions), its
+  goal in its description. After it every version is the workflow's (the first `feat` is `1.1.0`, the
+  first breaking change `2.0.0`), so no milestone is named for one: it would be a milestone per issue,
+  repeating its Release, and nothing could be planned into a version numbered only once it's tagged.
+  Which version shipped an issue is its Release's to say, not its milestone's.
+
+### Types and fields
+
+The organisation's own, set once for all its repositories (Organization settings → Planning), shown on
+every issue, in issue search and in every Project view, and readable by agents.
+
+- **Type, one:** `Bug`, `Feature`, `Task` (anything else: docs, cleaning up, a decision to make), set by
+  the issue forms, or `gh issue create --type` and `gh issue edit <n> --type`. An organisation may add
+  its own, such as `Technical debt`, when several issues a month would carry it. Where it has no issue
+  types, labels stand in: `bug`, `enhancement`, `documentation`, `technical-debt`.
+- **Priority:** the product owner's decision, empty until they've made it; `Urgent` is also the
+  technical lead's, for an incident, said on the sprint's issue. They set it, or someone records it for
+  them (the lead at planning, an agent they told), saying on the issue who decided and when
+  ([Setting Priority](#setting-priority), the person named as [Naming people](#naming-people) says). An agent opening or updating an issue asks the product
+  owner for its Priority, recommending one, and sets the one given, or labels `needs: product owner`;
+  it never chooses one, nor leaves it unset unasked.
+
+  | Priority | Means |
+  | --- | --- |
+  | `Urgent` | Interrupts the sprint: it goes into the current iteration at once, and something else leaves it. A production bug, a deadline about to be missed |
+  | `High` | First in the next planning |
+  | `Medium` | The usual |
+  | `Low` | When there's room |
+
+  The field gives the level, the cards' position the sequence within it ([project.md](project.md)).
+  More than a few `High` at once means none is: the product owner keeps them few.
+- **Target date:** only a real deadline from outside the team (the sponsor's, a legal one, an event),
+  set by whoever owns it. Not on everyday work: the iteration says when. The Roadmap shows it.
+- **Not used:** `Start date`, as the iteration says when work starts; `Effort`, as the technical lead's
+  assessment is "fits a sprint, or split" (the Definition of Ready, `session`), not a size to add
+  up.
+
+Searching: `type:Bug`, `field.priority:Urgent`, `no:field.priority` (not prioritised yet),
+`field.target-date:<2026-12-01`.
+
+### Labels
+
+Few, each meaning one thing. No priority or type labels where the organisation has the fields, and no
+status labels but the `needs:` ones: status is the Project's `Status` field.
+
+- **For whom:** `role:<name>`, one per kind of user (`role:visitor`, `role:editor`, `role:admin`).
+- **Which of the team it involves:** `team: <role>`, one per role it needs beyond the developer, from
+  the roles `WOW.md`'s `roles` lists only (`team: designer`, `team: quality assurance`), set at grooming
+  (`sprint`) and made by `scripts/setup-github.ts`. `role:` is the product's users, `team:` the
+  people building it; `team:` says a role takes part, a role's `needs:` that the issue waits on it.
+- **Where, if it fits:** `area:<name>`, added once several issues share an area, not before;
+  `area:security` from the first, on every security issue, so grooming finds them (`security`,
+  Dependencies).
+- **An epic:** `epic`, beside its type, so it's found before work is put in a new issue
+  ([Issues](#issues)).
+- **The sprint's issue:** `sprint`, alone: no type, never `retro`. It isn't work, so views and the
+  count's chart leave it out (`-label:sprint`), and `label:sprint` lists every sprint's plan, review and retro.
+- **From a retro:** `retro`, on the issues and PRs a retro decided, beside their type. The next retro
+  filters by it: `label:retro is:open` for actions not done, `is:closed` for those to check.
+- **What it lacks before `Ready`, named by whose move it is,** so each person filters for what waits on
+  them, each with its question on the issue, addressed to whoever the label names:
+
+  | Label | Waits on | Removed when |
+  | --- | --- | --- |
+  | `needs: assessment` | The technical lead; on every new feature and bug, from its form | The lead has said it fits a sprint (or split it) and named what it depends on, on the issue |
+  | `assessed: agent` | The technical lead, to confirm | An agent drafted the assessment as a comment; the lead confirms or corrects it, and removes both labels (an agent never removes `needs: assessment`) |
+  | `needs: product owner` | The product owner | They've answered on the issue, or set its Priority: the scope, the acceptance criteria |
+  | `needs: designer` | The designer, where `roles` lists one | They've answered on the issue or drawn its sketch: how it looks, how people use it |
+  | `needs: sponsor` | The sponsor | They've decided what crosses the team's boundary: budget, another team, legal |
+  | `needs: wow` | wow's change, the issue it links; on a project's companion issue (`sprint`, the retro) | When wow's PR merges, by wow's session, with a comment; else at grooming, once wow's issue is closed: a candidate then |
+
+  An issue with a `needs:` label isn't `Ready`. One with a role's `needs:` label is also assigned to who
+  holds that role (`WOW.md`'s `roles`), so it's among their assigned issues and GitHub notifies them;
+  unassigned when the label comes off, unless they work on it.
+
+## Naming people
+
+**A person is named by their login,** one form, so records are searched by person. In issues, PRs
+and comments it's `@login`: an assessment, a decision, a Priority set or a question alike, a decision
+with the role and the date ("Decided (@login, product owner, 2026-11-06)"). The login is what a
+session has, from `WOW.md`'s `roles` or `gh api user`; the full name stays only as the comment in
+`roles`. A record in someone's name notifies them, so they see what was recorded for them and can
+correct it; mentioning yourself notifies no one. In files (`roles`, templates) logins are bare,
+never `@`; commits and branch names name no people.
+
+## The Project
+
+One GitHub Project for the team, across its repositories. Its fields:
+
+- **Status:** `Backlog`, `Ready` (meets the Definition of Ready, `session`), `In progress`,
+  `In review`, `Done`.
+- **Iteration:** a sprint, as `WOW.md`'s `sprint` sets it, titled by ISO week (`Week 45`) or number
+  (`Sprint 12`), set at the sprint's planning (`sprint` skill) and nowhere else, unless the team puts
+  an issue in this sprint. Milestones are stages, iterations sprints: an issue carries both ("Beta,
+  Week 45"); one with no iteration isn't this sprint's.
+- GitHub's own: type, Priority, Target date, milestone, labels, assignees, parent issue, sub-issues'
+  progress, linked PRs.
+
+**The order is Priority, then the cards' position:** the team takes from the top, `Urgent` first. Its
+views and how they keep that order, its workflows and Insights, and the commands that set an issue's
+iteration are in [project.md](project.md), read when setting a Project up or planning a sprint.
+
+### Setting Priority
+
+Only one the product owner gave ([Types and fields](#types-and-fields)). `gh` has no command for the
+organisation's issue fields, so a synced script reads and sets any single-select field or date by
+names, refusing an unknown one with those there are; `--repo <owner>/<repo>` for another repository's:
+
+```bash
+node .wow/scripts/issue-field.ts <n>                          # its values: Priority: High
+node .wow/scripts/issue-field.ts <n> Priority High
+node .wow/scripts/issue-field.ts <n> "Target date" 2026-12-15
+node .wow/scripts/issue-field.ts <n> Priority --clear
+```
+
+It runs REST's `issue-field-values` and GraphQL's `issueFields` and `setIssueFieldValue`.

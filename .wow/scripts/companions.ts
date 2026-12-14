@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+// What each companion issue waits on: the open `needs: wow` issues, each wow issue its body links
+// (<wow>#<n> or its URL, <wow> being WOW.md's `wow:`), once and in number order, its state, and what follows
+// (`sprint`, Preparing the planning, step 6; `session`, on a `needs: wow` issue):
+//   node .wow/scripts/companions.ts                  the current repository's
+//   node .wow/scripts/companions.ts --owner <org>    every repository of the organisation's, each named
+// Every wow issue it links closed as completed: the label comes off and the issue goes forward. One
+// closed otherwise (not planned, a duplicate): to the product owner, to drop or rework. One still open:
+// it waits. No link: the link is added from its source. It only reads: it changes nothing on GitHub.
+// One hop at a time: a project's companions link the repository it takes wow from, and that
+// repository's own link the one it takes wow from. Where wow's repository can't be read, it says so.
+import { execFileSync } from 'node:child_process';
+import { setting } from './front-matter.ts';
+
+interface Companion { number: number; title: string; body: string | null; repository?: { nameWithOwner: string } }
+interface State { state: string; stateReason: string | null }
+
+class Refused extends Error {}
+
+function gh(...args: string[]): string {
+  try {
+    return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (error) {
+    const err = (error as { stderr?: string }).stderr?.trim();
+    throw new Refused(`gh ${args.slice(0, 3).join(' ')} failed${err ? `: ${err}` : ''}`);
+  }
+}
+
+/** wow's repository, <owner>/<name>: WOW.md's `wow:`, the repository this one takes wow from and its
+ * lessons for wow go to. No file of wow's names one, so without the setting there's nothing to read. */
+export function wowRepository(file = 'WOW.md'): string {
+  const wow = setting('wow', '', file);
+  if (!/^[\w.-]+\/[\w.-]+$/.test(wow)) {
+    throw new Refused(`${file} has no \`wow:\`${wow ? ` this can read (${wow})` : ''}: the repository this one takes wow from, as <owner>/<name> (\`adoption\` skill, 2. WOW.md)`);
+  }
+  return wow;
+}
+
+/** The issues of wow's repository a body links, in either form and any case (GitHub's names have none),
+ * once each and in number order */
+export function links(body: string | null, wow: string): number[] {
+  const name = wow.replace(/[.\\-]/g, '\\$&');
+  const numbers = [...(body ?? '').matchAll(new RegExp(`(?<![\\w.-])${name}(?:/issues/|#)(\\d+)\\b`, 'gi'))].map((m) => Number(m[1]));
+  return [...new Set(numbers)].sort((a, b) => a - b);
+}
+
+const reason = (s: State) => (s.stateReason ?? '').toLowerCase().replace(/_/g, ' ');
+const said = (s: State) => (s.state === 'OPEN' ? 'open' : `closed as ${reason(s) || 'no reason given'}`);
+const done = (s: State) => s.state === 'CLOSED' && s.stateReason === 'COMPLETED';
+
+/** What follows for a companion, from the states of the wow issues it links */
+export function next(states: State[]): string {
+  if (!states.length) return 'no wow issue linked: add the link, from its source';
+  if (states.every(done)) return 'every wow issue it links is done: remove `needs: wow` with a comment, and put it forward as a candidate';
+  if (states.some((s) => s.state === 'CLOSED' && !done(s))) return 'a wow issue it links closed without its change: to the product owner, to drop or rework';
+  return 'wait: a wow issue it links is still open';
+}
+
+/** An issue of wow's repository. GitHub answers the same for a repository that isn't there and for a
+ * private one this account can't read: neither is "no such issue", so it's said as what it is. */
+function view(n: number, wow: string): string {
+  try {
+    return gh('issue', 'view', String(n), '-R', wow, '--json', 'state,stateReason');
+  } catch (error) {
+    if (!/Could not resolve to a Repository/i.test((error as Error).message)) throw error;
+    throw new Refused(`${wow} can't be read as whoever \`gh\` is signed in as, so ${wow}#${n}'s state isn't known: it needs read access to ${wow}, or WOW.md's \`wow:\` names the wrong repository. (${(error as Error).message})`);
+  }
+}
+
+/** The report, a block for each companion: the current repository's, or every one of an owner's */
+export function report(owner?: string): string {
+  const wow = wowRepository();
+  const fields = ['--label', 'needs: wow', '--state', 'open', '--limit', '1000', '--json'];
+  const companions: Companion[] = JSON.parse(owner
+    ? gh('search', 'issues', '--owner', owner, ...fields, 'number,title,body,repository')
+    : gh('issue', 'list', ...fields, 'number,title,body'));
+  if (!companions.length) return `No open \`needs: wow\` issues${owner ? ` in ${owner}'s repositories` : ''}.`;
+  const name = (c: Companion) => `${c.repository?.nameWithOwner ?? ''}#${c.number}`;
+  const seen = new Map<number, State>();
+  const state = (n: number) => {
+    if (!seen.has(n)) seen.set(n, JSON.parse(view(n, wow)));
+    return seen.get(n)!;
+  };
+  return companions.sort((a, b) => name(a).localeCompare(name(b), 'en', { numeric: true })).map((c) => {
+    const linked = links(c.body, wow);
+    const states = linked.map(state);
+    return [`${name(c)} ${c.title}`, ...linked.map((n, i) => `  ${wow}#${n}: ${said(states[i])}`), `  → ${next(states)}`].join('\n');
+  }).join('\n');
+}
+
+if (import.meta.main) {
+  try {
+    const args = process.argv.slice(2);
+    if (args.length && (args.length !== 2 || args[0] !== '--owner' || !/^[\w.-]+$/.test(args[1]))) {
+      throw new Refused('Usage: companions.ts [--owner <org>]');
+    }
+    console.log(report(args[1]));
+  } catch (error) {
+    if (!(error instanceof Refused)) throw error;
+    console.error(error.message);
+    process.exit(1);
+  }
+}

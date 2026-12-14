@@ -1,0 +1,27 @@
+# wow's own git hooks (https://lefthook.dev), installed by pnpm install: lint what's staged before a
+# commit, and before a push nothing to main and the check passed on what's pushed
+# (.wow/scripts/check.ts --push): these hooks hold the line first, wow-check.yml on GitHub for a PR whose
+# author has none. templates/lefthook.yml is the one projects start from.
+glob_matcher: doublestar
+
+pre-commit:
+  jobs:
+    - name: lint:md
+      glob: "**/*.md"
+      run: node_modules/.bin/markdownlint-cli2 --no-globs {staged_files}
+    - name: skills
+      # What's staged passes the taken skills' gates (their gate.ts, through check.ts as projects run it)
+      run: node .wow/scripts/check.ts --commit {staged_files}
+
+commit-msg:
+  jobs:
+    - name: message
+      # type(GH-<issue>): Description, any issue, and no agent signing it: as projects' (templates/lefthook.yml)
+      run: node .wow/scripts/check-message.ts commit {1}
+
+pre-push:
+  scripts:
+    # As projects run it (.lefthook/pre-push/wow.sh)
+    "wow.sh":
+      runner: sh
+      use_stdin: true

@@ -1,0 +1,10 @@
+- banner:
+  - navigation "Main":
+    - link "Events":
+      - /url: /clean.html
+- main:
+  - heading "Events" [level=1]
+  - paragraph: Jazz on the square, Friday at eight.
+  - paragraph:
+    - link "Buy tickets":
+      - /url: /listed.html

@@ -1,0 +1,96 @@
+# wow's command rules for Codex (coding-agents/codex/README.md): the commands that print a tool's token
+# or can't be undone, forbidden, as Claude Code's deny rules keep them out of its reach
+# (coding-agents/claude-code/project/.claude/settings.json). A rule matches the command's first words
+# exactly (https://learn.chatgpt.com/docs/agent-configuration/rules, read 13 December 2026): it stops a
+# slip, not a way round it. Those of Claude Code's rules that match words further on (gh api -X DELETE,
+# a flag before the subcommand) have no prefix here. The person runs these in their own terminal.
+
+prefix_rule(
+    pattern = ["gh", "auth", ["token", "git-credential", "refresh", "login"]],
+    decision = "forbidden",
+    justification = "Prints the account's token or changes its access: the person runs it in their own terminal",
+)
+
+prefix_rule(
+    pattern = ["git", ["credential", "credential-store", "credential-cache", "credential-osxkeychain"]],
+    decision = "forbidden",
+    justification = "Prints a stored credential",
+)
+
+prefix_rule(
+    pattern = ["security", ["find-generic-password", "find-internet-password", "dump-keychain"]],
+    decision = "forbidden",
+    justification = "Prints a secret from the keychain",
+)
+
+prefix_rule(
+    pattern = ["secret-tool", ["lookup", "search"]],
+    decision = "forbidden",
+    justification = "Prints a stored secret",
+)
+
+prefix_rule(
+    pattern = ["gcloud", "auth", ["print-access-token", "print-identity-token"]],
+    decision = "forbidden",
+    justification = "Prints a cloud token",
+)
+
+prefix_rule(
+    pattern = ["gcloud", "auth", "application-default", "print-access-token"],
+    decision = "forbidden",
+    justification = "Prints a cloud token",
+)
+
+prefix_rule(
+    pattern = ["gcloud", "config", "config-helper"],
+    decision = "forbidden",
+    justification = "Prints a cloud token",
+)
+
+prefix_rule(
+    pattern = ["az", "account", "get-access-token"],
+    decision = "forbidden",
+    justification = "Prints a cloud token",
+)
+
+prefix_rule(
+    pattern = ["aws", "configure", "export-credentials"],
+    decision = "forbidden",
+    justification = "Prints cloud credentials",
+)
+
+prefix_rule(
+    pattern = ["aws", ["sts", "sso", "ecr", "codeartifact"], ["get-session-token", "get-role-credentials", "get-login-password", "get-authorization-token"]],
+    decision = "forbidden",
+    justification = "Prints a cloud token",
+)
+
+prefix_rule(
+    pattern = ["gh", ["issue", "release", "project", "label", "repo"], "delete"],
+    decision = "forbidden",
+    justification = "Deletes for good: the person runs it in their own terminal",
+)
+
+prefix_rule(
+    pattern = ["gh", "repo", ["archive", "rename"]],
+    decision = "forbidden",
+    justification = "Changes who can reach the repository: the person runs it in their own terminal",
+)
+
+prefix_rule(
+    pattern = ["gh", "repo", "deploy-key", "add"],
+    decision = "forbidden",
+    justification = "Grants access to the repository: the person runs it in their own terminal",
+)
+
+prefix_rule(
+    pattern = ["gh", "ssh-key", "add"],
+    decision = "forbidden",
+    justification = "Grants access to the account: the person runs it in their own terminal",
+)
+
+prefix_rule(
+    pattern = ["gh", "secret"],
+    decision = "forbidden",
+    justification = "The repository's secrets are the person's to manage",
+)

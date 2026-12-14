@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>BASE/clean.html</loc></url>
+  <url><loc>BASE/listed.html</loc></url>
+  <url><loc>BASE/clean.html?from=feed&amp;page=2</loc></url>
+</urlset>

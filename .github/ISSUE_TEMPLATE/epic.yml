@@ -1,0 +1,32 @@
+name: Epic
+description: A goal bigger than a sprint, split into sub-issues
+type: Feature
+labels: ["epic"]
+body:
+  - type: markdown
+    attributes:
+      value: Add the work as sub-issues (the issue's "Create sub-issue"), and list them in the checklist in the order they'll be done.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What's true when this is done, and for whom.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What's in, and what's explicitly out.
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Decisions
+      description: What was decided, by whom (@login) and when, as it's decided.
+  - type: textarea
+    id: checklist
+    attributes:
+      label: Implementation checklist
+      description: The sub-issues in order, ticked as they close.
+      value: |
+        - [ ] #

@@ -1,0 +1,31 @@
+# An analysis round
+
+Read when starting an analysis round: always before an analysis's result reaches its decider, and
+whenever a person asks for a second opinion. What every round shares (who reads, what it isn't given,
+how many, where a disagreement goes) is the `session` skill's (Building, A round).
+
+## First, its own reading
+
+The reader, a subagent on the most capable model, is given:
+
+- **The question,** and the constraints the decider confirmed.
+- **The evidence:** the readings on the issue, the code the options would change, the issues it
+  links.
+- **The options,** each without the session's recommendation.
+- **What to answer:** its own recommendation for each question; whether the options are the wrong
+  ones or a question is missing; what the evidence doesn't settle.
+
+The session's draft stays off the issue (the analysis skill, step 4). Where the issue already carries
+a recommendation (its description, a proposed solution), the brief says so, and the report counts its
+agreement with that as weaker evidence than its disagreement.
+
+## Then, the draft
+
+Once its findings are back, the reader gets the session's draft and answers it point by point: agree,
+disagree or partly, each with its evidence. Where the tool can't continue a reader, a fresh one answers
+the draft beside the first reader's findings.
+
+## Its report
+
+Short, posted on the issue as a reading: its own findings first, then its answer to the draft, then
+its recommendation.

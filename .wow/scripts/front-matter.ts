@@ -1,0 +1,115 @@
+// The YAML front matter of a Markdown file (a skill's SKILL.md, a project's WOW.md), read as wow writes
+// it: `key: value` with plain, "double" or 'single' quoted strings and # comments; lists in block
+// (`  - item`) or flow (`[a, b]`) style; one level of map (`metadata:` and `  key: value`). A folded or
+// literal block (`>`, `|`) is kept as its indicator, not read, so a check can name it. Anything else is
+// refused with its line, rather than read wrongly. Used by the skills' and stories' checks and sync.ts.
+import { existsSync, readFileSync } from 'node:fs';
+
+export type Value = string | string[] | { [key: string]: string };
+
+/** A folded or literal block's indicator (`>`, `|-`), which parse keeps as the value, unread */
+export const BLOCK = /^[>|][-+0-9]*$/;
+
+export interface Parsed {
+  /** The front matter's keys in order; empty when the file has none */
+  data: Map<string, Value>;
+  /** What follows the closing ---, the whole text when there's no front matter */
+  body: string;
+}
+
+/** A plain or quoted scalar, its trailing comment dropped */
+function scalar(raw: string, line: number): string {
+  const text = raw.trim();
+  const quote = text[0];
+  if (quote === '"' || quote === "'") {
+    let value = '';
+    let i = 1;
+    for (; i < text.length; i++) {
+      const c = text[i];
+      if (quote === "'" && c === "'" && text[i + 1] === "'") { value += "'"; i++; continue; }
+      if (quote === '"' && c === '\\' && i + 1 < text.length) { value += text[++i]; continue; }
+      if (c === quote) break;
+      value += c;
+    }
+    if (i >= text.length) throw new Error(`line ${line}: the quote isn't closed`);
+    const rest = text.slice(i + 1).trim();
+    if (rest && !rest.startsWith('#')) throw new Error(`line ${line}: text after the closing quote`);
+    return value;
+  }
+  // A comment starts at # after a space, as YAML reads it
+  const plain = text.replace(/(^|\s)#.*$/, '').trim();
+  // YAML reads `: ` as another key, so a parser refuses it: an agent's would too
+  if (/:(\s|$)/.test(plain)) throw new Error(`line ${line}: ": " in a value that isn't quoted; quote it`);
+  return plain;
+}
+
+/** Items of a flow list, `[a, "b", c]` */
+function flow(raw: string, line: number): string[] {
+  const text = raw.replace(/(^|\s)#.*$/, '').trim();
+  if (!text.endsWith(']')) throw new Error(`line ${line}: a [ list ends on its own line`);
+  const inner = text.slice(1, -1).trim();
+  return inner ? inner.split(',').map((item) => scalar(item, line)).filter((item) => item !== '') : [];
+}
+
+export function parse(text: string): Parsed {
+  const lines = text.split(/\r?\n/);
+  const data = new Map<string, Value>();
+  if (lines[0] !== '---') return { data, body: text };
+  const end = lines.indexOf('---', 1);
+  if (end === -1) throw new Error('line 1: the front matter has no closing ---');
+  for (let i = 1; i < end; i++) {
+    const line = lines[i];
+    if (!line.trim() || line.trimStart().startsWith('#')) continue;
+    const match = /^([A-Za-z0-9_-]+):(?:\s+(.*))?$/.exec(line);
+    if (!match) throw new Error(`line ${i + 1}: not a key: value at the line's start ("${line.trim()}")`);
+    const [, key, rawValue = ''] = match;
+    const value = rawValue.replace(/(^|\s)#.*$/, '').trim();
+    if (BLOCK.test(value)) {
+      data.set(key, value);
+      while (i + 1 < end && (/^\s/.test(lines[i + 1]) || !lines[i + 1].trim())) i++;
+    } else if (value.startsWith('[')) {
+      data.set(key, flow(rawValue, i + 1));
+    } else if (value) {
+      data.set(key, scalar(rawValue, i + 1));
+    } else {
+      // A block list or a map under it, or nothing
+      const items: string[] = [];
+      const map: { [key: string]: string } = {};
+      while (i + 1 < end && /^\s+\S/.test(lines[i + 1])) {
+        const nested = lines[++i];
+        if (nested.trimStart().startsWith('#')) continue;
+        const item = /^\s+-\s+(.*)$/.exec(nested);
+        const pair = /^\s+([A-Za-z0-9_-]+):\s+(.*)$/.exec(nested);
+        if (item && !Object.keys(map).length) items.push(scalar(item[1], i + 1));
+        else if (pair && !items.length) map[pair[1]] = scalar(pair[2], i + 1);
+        else throw new Error(`line ${i + 1}: under ${key}, only - items or key: value pairs, not both or deeper`);
+      }
+      data.set(key, items.length ? items : Object.keys(map).length ? map : '');
+    }
+  }
+  return { data, body: lines.slice(end + 1).join('\n') };
+}
+
+/** A string setting of WOW.md in the working directory, or its default */
+export function setting(key: string, fallback: string, file = 'WOW.md'): string {
+  if (!existsSync(file)) return fallback;
+  const value = parse(readFileSync(file, 'utf8')).data.get(key);
+  return typeof value === 'string' && value ? value : fallback;
+}
+
+/** Whether a WOW.md's text has the check run in CI (`ci`, digib/wow#505): on where it says on or nothing,
+ * off where it says off, its why among the differences; anything else is an error, never taken for either */
+export function ciOn(wowMd: string): boolean {
+  const value = parse(wowMd).data.get('ci') ?? 'on';
+  if (value === 'on' || value === '') return true;
+  if (value === 'off') return false;
+  throw new Error(`WOW.md's ci "${typeof value === 'string' ? value : '…'}": on, or off with why below (templates/WOW.md)`);
+}
+
+/** A list setting of WOW.md (`skip`): a list, or a string's words */
+export function list(key: string, file = 'WOW.md'): string[] {
+  if (!existsSync(file)) return [];
+  const value = parse(readFileSync(file, 'utf8')).data.get(key);
+  if (Array.isArray(value)) return value;
+  return typeof value === 'string' && value ? value.split(/\s+/) : [];
+}

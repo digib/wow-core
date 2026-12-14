@@ -1,0 +1,17 @@
+# Which dependencies' install scripts run (pnpm 10): lefthook's hooks are installed by package.json's
+# `prepare` instead
+allowBuilds:
+  lefthook: false
+  # Transformers.js (scripts/skills-overlap.ts) runs on the CPU binaries onnxruntime-node ships; its
+  # script would fetch GPU ones, protobufjs's only checks its own versions
+  onnxruntime-node: false
+  protobufjs: false
+# Only versions published at least a week ago (in minutes), for every package and sub-dependency:
+# time for a broken or compromised release to be found
+minimumReleaseAge: 10080
+# Security fixes for a package only a dependency pulls in, each removed once that dependency's own
+# release has it
+overrides:
+  # GHSA-gg6h-894w-4m9c: markdownlint 0.42.0 pins 2.8.6; only the vulnerable versions are
+  # replaced, and it's out once pnpm why re2js shows one above them
+  're2js@<2.8.7': 2.8.7

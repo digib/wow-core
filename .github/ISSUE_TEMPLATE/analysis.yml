@@ -1,0 +1,46 @@
+name: Analysis
+description: A question to answer before building, ending in decisions
+type: Task
+body:
+  - type: markdown
+    attributes:
+      value: "An analysis issue's result is the issue itself: its findings, the decisions made, and the issues it opens."
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What must be decided, and why now.
+    validations:
+      required: true
+  - type: textarea
+    id: given
+    attributes:
+      label: Taken as given
+      description: "What the analysis assumes before options are compared (how much time there is, what's live, what may be reworked, what it may cost), each confirmed or dropped by who decides, and when (the analysis skill)."
+  - type: textarea
+    id: options
+    attributes:
+      label: Options
+      description: "Known options to compare, and what each would cost to build and to run. For a choice that's hard to reverse (a framework, a database, a host, a provider), each against the quality requirements the project's architecture skill gives, where it has one."
+  - type: input
+    id: owner
+    attributes:
+      label: Who decides
+      description: The person who makes the call, and by when.
+    validations:
+      required: true
+  - type: input
+    id: asked
+    attributes:
+      label: Who asked, and who answers them
+      description: "Where the question came from a person outside the team: their first name or role (more only where answering them needs it), when they said it, and who on the team tells them the answer."
+  - type: textarea
+    id: findings
+    attributes:
+      label: Findings
+      description: "Filled in as the analysis goes, linking each reading, a comment of its own with its sources (the analysis skill)."
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Decisions
+      description: "What was decided, by whom (@login), when, after reading, and what the analysis round changed; and the issues opened for the work."

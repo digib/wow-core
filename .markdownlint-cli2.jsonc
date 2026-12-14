@@ -1,0 +1,11 @@
+// Markdown lint at markdownlint's defaults, as a project syncing wow lints its copies (scripts/check.ts)
+{
+  "config": {
+    "default": true,
+    // Prose wraps where it reads well; tables and long list items don't wrap
+    "MD013": false
+  },
+  "globs": ["**/*.md"],
+  // `.claude/skills` links to `.agents/skills`; `CLAUDE.md` only imports `AGENTS.md`
+  "ignores": ["node_modules/**", ".claude/**", "CLAUDE.md"]
+}

@@ -1,0 +1,130 @@
+# Preparing the planning
+
+Beside `sprint`'s `SKILL.md`, which says who prepares the planning and when. This file holds its
+steps and their commands, read when preparing the sprint's planning: an agent does most of it from these
+steps, and the technical lead checks it.
+
+1. **Last sprint's iteration:** what closed and what didn't, each with why (blocked, grew, bumped), from
+   the Project: its items whose `Iteration` is last sprint's (`issues`'s `project.md` on reading it).
+   Read from the record, never asked of people (`principles`, What the record shows, nobody reports).
+2. **Grooming**, fixing what's plain bookkeeping and commenting on each issue changed:
+
+   ```bash
+   gh issue list --state open --limit 300 --json number,title,labels,milestone,assignees
+   gh api 'repos/<owner>/<repo>/milestones?state=all' --jq '.[] | "\(.title): \(.open_issues) open, \(.closed_issues) closed"'
+   gh api repos/<owner>/<repo>/issues/<epic>/sub_issues --jq '.[] | "#\(.number) \(.state) \(.title)"'
+   ```
+
+   Look for: epics' checklists behind their sub-issues; issues with no milestone, label or type, and a
+   Priority the product owner gave in a comment but not set (`node .wow/scripts/issue-field.ts <n>`
+   reads it, `<n> Priority <option>` sets it, saying who decided and when; `issues`, Types and
+   fields);
+   an issue in a milestone its description doesn't fit; duplicates; an issue too big for a sprint, or
+   half done (split it); an issue missing a `team:` label for a role it needs beyond the developer
+   (`team: designer` on one changing the interface), from the roles `WOW.md`'s `roles` lists only,
+   proposed by whoever grooms and confirmed by the technical lead. An issue for what grooming finds is searched for before it's opened
+   (`issues`, Issues): an epic or issue that already plans the work takes it. Moving work between milestones, splitting, dropping or closing is the team's
+   call: list it for the planning, with a recommendation. A milestone created or work moved since the
+   last grooming is already a comment on the sprint's issue it was decided in (`SKILL.md`, The sprint's
+   issue); one that isn't is added there, linking where it was decided.
+
+   **Seen again:** the issues sessions ran into again since the last grooming, counted from their
+   comments' opening (`session`'s `handoff-comment.md`), `<date>` the last grooming's:
+
+   ```bash
+   gh api 'repos/<owner>/<repo>/issues/comments?since=<date>T00:00:00Z' --paginate \
+     --jq '.[] | select(.body | test("^\\**Seen again")) | .issue_url | split("/") | last' \
+     | sort | uniq -c | sort -rn
+   ```
+
+   The count is by issue number: closed issues and PRs are dropped by hand, and a comment edited
+   since counts again. Each one still open is listed with how many sessions hit it and what each hit cost (a workaround,
+   a lost record, a blocked step), and its Priority proposed, kept or raised, with why: the product
+   owner decides, recorded as any Priority is. One that waits on a decision, not on work, is said as
+   that and not proposed for a raise. No label: the comments are the record (digib/wow#296).
+
+   **Issues that share a cause:** open issues with one suspected cause, one piece of code or one kind
+   of failure ("seen again" comments and `technical-debt` issues are the usual signs), or changing one
+   file whose every change reaches others (a default others sync, an interface others call), are
+   proposed as an epic: what its members share, and whether together they fit one session, which
+   works it as one issue (`session`). Grouped when each is small and the shared part would otherwise
+   be built, or taken by the others, more than once; issues that only share an area stay one per
+   session. The technical lead confirms the fit and the product owner gives its Priority, as for any
+   issue (digib/wow#326).
+
+   **What people said,** where the product hears from them (`ux` skill): the help and feedback that
+   came in since the last grooming, its patterns drafted as issues in the words people used, each
+   linking the requests it came from, for the product owner to accept or drop. What the team heard
+   in a conversation is an issue the day it's heard (`ux` skill, Hearing from people): whoever grooms
+   asks the team what they heard since the last grooming and lists each with its issue and whether
+   its person has been answered; one with no issue yet is drafted for the person who heard it.
+
+   **Security advisories:** `pnpm audit` (or Dependabot's alerts where `WOW.md` names them), each new
+   one added to the open issue whose fix closes it, or an issue of its own, with the Priority
+   `security`'s table recommends (Dependencies), asked for at once;
+   then the open ones (`label:area:security is:open`). One with no Priority, a lower one than the
+   table's, or waiting longer than its level allows goes first in what's listed for the planning, with
+   the table's recommendation; one with no fix yet is checked for whether a fix is out.
+3. **Candidates:** the Project's Ready view by Priority and in the product owner's order, and the top
+   of the Backlog for refinement, with what has no Priority yet (`no:field.priority`). Where the order
+   looks wrong (a bug below new work, an issue others wait on far down, too many `High`), recommend;
+   the product owner reorders. What each grooming in between brought in, and what left for it.
+
+   **How much fits** (`SKILL.md`, Planning 3) is drafted here for the technical lead to judge, from
+   the issues, never from how many closed:
+
+   - **Each candidate, from the top, with what it takes of a person and of whom,** as a phrase on
+     its line: a decision still to make, a review that needs every line read or a short one, a check
+     by hand (a browser, a phone, production). Where agents build, an issue costs a person's
+     attention, not the time to write it.
+   - **The person who fills up first sets the cut:** most often whoever decides and reviews, not
+     whoever builds. The plan ends where that person's days in the sprint are spoken for, earlier
+     when they're away.
+   - **Room for what's taken in, as the record shows it:** the share of the last few sprints' closed
+     issues that weren't in their plans, read from the sprints' issues. It can be half the sprint.
+   - **The cut checked against last sprint by reading, not counting:** which of its closed issues
+     took someone's attention and which went through on their own. The plan holds about as many of
+     the first kind.
+
+   The phrases are for the people planning: not a size, not added up, not kept in a field
+   (`issues`'s `project.md`, on `Effort`). The same few words on every line, sprint after
+   sprint, is the sign to bring that decision back to a retro.
+4. **Open decisions:** issues labelled `needs: product owner`, `needs: designer` or `needs: sponsor`,
+   with since when;
+   one not assigned to the role's person (`roles`) is assigned.
+5. **Draft assessments** for `needs: assessment` issues near the top of the Backlog: whether it fits a
+   sprint (or how it splits), what it depends on, what's unclear, as a comment headed
+   "Assessment (draft)", and the label `assessed: agent`. Never remove `needs: assessment` or move an
+   issue to Ready: the technical lead confirms at refinement.
+6. **wow's defaults:** `node scripts/sync.ts <project> --check` from a clone of wow (the repository `WOW.md`'s `wow:` names); a project
+   behind has its sync proposed (the health line, below) and done in a branch of its own, under the issue or epic that already plans the sync where
+   the search finds one (`issues`, Issues), a copy edited in the project is moved to `WOW.md`. A skill
+   `--check` shows as `new` (none of its files synced there yet) is weighed before it's synced: the
+   agent proposes take or skip with why, from what the repository shows
+   (`adoption` skill, 1. Weigh), and the team decides; one not taken goes under `skip` with its line in `WOW.md`'s
+   Skills not taken. `--check` also prints what wow merged since
+   the last sync, each change with its `Projects:` lines; `--asks` prints only those lines, as tasks
+   under each PR and the version it was released in (`--asks --json` for a script), to paste into the
+   sync's PR. An action stays a task there, and a check of whether a lesson held moves to the sprint's
+   issue, under its retro, with wow's issue. Then the companion issues still waiting on wow (wow's
+   session usually takes the label off when its PR merges, `issues`, Labels), each with the wow
+   issues its body links (`<wow>#<n>` or its URL, `<wow>` being `WOW.md`'s `wow:`), their state and what follows:
+
+   ```bash
+   node .wow/scripts/companions.ts
+   ```
+
+   Every wow issue it links closed as completed: the label removed, with a comment, and the issue put
+   forward as a candidate. One closed otherwise (not planned, a duplicate): to the product owner, to
+   drop or rework. One still open: it waits. One with no link: the link added, from its source. The
+   command only reads; the label and the comment are the agent's.
+
+   **The health line,** one on each sprint's issue, so the trend shows from sprint to sprint: wow's
+   releases since the project's last sync, the companions waiting, and the oldest one's age. Where
+   wow released since the last sync, the sync is proposed as a candidate for the sprint, with
+   `--asks`'s tasks, and competes with the project's issues like any other (digib/wow#341).
+7. All of it on the sprint's issue, which is pinned when it's opened (`gh issue pin <n>`), so it's
+   found above the issue list, and the last one unpinned when its retro is written and it's closed, or
+   at the latest here (`gh issue unpin <n>`). GitHub pins three issues, and both sprints' hold a
+   place until then: a pin refused for a full list is said, and no other issue is unpinned without asking
+   (digib/wow#321).

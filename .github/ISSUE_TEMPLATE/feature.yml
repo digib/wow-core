@@ -1,0 +1,36 @@
+name: Feature
+description: Something people need to be able to do, in your own words
+type: Feature
+labels: ["needs: assessment"]
+body:
+  - type: markdown
+    attributes:
+      value: Describe the need, not the solution. The team refines it with you before it's started.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem description
+      description: Who has the problem, what they're trying to do, and why it matters now.
+      placeholder: Visitors looking for an event can't tell from search results when it takes place, so they open each one.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: What someone will see or be able to do when it's done. One per line.
+      placeholder: |
+        - Each search result shows the event's date and time.
+        - Past events are marked as past.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: If you have one in mind, or options with their trade-offs. The team adds a recommendation.
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Links, screenshots, who asked, deadlines.

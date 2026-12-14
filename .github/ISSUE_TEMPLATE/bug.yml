@@ -1,0 +1,39 @@
+name: Bug
+description: Something that doesn't work as it should
+type: Bug
+labels: ["needs: assessment"]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps, from an address someone can open.
+      placeholder: |
+        1. Open https://…
+        2. Search for "concert"
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: What happened instead; a screenshot or the error's text.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Browser and device, signed in as whom, test or live site.
+  - type: textarea
+    id: cause
+    attributes:
+      label: Root cause analysis
+      description: Filled in by whoever fixes it.

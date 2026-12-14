@@ -1,0 +1,35 @@
+# Checks a PR's body (.wow/scripts/check-message.ts pr): no agent's line in it, its issue named, the
+# template's sections, and what the taken skills' gates refuse in a body, a legal reference without its
+# source among them (digib/wow#505). gh reads an issue's state only where the body says Follows #<n>
+# (digib/wow#357). No git hook sees a body, and a squash merge can make it a commit on main. Runs again
+# when the body is edited; branch protection can require it.
+name: PR body
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+concurrency:
+  group: pr-body-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  body:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v7
+      # Node as package.json's devEngines.runtime names it: the scripts are TypeScript Node runs as it is
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+      # The body by an environment variable, never into the script itself: it's anyone's text
+      - name: Check the body
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: printf '%s\n' "$BODY" | node .wow/scripts/check-message.ts pr -

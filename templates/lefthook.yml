@@ -1,0 +1,36 @@
+# Git hooks for the way of working (https://lefthook.dev): copy to the repository's root as
+# lefthook.yml and run `lefthook install`. Enable or change the lint commands to the project's; the pre-commit
+# `synced` refuses a change to a file the sync wrote and what a taken skill's gate refuses, and the
+# pre-push script refuses a push to main and runs WOW.md's `check`, unless it passed on what's pushed
+# already.
+
+commit-msg:
+  commands:
+    message:
+      # type(GH-<issue>): Description, or type(GH-<issue>/<component>): …, the key WOW.md's and the
+      # issue any the commit is for; and no agent signing it. The rule is the script wow syncs, which
+      # checks PRs' bodies too (.github/workflows/pr-body.yml): never a copy of it here or in another
+      # tool's hooks (git skill, Commits)
+      run: node .wow/scripts/check-message.ts commit {1}
+
+pre-commit:
+  parallel: true
+  commands:
+    # The project's linter, enabled once it has one (without it, the first sync's scripts can't be committed):
+    # lint:
+    #   glob: "*.{js,ts,tsx,vue,astro}"
+    #   run: pnpm exec eslint {staged_files}
+    markdown:
+      glob: "*.md"
+      run: pnpm exec markdownlint-cli2 --no-globs {staged_files}
+    synced:
+      # No file the sync wrote changed here, by an agent or a person: a difference goes in WOW.md. And
+      # what's staged passes the gate of each skill taken (its gate.ts)
+      run: node .wow/scripts/check.ts --commit {staged_files}
+
+pre-push:
+  scripts:
+    # Synced from wow (.lefthook/pre-push/wow.sh): no push to main, and WOW.md's check passed on what's pushed
+    "wow.sh":
+      runner: sh
+      use_stdin: true

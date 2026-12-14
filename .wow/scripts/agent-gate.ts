@@ -1,0 +1,400 @@
+#!/usr/bin/env node
+// The gate (digib/wow#402): a coding agent's hook before a shell command and before an edit, run as
+// `agent-gate.ts <agent>` by the hooks its adapter's settings hold (.wow/coding-agents/<agent>/, read by
+// coding-agents.ts; Claude Code's where none is named, as before adapters), for what git's hooks can't
+// see. It refuses a commit or push that turns git's hooks off, and a PR, or a draft marked ready, unless
+// WOW.md's `check` passed on its branch's last commit (check.ts records it) and its body passes
+// check-message.ts with the sections and reviews of the project's PR template. A PR to another repository than
+// WOW.md's `repo` is that one's to check. It refuses a body for GitHub (gh issue or pr create, edit,
+// comment or review) that a taken skill's gate refuses (its gate.ts, gates.ts). It refuses an edit of a file the sync wrote, which the next
+// sync would overwrite or report as drift, where the project has a record of the sync (.wow/version). It
+// refuses a push deleting a branch that an open PR has as its head, and one gh can't check; a force
+// push to the default branch or one deleting it; an approval (gh pr review --approve); and rm -rf, git clean -f or git reset --hard reaching
+// outside the repository's root, the temp directory aside, or a path it can't read before the shell
+// expands it. A
+// refusal (exit 2) says on stderr what's missing, which the agent reads. A person may skip git's hooks in
+// an emergency; an agent never does. What a project adds goes in its own scripts/gate.local.ts, outside
+// .wow/: its default export is given the command, the PR command's kind ('create', 'ready' or null) and
+// the repository's root, and returns more problems.
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { problems as bodyProblems, reviews, sections } from './check-message.ts';
+import { setting } from './front-matter.ts';
+import { adapter, codingAgents, DEFAULT_AGENTS } from './coding-agents.ts';
+import { checkCommand, git, lastPassed, mask, recorded, RUNNER, skillGates, skipsHooks } from './gates.ts';
+
+/** What a project's scripts/gate.local.ts exports by default */
+export type LocalGate = (input: { command: string; pr: 'create' | 'ready' | null; root: string }) => string[] | Promise<string[]>;
+
+// The agent's adapter reads its hook's input; a hook from before adapters names no agent, and was Claude Code's
+const agent = await adapter(process.argv[2] || DEFAULT_AGENTS[0]);
+if (typeof agent === 'string') {
+  console.error(`- ${agent}`);
+  process.exit(2);
+}
+const action = agent.action(JSON.parse(readFileSync(0, 'utf8')));
+const { cwd } = action;
+const command = action.kind === 'command' ? action.command : '';
+process.chdir(cwd);
+// Outside a repository (a clone, an init) there's no project's settings: the hooks' rule alone holds
+let root = cwd;
+try { root = git('rev-parse', '--show-toplevel'); } catch { /* not a repository */ }
+const wowFile = join(root, 'WOW.md');
+
+if (action.kind === 'edit') {
+  const settings = await agentSettings(wowFile);
+  const copies = action.files.map((file) => syncedCopy(file, root, settings)).filter(Boolean);
+  if (copies.length) {
+    console.error(copies.map((copy) => `- ${copy} is synced from wow: a difference goes in \`WOW.md\`, or propose wow's issue (\`session\`)`).join('\n'));
+    process.exit(2);
+  }
+  process.exit(0);
+}
+
+const problems: string[] = [];
+if (skipsHooks(command)) problems.push("Git's hooks can't be skipped by a coding agent: fix what they report");
+
+// The PR command where the shell runs a command (at the start, after &&, ||, ;, | or a new line, past
+// variables it sets), never its words in a heredoc, quoted text or a comment. Its arguments run to the
+// end of that command, read from the command's own text at the mask's offsets.
+const masked = mask(command);
+const pr = /(?:^|&&|\|\|?|;|\n)\s*(?:\w+=\S*\s+)*gh\s+pr\s+(create|ready)\b/.exec(masked);
+const start = pr ? pr.index + pr[0].length : 0;
+const end = pr ? start + (/&&|\|\|?|;|\n/.exec(masked.slice(start))?.index ?? masked.length - start) : 0;
+const args = { text: command.slice(start, end), masked: masked.slice(start, end) };
+// A draft is checked when it's marked ready, and back to a draft (--undo) needs nothing; another
+// repository's PR is that repository's to check
+const other = pr && flag(args, '-R|--repo');
+const repo = setting('repo', '', wowFile);
+const ours = !other || !repo || other.replace(/\.git$|\/$/g, '').toLowerCase().split(/[/:]/).slice(-2).join('/') === repo.toLowerCase();
+if (pr && !/\s(--draft|-d|--undo)\b/.test(args.masked) && ours) {
+  const tree = git('rev-parse', 'HEAD^{tree}');
+  const check = checkCommand(wowFile);
+  if (!check) problems.push('WOW.md names no check: set `check:` to the command a branch passes before its PR');
+  else if (lastPassed() !== tree) problems.push(`${check} hasn't passed on this branch's last commit (${tree.slice(0, 7)}): run ${RUNNER}`);
+  const file = join(root, '.github/pull_request_template.md');
+  const [template, named] = [sections(file), reviews(file)];
+  const path = pr[1] === 'create' ? flag(args, '--body-file|-F') : undefined;
+  if (pr[1] === 'ready') problems.push(...bodyProblems('pr', readyBody(args.text), template, named));
+  else if (!path || path === '-') problems.push('Write the body to a file and pass it as --body-file <file>, so it can be checked');
+  // This hook runs before the shell: variables, ~ and a file the same command writes aren't there yet
+  else if (/[$`]|^~/.test(path) || !statSync(resolve(path), { throwIfNoEntry: false })?.isFile()) {
+    problems.push(`The body file ${path} can't be read before the command runs: write it first, then pass its literal path to --body-file`);
+  } else problems.push(...bodyProblems('pr', readFileSync(resolve(path), 'utf8'), template, named));
+}
+
+// A body for GitHub (an issue's, a PR's, a comment's) is held to the taken skills' gates as a file is
+// (gates.ts). They're loaded only here, so no other command pays for them. Its text is the --body-file's
+// where it can be read before the shell runs; otherwise the command's whole text, so a quoted --body, a
+// heredoc and what's piped to -F - are all read, whatever quotes they hold.
+for (const post of masked.matchAll(/(?:^|&&|\|\|?|;|\n)\s*(?:\w+=\S*\s+)*gh\s+(?:issue|pr)\s+(?:create|edit|comment|review)\b/g)) {
+  const from = post.index + post[0].length;
+  const to = from + (/&&|\|\|?|;|\n/.exec(masked.slice(from))?.index ?? masked.length - from);
+  const path = flag({ text: command.slice(from, to), masked: masked.slice(from, to) }, '--body-file|-F');
+  const file = path && path !== '-' && !/[$`]|^~/.test(path) && statSync(resolve(path), { throwIfNoEntry: false })?.isFile();
+  const text = file ? readFileSync(resolve(path), 'utf8') : command;
+  problems.push(...await skillGates(root, (gate) => gate.body?.(text, root)));
+}
+
+// An agent never approves a PR: the approval is a person's reading of every line (digib/wow#208). What holds is
+// the ruleset counting only code owners' approvals (`adoption`'s `github.md`), since gh api, or a flag
+// before pr (gh -R <repo> pr review), gets round this. Its words are read as the shell passes them on,
+// a short -a among others (-ab ok) and a quoted one included, a body's text skipped.
+for (const review of masked.matchAll(/(?:^|[&|;\n(])\s*(?:\w+=\S*\s+)*gh\s+pr\s+review\b/g)) {
+  const from = review.index + review[0].length;
+  const to = from + (/[&|;\n)]/.exec(masked.slice(from))?.index ?? masked.length - from);
+  const said = words(command.slice(from, to)).map((word) => word.value);
+  const approves = said.some((word, i) => !/^(-b|--body|-F|--body-file)$/.test(said[i - 1] ?? '')
+    && (/^--approve(=true)?$/.test(word) || /^-[cr]*a/.test(word)));
+  if (approves) problems.push("A coding agent never approves a PR: the approval is a person's, who reads every line (`git`, Pull requests' Review)");
+}
+
+// The default branch is never rewritten or deleted from a session: GitHub's Free plan can't protect a
+// private repository's (digib/wow#220), and where rulesets do, a checkout's own copy is still the agent's to
+// keep. Any other branch is deleted on GitHub only once its PR has merged: being told so isn't the
+// check, and deleting an open PR's head closes it. gh is asked only for a push that deletes.
+const pushed = pushes(command, masked);
+const main = pushed.forced.length || pushed.deleted.length ? defaultBranch() : '';
+for (const branch of new Set(pushed.forced.filter((branch) => branch === main))) {
+  problems.push(`A force push to ${branch}, the default branch, rewrites its history for everyone: push your own branch and open a PR (\`git\`)`);
+}
+for (const branch of pushed.deleted) {
+  if (branch === main) {
+    problems.push(`${branch} is the default branch: it's never deleted by a coding agent; ask the person`);
+    continue;
+  }
+  try {
+    const open = execFileSync('gh', ['pr', 'list', '--head', branch, '--state', 'open', '--json', 'number,url', '--jq', '.[] | "#\\(.number) \\(.url)"'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    for (const pr of open.split('\n').filter(Boolean)) {
+      problems.push(`${branch} is the head of open PR ${pr}: delete it once the PR has merged (\`git\`, After the merge)`);
+    }
+  } catch (error) {
+    const said = String((error as { stderr?: string }).stderr || (error as Error).message).trim().split('\n')[0];
+    problems.push(`Couldn't check that no open PR has ${branch} as its head (gh: ${said}): delete it once gh answers`);
+  }
+}
+
+problems.push(...deletesOutside(command, process.cwd(), real(root)));
+
+// The project's own rules, in a file the sync never writes
+const local = join(root, 'scripts/gate.local.ts');
+if (existsSync(local)) {
+  const more = (await import(pathToFileURL(local).href)).default as LocalGate;
+  problems.push(...await more({ command, pr: (pr?.[1] as 'create' | 'ready' | undefined) ?? null, root }));
+}
+
+if (problems.length) {
+  console.error(problems.map((problem) => `- ${problem}`).join('\n'));
+  process.exit(2);
+}
+
+/** What each `git push` in the command does to its remote's branches: those it deletes (after --delete
+ * or -d and the remote, or a refspec with nothing before its colon) and those it forces (--force, -f,
+ * --force-with-lease, a +refspec, --mirror, --all with a force; with no refspec, the current branch).
+ * Its words are read where the shell runs them, as the PR command's are. */
+function pushes(text: string, masked: string): { deleted: string[]; forced: string[] } {
+  const deleted: string[] = [];
+  const forced: string[] = [];
+  const branch = (ref: string) => ref.replace(/^refs\/heads\//, '');
+  for (const push of masked.matchAll(/(?:^|&&|\|\|?|;|\n)\s*(?:\w+=\S*\s+)*git\s+(?:-[Cc]\s+\S+\s+)*push\b/g)) {
+    const from = push.index + push[0].length;
+    const to = from + (/&&|\|\|?|;|\n/.exec(masked.slice(from))?.index ?? masked.length - from);
+    const words = text.slice(from, to).trim().split(/\s+/).filter(Boolean).map((word) => word.replace(/^(["'])(.*)\1$/, '$2'));
+    let [deletes, force, mirror, all] = [false, false, false, false];
+    const positional: string[] = [];
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i];
+      if (word === '--delete') deletes = true;
+      else if (/^--force(-with-lease(=.*)?)?$/.test(word)) force = true;
+      else if (word === '--mirror') mirror = true;
+      else if (word === '--all' || word === '--branches') all = true;
+      else if (/^(-o|--push-option|--repo|--receive-pack|--exec)$/.test(word)) i++;
+      else if (/^-[a-zA-Z]+$/.test(word)) {
+        if (word.includes('d')) deletes = true;
+        if (word.includes('f')) force = true;
+      } else if (!word.startsWith('-')) positional.push(word);
+    }
+    const specs = positional.slice(1);
+    if (mirror || (all && force)) forced.push(defaultBranch());
+    else if (!specs.length && force) forced.push(currentBranch());
+    for (const spec of specs) {
+      if (deletes) {
+        deleted.push(branch(spec));
+        continue;
+      }
+      const plus = spec.startsWith('+');
+      const [source, target = source] = spec.slice(plus ? 1 : 0).split(/:(.*)/s);
+      if (!source) deleted.push(branch(target));
+      else if (force || plus) forced.push(target === 'HEAD' ? currentBranch() : branch(target));
+    }
+  }
+  return { deleted, forced };
+}
+
+/** The branch the remote's HEAD names (origin's), main where the checkout doesn't know it */
+function defaultBranch(): string {
+  try {
+    return execFileSync('git', ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().replace(/^origin\//, '');
+  } catch {
+    return 'main';
+  }
+}
+
+function currentBranch(): string {
+  try {
+    return execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return '';
+  }
+}
+
+/** A word of a command as the shell passes it on, its quotes removed: `expands` where it holds a
+ * variable or a command's output the gate can't know before the shell runs, `glob` where an unquoted
+ * *, ? or [ is in it, `tilde` where it starts with an unquoted ~ */
+interface Word { value: string; expands: boolean; glob: boolean; tilde: boolean }
+
+/** The problems with each rm -rf, git clean -f and git reset --hard in the command that reaches outside
+ * the repository's root (digib/wow#220): another checkout, ~ or / are never a session's to delete. Within the
+ * root they pass, and so does the temp directory, where a session keeps its scratch files; rm -rf of
+ * the root itself, or a directory holding it, doesn't. A path the gate can't read before the shell
+ * expands it (a variable, ~user, $(…), a glob outside the root) is refused, saying so. Each command is
+ * read where the shell runs it, from the directory a `cd` before it in the same command left. */
+function deletesOutside(command: string, cwd: string, root: string): string[] {
+  const problems: string[] = [];
+  const temp = [...new Set([tmpdir(), '/tmp', '/private/tmp'].map(real))];
+  const within = (path: string, base: string) => path.startsWith(base === sep ? base : base + sep) && path !== base;
+  const allowed = (path: string) => path === root || within(path, root) || temp.some((dir) => within(path, dir));
+  const quotes: [number, number][] = [];
+  const masked = mask(command, quotes);
+  const quoted = new Uint8Array(command.length);
+  for (const [from, to] of quotes) quoted.fill(1, from - 1, to + 1);
+  // What the shell doesn't run (comments, heredocs' bodies) blanked to spaces, quoted text kept
+  const shown = command.split('').map((c, i) => (masked[i] !== c && !quoted[i] ? ' ' : c)).join('');
+  let dir: string | null = cwd;
+
+  /** Where a word leads from a directory, its links followed, or null where the gate can't tell */
+  const where = (word: Word, from: string | null): string | null => {
+    if (word.expands) return null;
+    let path = word.value;
+    if (word.tilde) {
+      if (!/^~(\/|$)/.test(path)) return null;
+      path = homedir() + path.slice(1);
+    }
+    if (word.glob) {
+      // Only what's before the first glob's directory is known, and .* may match ..
+      if (path.split('/').some((part) => /^\.[^/]*[*?[]/.test(part))) return null;
+      path = path.slice(0, path.slice(0, path.search(/[*?[]/)).lastIndexOf('/') + 1) || '.';
+    }
+    if (!isAbsolute(path) && from === null) return null;
+    return real(resolve(from ?? '/', path));
+  };
+
+  // The commands are cut where the shell separates them, never at a ; or && in quoted text or a heredoc
+  const cuts = [...masked.matchAll(/&&|\|\|?|;|\n/g)];
+  const parts = cuts.map((cut, k) => shown.slice(k ? cuts[k - 1].index + cuts[k - 1][0].length : 0, cut.index));
+  parts.push(shown.slice(cuts.length ? cuts.at(-1)!.index + cuts.at(-1)![0].length : 0));
+  for (const part of parts) {
+    const all = words(part.replace(/^\s*[({]\s*/, '').replace(/\s*[)}]\s*$/, ''));
+    let i = 0;
+    let sudo = false;
+    for (; i < all.length; i++) {
+      const word = all[i].value;
+      if (/^(sudo|doas)$/.test(word)) sudo = true;
+      else if (sudo && /^-[ugChpUrtD]$/.test(word)) i++;
+      else if (!(/^\w+=/.test(word) || /^(command|exec|nohup|time|env)$/.test(word) || (sudo && word.startsWith('-')))) break;
+    }
+    const [name, ...args] = all.slice(i);
+    if (!name) continue;
+    if (name.value === 'cd' || name.value === 'pushd') {
+      const target = args[0];
+      dir = !target || target.value === '~' ? homedir() : target.value === '-' ? null : where(target, dir);
+    } else if (/^(ba|da|k|z)?sh$/.test(name.value) && args.some((arg) => /^-\w*c$/.test(arg.value))) {
+      const body = args[args.findIndex((arg) => /^-\w*c$/.test(arg.value)) + 1];
+      if (body) problems.push(...deletesOutside(body.value, dir ?? cwd, root));
+    } else if (name.value === 'eval') {
+      problems.push(...deletesOutside(args.map((arg) => arg.value).join(' '), dir ?? cwd, root));
+    } else if (name.value === 'rm') {
+      const flags = args.filter((arg, at) => arg.value.startsWith('-') && !args.slice(0, at).some((before) => before.value === '--'));
+      const recursive = flags.some((flag) => flag.value === '--recursive' || /^-[a-zA-Z]*[rR]/.test(flag.value));
+      const force = flags.some((flag) => flag.value === '--force' || /^-[a-zA-Z]*f/.test(flag.value));
+      if (!recursive || !force) continue;
+      for (const arg of args.filter((arg) => !flags.includes(arg) && arg.value !== '--')) {
+        const said = `rm -rf ${arg.value}`;
+        const path = where(arg, dir);
+        // A glob matches only within what's before it: rm -rf * at the root leaves the root and .git
+        if (path === null || (arg.glob && !allowed(path))) problems.push(unchecked(said));
+        else if (arg.glob) continue;
+        else if (path === root || within(root, path)) problems.push(`${said} removes the repository's root (${root}) with it: delete what's within it, or ask the person to run it`);
+        else if (!allowed(path)) problems.push(outside(said, root));
+      }
+    } else if (name.value === 'git') {
+      let at: string | null = dir;
+      let j = 0;
+      for (; j < args.length && args[j].value.startsWith('-'); j++) {
+        if (args[j].value === '-C') at = args[j + 1] ? where(args[++j], at) : at;
+        else if (args[j].value === '-c') j++;
+      }
+      const [sub, ...rest] = args.slice(j);
+      const clean = sub?.value === 'clean' && rest.some((arg) => arg.value === '--force' || /^-[a-zA-Z]*f/.test(arg.value));
+      const reset = sub?.value === 'reset' && rest.some((arg) => arg.value === '--hard');
+      if (!clean && !reset) continue;
+      const said = `git ${sub.value} ${rest.map((arg) => arg.value).join(' ')}`.trim();
+      if (at === null) {
+        problems.push(unchecked(said));
+        continue;
+      }
+      const paths = clean ? rest.filter((arg, k) => !arg.value.startsWith('-') && !/^(-e|--exclude)$/.test(rest[k - 1]?.value ?? '')) : [];
+      const reached = [at, ...paths.map((arg) => where(arg, at))];
+      if (reached.includes(null)) problems.push(unchecked(said));
+      else if (!reached.every((path) => allowed(path as string))) problems.push(outside(`${said} in ${at}`, root));
+    }
+  }
+  return problems;
+}
+
+function outside(said: string, root: string): string {
+  return `${said} reaches outside the repository (${root}): delete only within it or the temp directory, or ask the person to run it`;
+}
+
+function unchecked(said: string): string {
+  return `${said} can't be checked before the command runs (a variable, ~user, $(…) or a glob outside the root): write the literal path`;
+}
+
+/** A command's words as the shell splits them, each with what the gate can't know of it */
+function words(text: string): Word[] {
+  const out: Word[] = [];
+  let word: Word | null = null;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (/\s/.test(c)) {
+      if (word) out.push(word);
+      word = null;
+      continue;
+    }
+    word ??= { value: '', expands: false, glob: false, tilde: c === '~' };
+    if (c === '\\') word.value += text[++i] ?? '';
+    else if (c === "'") {
+      const close = text.indexOf("'", i + 1);
+      const to = close < 0 ? text.length : close;
+      word.value += text.slice(i + 1, to);
+      i = to;
+    } else if (c === '"') {
+      let j = i + 1;
+      for (; j < text.length && text[j] !== '"'; j++) {
+        if (text[j] === '\\' && /["\\$`]/.test(text[j + 1] ?? '')) word.value += text[++j];
+        else {
+          if (text[j] === '$' || text[j] === '`') word.expands = true;
+          word.value += text[j];
+        }
+      }
+      i = j;
+    } else {
+      if (c === '$' || c === '`') word.expands = true;
+      if (/[*?[]/.test(c)) word.glob = true;
+      word.value += c;
+    }
+  }
+  if (word) out.push(word);
+  return out;
+}
+
+/** A flag's value in the command's arguments, unquoted, where the flag itself isn't quoted text */
+function flag(args: { text: string; masked: string }, names: string): string | undefined {
+  const name = new RegExp(`(?:^|\\s)(?:${names})(?:=|\\s+)`).exec(args.masked);
+  if (!name) return undefined;
+  const value = /^(?:"([^"]*)"|'([^']*)'|(\S+))/.exec(args.text.slice(name.index + name[0].length));
+  return value?.[1] ?? value?.[2] ?? value?.[3];
+}
+
+/** The project's files holding its coding agents' settings, where its own sit beside wow's entries */
+async function agentSettings(wowFile: string): Promise<string[]> {
+  const loaded = await Promise.all(codingAgents(wowFile).agents.map((name) => adapter(name)));
+  return loaded.flatMap((one) => typeof one === 'string' ? [] : one.settings);
+}
+
+/** The file's path in the project where the project's record of the sync (.wow/version) lists it with
+ * wow's hash, its agents' settings, its own beside the gate's hooks, aside. The record, not the stamp: a copy the
+ * project skipped keeps its stamp and is its own, and so is one it kept from before wow, listed with
+ * no hash until it's reconciled (digib/wow#272), as the pre-commit hook's `synced` lets it through. wow, whose
+ * files are the sources, has no record. Paths through a link (.claude/skills) are the files they
+ * lead to. */
+function syncedCopy(file: string, root: string, settings: string[]): string | undefined {
+  const record = join(root, '.wow/version');
+  if (!file || !existsSync(record)) return undefined;
+  const at = relative(real(root), real(resolve(file))).split(sep).join('/');
+  if (settings.includes(at)) return undefined;
+  return recorded(readFileSync(record, 'utf8')).get(at) ? at : undefined;
+}
+
+/** A path with its links followed, a file not written yet through the nearest directory that is */
+function real(path: string): string {
+  try { return realpathSync(path); } catch { return dirname(path) === path ? path : join(real(dirname(path)), basename(path)); }
+}
+
+function readyBody(args: string): string {
+  const number = /^\s*(\d+|\S*\/pull\/\d+)?/.exec(args)?.[1];
+  return execFileSync('gh', ['pr', 'view', ...(number ? [number] : []), '--json', 'body', '--jq', '.body'], { encoding: 'utf8' });
+}
