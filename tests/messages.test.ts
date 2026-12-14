@@ -7,9 +7,13 @@ import { test } from 'node:test';
 import { keysOf, reviews } from '../.wow/scripts/check-message.ts';
 import { fakeGh, filled, node, scratch, wow } from './helpers.ts';
 
+// A gh refusing every call: no test here asks the real one, whose answer depends on the machine, the
+// repository's cite-private and CI's token (digib/wow-core#12). issues' gate has its own tests.
+const offline = fakeGh(() => "echo 'gh: offline in this test' >&2\nexit 1\n");
+
 /** What the script says of a message, or '' when it accepts it */
 function says(kind: 'commit' | 'pr', text: string): string {
-  const { status, out } = node(wow, '.wow/scripts/check-message.ts', [kind, '-'], `${text}\n`);
+  const { status, out } = node(wow, '.wow/scripts/check-message.ts', [kind, '-'], `${text}\n`, offline.env);
   assert.equal(status, out ? 1 : 0);
   return out;
 }
@@ -197,7 +201,9 @@ test("a PR's body is refused for a review its Review doesn't name, or names with
   // a label below the next section isn't the Review's
   const moved = body.replace(line, '').replace('## Try it', '## Try it\n\n- **Way of working:** nothing');
   assert.match(says('pr', moved), /\*\*Way of working:\*\*/);
-  assert.equal(says('pr', body.replace(line, '- **Way of working:** example/wow#12, its companion #3')), '');
+  assert.equal(says('pr', body.replace(line, "- **Way of working:** wow's issue and its companion #3")), '');
+  // nothing here asked gh: a body citing another repository's issue is issues' gate's, tested there
+  assert.equal(offline.calls(), '');
 });
 
 test("a review answered by the indented lines under its label, up to the next label (digib/wow#317)", () => {
