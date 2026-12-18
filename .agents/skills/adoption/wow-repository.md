@@ -24,7 +24,9 @@ access to the one beyond the next.
 | A project | Its organisation's wow repository, or wow's public one | The one it syncs from | The one it syncs from |
 
 A project in an organisation with no wow repository of its own names wow's public one, which
-`templates/WOW.md` starts with.
+`templates/WOW.md` starts with. One that syncs from its organisation's wow repository names that
+repository instead: the template's line is changed when `WOW.md` is filled in, or its lessons skip a
+tier, and its organisation's wow repository never sees them as its own issues.
 
 ## What reads it, and what else assumes whose wow it is
 
@@ -36,8 +38,12 @@ To check when adopting wow outside the organisation it came from:
   says that too, never "none": the account needs read access to it.
 - **The search across projects.** `companions.ts --owner <organisation>` reads every repository of
   one owner's that the account sees: the owner is its argument, your organisation's, never a setting.
-  It follows the same links as without it, to the repository this one's `wow:` names: a companion in
-  a repository that takes wow from another one reads as "no wow issue linked", and is read from there.
+  It follows links to the repository this one's `wow:` names and, for another repository's companion,
+  to this repository itself (`repo:`). So run in an organisation's wow repository it reads both that
+  repository's own companions, which link the one it takes wow from, and its projects', which link
+  it. A companion linking neither reads as "no wow issue linked": one in a repository that takes wow
+  from a third one is read from there. Run in a project, it counts another repository's link to that
+  project as a wow issue too: it can't tell a project from a repository others take wow from.
 - **Where a lesson is searched for and opened:** wow's repository's issues (`session`, Watch for
   what's wow's; `sprint`, The retro). Someone on the team needs to be able to open an issue there.
 - **Where a `Projects:` footer's answer goes:** the issue it names, `<repo>#<n>`, in the repository
