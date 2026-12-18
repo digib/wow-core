@@ -1,6 +1,7 @@
 // companions.ts against a fake gh: the companions are list.json (the current repository's) or
 // search.json (an owner's), and each wow issue's state is wow-<n>.json; one with no file can't be read.
 // wow's repository is the one WOW.md's `wow:` names there: example/wow, which no file of wow's names.
+// example/core is the repository example/wow takes wow from in turn, its issues' states core-<n>.json.
 import assert from 'node:assert/strict';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,6 +13,7 @@ const gh = fakeGh((dir) => `case "$*" in
   "search issues"*) cat "${dir}/search.json" ;;
   "issue view "*" -R other/wow "*) echo "GraphQL: Could not resolve to a Repository with the name 'other/wow'. (repository)" >&2; exit 1 ;;
   "issue view "*" -R example/wow "*) f="${dir}/wow-$3.json"; [ -f "$f" ] || { echo "Could not resolve to an issue" >&2; exit 1; }; cat "$f" ;;
+  "issue view "*" -R example/core "*) f="${dir}/core-$3.json"; [ -f "$f" ] || { echo "Could not resolve to an issue" >&2; exit 1; }; cat "$f" ;;
 esac
 `);
 
@@ -122,6 +124,73 @@ test("reads wow's repository from WOW.md's `wow:`, and refuses without it", () =
   assert.match(other.err, /^other\/wow can't be read as whoever `gh` is signed in as, so other\/wow#143's state isn't known: it needs read access to other\/wow/);
   assert.equal(other.out, '');
   assert.doesNotMatch(gh.calls(), /-R example\/wow/);
+});
+
+test("with --owner, follows links to the repository's own `repo:` as well as to its `wow:`", () => {
+  // example/wow is an organisation's wow repository: its projects' companions link it, and its own
+  // link example/core, which it takes wow from
+  const mine = { number: 3, title: 'This repository waits on the core', body: 'https://github.com/example/core/issues/7, and example/wow#143 for context' };
+  answers([mine], [
+    { number: 9, title: 'A project waits on this repository', body: 'example/wow#143', repository: { nameWithOwner: 'example/site' } },
+    { ...mine, repository: { nameWithOwner: 'Example/WOW' } },
+    { number: 5, title: 'Both', body: 'example/core#7 and Example/WOW#97', repository: { nameWithOwner: 'example/site' } },
+    { number: 6, title: 'Neither', body: 'other/wow#4 and example/events#2', repository: { nameWithOwner: 'example/site' } },
+  ]);
+  writeFileSync(join(gh.dir, 'core-7.json'), JSON.stringify({ state: 'CLOSED', stateReason: 'COMPLETED' }));
+  const at = (name: string, settings: string, ...args: string[]) => {
+    const dir = join(gh.dir, name);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'WOW.md'), `---\n${settings}---\n`);
+    return node(dir, '.wow/scripts/companions.ts', args, undefined, gh.env);
+  };
+  const organisation = 'repo: example/wow\nwow: example/core\n';
+  const r = at('organisation', organisation, '--owner', 'example');
+  assert.equal(r.status, 0, r.err);
+  assert.equal(r.out, [
+    'example/site#5 Both',
+    '  example/wow#97: closed as completed',
+    '  example/core#7: closed as completed',
+    '  → every wow issue it links is done: remove `needs: wow` with a comment, and put it forward as a candidate',
+    'example/site#6 Neither',
+    '  → no wow issue linked: add the link, from its source',
+    'example/site#9 A project waits on this repository',
+    '  example/wow#143: open',
+    '  → wait: a wow issue it links is still open',
+    'Example/WOW#3 This repository waits on the core',
+    '  example/core#7: closed as completed',
+    '  → every wow issue it links is done: remove `needs: wow` with a comment, and put it forward as a candidate',
+    '',
+  ].join('\n'));
+  assert.equal(gh.calls().match(/^issue view 7 /gm)?.length, 1, 'each issue asked once');
+
+  // This repository's own companion waits only on the one it takes wow from, the same with --owner
+  // (above, its mention of its own #143 not followed) as without
+  gh.forget();
+  const own = at('organisation', organisation);
+  assert.equal(own.status, 0, own.err);
+  assert.equal(own.out, '#3 This repository waits on the core\n  example/core#7: closed as completed\n  → every wow issue it links is done: remove `needs: wow` with a comment, and put it forward as a candidate\n');
+  assert.doesNotMatch(gh.calls(), /-R example\/wow/);
+
+  // `repo:` naming the repository `wow:` names, in any case, is followed once: where wow is developed
+  const same = at('developed', 'repo: Example/Wow\nwow: example/wow\n', '--owner', 'example');
+  assert.equal(same.status, 0, same.err);
+  assert.match(same.out, /^example\/site#5 Both\n {2}example\/wow#97: closed as completed\n {2}→ every/m);
+
+  // No `repo:` follows `wow:` alone; one written that can't be read is refused, never skipped
+  const missing = at('missing', 'wow: example/core\n', '--owner', 'example');
+  assert.equal(missing.status, 0, missing.err);
+  assert.match(missing.out, /^example\/site#9 .*\n {2}→ no wow issue linked/m);
+  for (const repo of ['wow', '<owner>/<name>']) {
+    const unreadable = at('unreadable', `repo: ${repo}\nwow: example/core\n`, '--owner', 'example');
+    assert.equal(unreadable.status, 1, repo);
+    assert.match(unreadable.err, /^WOW\.md's `repo:` isn't one this can read \(/);
+    assert.equal(at('unreadable', `repo: ${repo}\nwow: example/core\n`).status, 0, `${repo}, without --owner`);
+  }
+
+  // A `repo:` whose repository can't be read is said, never "none"
+  const other = at('other', 'repo: other/wow\nwow: example/core\n', '--owner', 'example');
+  assert.equal(other.status, 1);
+  assert.match(other.err, /^other\/wow can't be read as whoever `gh` is signed in as, so other\/wow#4's state isn't known: .* `wow:` or `repo:` names the wrong repository/);
 });
 
 test('refuses arguments it cannot read, with its usage', () => {
