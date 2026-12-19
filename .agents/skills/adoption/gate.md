@@ -9,7 +9,9 @@ each coding agent's hooks run before its command and its edit, through its adapt
 ([Each coding agent](#each-coding-agent)), refuses a commit or push that turns git's hooks off, and a PR, or a draft marked ready, unless
 `WOW.md`'s `check` passed on its branch's last commit and its body has `Closes #<issue>` (or
 `Refs #<issue>` where `gh` says that issue is open, `Follows #<issue>` where it's closed) and the
-sections of the project's PR template. A PR to another repository than `WOW.md`'s `repo` is that one's.
+sections of the project's PR template. It refuses a PR created without `--title`, and one created or
+edited (`gh pr create`, `gh pr edit`) with a title that isn't `<key>-<issue>: Description` or has a
+commit's type (digib/wow#529). A PR to another repository than `WOW.md`'s `repo` is that one's.
 It refuses a push deleting a branch that an open PR has as its head (`git push <remote> --delete
 <branch>` or `:<branch>`), naming the PR, and one `gh` can't check, so a branch goes only once its PR
 has merged. The default branch (the remote's `HEAD`, `main` where the checkout doesn't know it) is
@@ -99,10 +101,10 @@ wow, as a folder of its own, never kept in a project.
 | Markdown lint, the skills' gates on what's staged, a synced file changed | The pre-commit hook (`check.ts --commit`) | Yes, unless skipped |
 | The check passed before a push, no push to `main` | The pre-push hook (`wow.sh`) | Yes, unless skipped |
 | The check passed on a PR, its skills' gates on the branch with it | `wow-check.yml` (`WOW.md`'s `ci: on`), required by the ruleset ([github.md](github.md)) | Yes, after the PR is opened |
-| A PR's body: its sections, `Closes #<issue>` and the skills' body gates | `pr-body.yml`, where the ruleset requires it ([github.md](github.md)) | Yes, after the PR is opened |
+| A PR's title without a commit type, and its body: its sections, `Closes #<issue>` and the skills' body gates | `pr-body.yml`, where the ruleset requires it ([github.md](github.md)) | Yes, after the PR is opened |
 | An approval counted only from a code owner | The default branch's ruleset | Yes |
 | Git's hooks never skipped (`--no-verify`, `LEFTHOOK=0`, `core.hooksPath`) | The gate | Only under an agent whose adapter runs it |
-| A PR only after the check passed, with a full body | The gate | Only under an adapter; on GitHub, after it's opened |
+| A PR only after the check passed, with its title and a full body | The gate | Only under an adapter; on GitHub, after it's opened |
 | A body for GitHub a taken skill's gate refuses | The gate (the skill's gate) | Only under an adapter; a PR's, after it's opened |
 | An open PR's branch, the default branch forced or deleted, an agent's approval | The gate | Only under an adapter |
 | Deleting outside the repository's root | The gate | Only under an adapter |

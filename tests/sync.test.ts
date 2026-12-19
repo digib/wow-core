@@ -255,7 +255,7 @@ test("the gate arrives with its hooks, and runs there on the project's check, re
   const checked = run(p, process.execPath, ['.wow/scripts/check.ts']);
   assert.equal(checked.status, 0, checked.err);
   assert.match(checked.out, /^✓ Checked [0-9a-f]{7}$/m);
-  const after = gate('gh pr create --body-file pr.md');
+  const after = gate("gh pr create --title 'GH-1: Take wow' --body-file pr.md");
   assert.equal(after.status, 0, after.err);
   assert.match(run(p, process.execPath, ['.wow/scripts/check.ts']).out, /^✓ Checked already/m);
 

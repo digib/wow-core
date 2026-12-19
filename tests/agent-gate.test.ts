@@ -83,8 +83,43 @@ test('the PR command is found after &&, ||, ;, | and a new line', () => {
   }
 });
 
+const typed = /^- The PR's title must be 'GH-<issue>: Description'.*commit's type/m;
+const untitled = /^- Give the PR its title with --title\. The PR's title must be 'GH-<issue>: Description'/m;
+const titled = /PR's title|PR its title/;
+
+test("a PR's title is checked when it's created or edited, and always written (digib/wow#529)", () => {
+  assert.match(gate('gh pr create --title "feat(GH-1): Add" --body-file pr.md').err, typed);
+  assert.match(gate("gh pr create -t 'fix: Add' --body-file pr.md").err, typed);
+  assert.match(gate('gh pr create --title=Add --body-file pr.md').err, /^- The PR's title must be 'GH-<issue>: Description'/m);
+  assert.match(gate('gh pr create --body-file pr.md').err, untitled);
+  assert.match(gate('gh pr create --fill').err, untitled);
+  assert.match(gate('gh pr create --draft --fill').err, untitled);
+  assert.match(gate('gh pr create --title "$TITLE" --body-file pr.md').err, /^- The PR's title \$TITLE can't be read before the command runs: write it as it is, in single quotes$/m);
+  for (const command of ['gh pr create --title "GH-1: Add a filter" --body-file pr.md', "gh pr create -t 'GH-1: Add' --body-file pr.md",
+    "gh pr create -t 'GH-1: Check `--title` for $5' --body-file pr.md"]) {
+    assert.doesNotMatch(gate(command).err, titled, command);
+  }
+  assert.match(gate('gh pr edit 12 --title "feat(GH-12): Add"').err, typed);
+  assert.equal(gate('gh pr edit 12 --title "GH-12: Add a filter"').status, 0);
+  assert.equal(gate('gh pr edit 12 --add-label bug').status, 0);
+  // WOW.md's keys are read only for a title: an edit without one passes whatever they say
+  const wowMd = readFileSync(join(repo, 'WOW.md'), 'utf8');
+  writeFileSync(join(repo, 'WOW.md'), `${wowMd.replace(/---\n$/, '')}keys:\n  gh: github\n---\n`);
+  try {
+    assert.equal(gate('gh pr edit 12 --add-label bug').status, 0);
+    assert.match(gate('gh pr edit 12 --title "GH-12: Add"').err, /^- WOW\.md: WOW\.md's key "gh"/m);
+  } finally {
+    writeFileSync(join(repo, 'WOW.md'), wowMd);
+  }
+  // another repository's PR is that one's to check
+  assert.equal(gate('gh pr edit 3 -R other/repo --title "feat: Add"').status, 0);
+  assert.equal(gate('gh pr create -R other/repo --fill').status, 0);
+  // a title only named in a comment's body is none
+  assert.equal(gate('gh issue comment 100 --body "gh pr edit 3 --title feat: x"').status, 0);
+});
+
 test('a draft, and a flag only named in quoted text, are told apart', () => {
-  assert.equal(gate('gh pr create --draft --body-file $S/pr.md').status, 0);
+  assert.equal(gate("gh pr create --draft --title 'GH-1: Add' --body-file $S/pr.md").status, 0);
   assert.match(gate('gh pr create --title "not --draft" --body-file $S/pr.md').err, unreadable);
   assert.equal(gate('gh pr create -R other/repo --body-file $S/pr.md').status, 0);
   assert.equal(gate('gh pr create -R other/example/events --body-file $S/pr.md').status, 2);

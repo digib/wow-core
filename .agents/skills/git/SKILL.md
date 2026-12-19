@@ -80,7 +80,13 @@ is in [versions.md](versions.md).
 
 A pull request is the change that closes an issue, or one of several on it.
 
-- Title `GH-<issue>: Description`; body from `.github/pull_request_template.md`, its body in a file
+- **Title `GH-<issue>: Description`,** the description starting with a capital letter, with no
+  commit type: never `feat(GH-42): …`. The commits carry the type, and the version and the release
+  notes are read from them; a typed title reads as one of them (digib/wow#529). It's written with
+  `--title`, never filled from the commits (`--fill`). The gate refuses a wrong title or none, and
+  the PR body check (`pr-body.yml`) fails a PR whose title is wrong until it's renamed
+  (`gh pr edit <n> --title <title>`). Try one with `node .wow/scripts/check-message.ts title -`.
+- Body from `.github/pull_request_template.md`, its body in a file
   (`gh pr create --body-file <file>`): `Closes #<issue>` (or `Refs` or `Follows`, [The issue's
   key](#the-issues-key)), what changed, **Testing**, **Review** (what
   each review it lists found, or "not needed" and why, on its label's line or indented under it;

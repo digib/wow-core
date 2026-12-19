@@ -151,7 +151,7 @@ Some rules are held on every machine, others only under a coding agent with an a
 - **GitHub, for every PR,** where `WOW.md` says `ci: on` and the default branch's ruleset is set up
   as [`github.md`](.agents/skills/adoption/github.md) says:
   - `wow-check.yml` runs the check again;
-  - `pr-body.yml` holds the PR's body to the template.
+  - `pr-body.yml` holds the PR's body to the template, and its title to `<key>-<issue>: Description`.
 
   This covers a PR from a machine without the hooks, a fork's included.
 - **The gate, only under a coding agent whose adapter runs it.** Claude Code's adapter is tried;
