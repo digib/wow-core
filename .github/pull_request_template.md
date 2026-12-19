@@ -1,3 +1,6 @@
+<!-- The PR's title: `GH-<issue>: Description`, with no commit type; the commits carry it (git, Pull
+     requests). -->
+
 # Summary
 
 Closes #
