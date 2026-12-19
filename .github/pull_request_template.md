@@ -1,5 +1,5 @@
-<!-- The PR's title: `GH-<issue>: Description`, with no commit type; the commits carry it (git, Pull
-     requests). -->
+<!-- The PR's title: `GH-<issue>: Description`, or another of WOW.md's keys, with no commit type;
+     the commits carry it (git, Pull requests). -->
 
 # Summary
 
