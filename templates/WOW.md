@@ -2,9 +2,9 @@
 # What this project takes from wow, and how it differs. scripts/sync.ts reads `stack`, `coding-agents` and `skip`; the
 # skills read the rest. Remove what doesn't apply, and add a setting the skills need as it comes.
 repo: <owner>/<name>                    # the issues' repository
-wow: digib/wow-core                     # the repository this one takes wow from, and where its
-                                        # lessons for wow go: wow's public one, or your
-                                        # organisation's own wow repository (adoption skill)
+wow: digib/wow-core                     # the repository this one takes wow from: the core's, or
+                                        # your organisation's own wow repository; a lesson goes
+                                        # to whichever owns its file (.wow/scripts/lesson.ts)
 project: <owner>/<number>               # the GitHub Project with the Iteration field; removed where
                                         # the project plans by milestone, with no Project
 sprint:                                 # its length and days (`sprint` skill): a week from

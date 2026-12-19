@@ -161,7 +161,8 @@ and `sonnet`, as `/model` lists them; the names change.
   a synced rule; a difference being written into `WOW.md` that isn't only this project's. Each is
   raised with the person when it's seen, with a draft of wow's issue in general words and of its
   companion here labelled `needs: wow` (`sprint`, The retro, For whom first), each searched for
-  first, in wow's repository (`WOW.md`'s `wow:`) and here (`issues`, Issues), opened once they agree and never without asking, not left for the retro. Until wow's change merges, the rule waits in
+  first, in the repository `node .wow/scripts/lesson.ts <file>...` names and here (`issues`,
+  Issues), opened once they agree and never without asking, not left for the retro. Until wow's change merges, the rule waits in
   the project's own skill (`adoption`, 3. Sync). Finishing's **Look back** catches what wasn't raised
   as it was seen.
 
@@ -209,7 +210,7 @@ and `sonnet`, as `/model` lists them; the names change.
 3. **Look back** over the whole session for what's wow's, beyond what Building's **Watch for what's
    wow's** already raised: a workaround, a limit hit, a refusal (a tool's, the sandbox's, a hook's), a
    step of a skill skipped or done differently, a question no skill answered, a correction from the
-   person. An open issue that has the finding is searched for first, in wow's repository and here
+   person. An open issue that has the finding is searched for first, in the repository `lesson.ts` names and here
    (`issues`, Issues). Each is then proposed to the person, with its why, as one of: a wow issue,
    as Building says; "seen again" commented on the issue that has it, opening as
    `handoff-comment.md` gives it so a grooming can count them, with how many sessions have hit it
