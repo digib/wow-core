@@ -13,17 +13,20 @@ for wow go.
 
 ## What it is at each tier
 
-wow travels down a chain, and lessons travel back up it, one hop at a time. No repository needs
-access to the one beyond the next.
+wow travels down a chain, one hop at a time, and lessons travel back up it to the repository that
+owns the file they change, which for a core file is two hops up from a project. So a project needs to
+read the core's repository as well as the one it syncs from, and to open issues in both.
 
 | Repository | Takes wow from | Its `wow:` | Its lessons for wow go to |
 | --- | --- | --- | --- |
-| Where wow is developed | Nowhere | Itself | Its own issues |
-| wow's public repository | Where it's developed, as a release | Set by whoever releases it | Its own issues, open to anyone, carried into where wow is developed in general words |
-| An organisation's own wow repository | wow's public repository | wow's public repository | wow's public repository, in general words; what's the organisation's alone stays in its own layer |
-| A project | Its organisation's wow repository, or wow's public one | The one it syncs from | The one it syncs from |
+| Where the core is developed | Nowhere | Itself | Its own issues |
+| An organisation's own wow repository | The core, by a hop (below) | The core's repository | Its own issues for its own paths and those the core doesn't have; the core's for a core file, in general words |
+| A project | Its organisation's wow repository, or the core's | The one it syncs from | Its own issues for its own files; the one it syncs from for that one's files; the core's for a core file its wow repository passes on unchanged |
 
-A project in an organisation with no wow repository of its own names wow's public one, which
+Which of them a lesson goes to is decided by who owns the file it would change, not by a person:
+`node .wow/scripts/lesson.ts <file>...` says it, as `sprint`'s `lessons-for-wow.md` gives the rule.
+
+A project in an organisation with no wow repository of its own names the core's repository, which
 `templates/WOW.md` starts with. One that syncs from its organisation's wow repository names that
 repository instead: the template's line is changed when `WOW.md` is filled in, or its lessons skip a
 tier, and its organisation's wow repository never sees them as its own issues.
@@ -45,9 +48,14 @@ To check when adopting wow outside the organisation it came from:
   it. A companion linking neither reads as "no wow issue linked": one in a repository that takes wow
   from a third one is read from there. Run in a project, it counts another repository's link to that
   project as a wow issue too: it can't tell a project from a repository others take wow from. A
-  companion whose `Waits on:` line leaves that link out isn't counted so.
-- **Where a lesson is searched for and opened:** wow's repository's issues (`session`, Watch for
-  what's wow's; `sprint`, The retro). Someone on the team needs to be able to open an issue there.
+  companion whose `Waits on:` line leaves that link out isn't counted so. In a project whose wow
+  repository took the core (its `.wow/version`'s `core` line), it follows the core's issues too, the
+  repository that one's `WOW.md` names as its `wow:`, and says of one done there that its change
+  arrives with the next core version the wow repository takes and the project's next sync.
+- **Where a lesson is searched for and opened:** the repository `lesson.ts` names (`session`, Watch
+  for what's wow's; `sprint`, The retro): `wow:`, or the core's repository for a core file its wow
+  repository takes unchanged. `lesson.ts` reads that repository's `.wow/core` and `WOW.md` on GitHub,
+  and the core's tree. Someone on the team needs to be able to open an issue in each.
 - **Where a `Projects:` footer's answer goes:** the issue it names, `<repo>#<n>`, in the repository
   whose change asked ([below](#what-a-change-asks-of-the-projects-that-sync-it)), which is the one
   `wow:` names for whoever reads it after a sync.
@@ -91,6 +99,10 @@ repository's own, one `own <path>` line each. The PR's title names the version
   writes it whole. An own folder (`own docs/`) is
   kept whole as it was, what the core adds or removes in it aside. The record isn't removed but with the
   core itself.
+- **A path the core doesn't have** (a folder of slides) is the repository's own without an `own` line:
+  the guard and the check compare only the core's paths. An `own` line is for a path the core has too.
+  Where a later core version adds the same path, the hop's merge conflicts there, and the path is
+  added as `own` then (`take <version> <path>`).
 - **The core's tags stay out of the repository's own:** fetched only as above, or from a remote added
   with `git remote add --no-tags`; never `git fetch --tags` from it, nor `git push --tags` here. Its
   versions would be counted from the core's.

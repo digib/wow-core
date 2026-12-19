@@ -13,6 +13,7 @@ const gh = fakeGh((dir) => `case "$*" in
   "search issues"*) cat "${dir}/search.json" ;;
   "issue view "*" -R other/wow "*) echo "GraphQL: Could not resolve to a Repository with the name 'other/wow'. (repository)" >&2; exit 1 ;;
   "issue view "*" -R example/wow "*) f="${dir}/wow-$3.json"; [ -f "$f" ] || { echo "Could not resolve to an issue" >&2; exit 1; }; cat "$f" ;;
+  "api repos/example/wow/contents/WOW.md "*) [ -f "${dir}/wow-WOW.md" ] || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }; cat "${dir}/wow-WOW.md" ;;
   "issue view "*" -R example/core "*) f="${dir}/core-$3.json"; [ -f "$f" ] || { echo "Could not resolve to an issue" >&2; exit 1; }; cat "$f" ;;
 esac
 `);
@@ -198,7 +199,7 @@ test("with --owner, follows links to the repository's own `repo:` as well as to 
     '  example/wow#97: closed as completed',
     '  example/core#7: closed as completed',
     '  no "Waits on:" line: every link is read as a wait',
-    '  → every wow issue it links is done: remove `needs: wow` with a comment, and put it forward as a candidate',
+    '  → every wow issue it links is done, but a change done in example/core reaches example/site only once example/wow takes a version of the core with it, and example/site syncs that (its .wow/version\'s `core` line): then remove `needs: wow` with a comment, and put it forward as a candidate',
     'example/site#6 Neither',
     "  → no wow issue linked in its body (a link in a comment isn't read): add the link, from its source",
     'example/site#9 A project waits on this repository',
@@ -233,7 +234,7 @@ test("with --owner, follows links to the repository's own `repo:` as well as to 
     'example/site#8 Marked',
     '  example/wow#97: closed as completed',
     '  example/core#7: closed as completed',
-    '  → every wow issue it links is done: remove `needs: wow` with a comment, and put it forward as a candidate',
+    '  → every wow issue it links is done, but a change done in example/core reaches example/site only once example/wow takes a version of the core with it, and example/site syncs that (its .wow/version\'s `core` line): then remove `needs: wow` with a comment, and put it forward as a candidate',
     'example/site#10 Elsewhere',
     '  → its "Waits on:" line names no issue of example/wow or example/core: the one it waits on there goes on that line',
     '',
@@ -255,6 +256,48 @@ test("with --owner, follows links to the repository's own `repo:` as well as to 
   const other = at('other', 'repo: other/wow\nwow: example/core\n', '--owner', 'example');
   assert.equal(other.status, 1);
   assert.match(other.err, /^other\/wow can't be read as whoever `gh` is signed in as, so other\/wow#4's state isn't known: .* `wow:` or `repo:` names the wrong repository/);
+});
+
+test("in a project whose wow repository took the core, follows the core's issues too, and says when a change done there arrives (#16)", () => {
+  const dir = join(gh.dir, 'project');
+  mkdirSync(join(dir, '.wow'), { recursive: true });
+  writeFileSync(join(dir, 'WOW.md'), '---\nrepo: example/events\nwow: example/wow\n---\n');
+  writeFileSync(join(dir, '.wow/version'), `sync 1234567\ncore 1.1.0 ${'a'.repeat(40)}\n`);
+  // The fake answers example/wow's WOW.md, which names the core it takes wow from
+  writeFileSync(join(gh.dir, 'wow-WOW.md'), '---\nrepo: example/wow\nwow: example/core\n---\n');
+  answers([
+    { number: 30, title: 'Waits on the core', body: 'Waits on: example/core#7, example/wow#97\n\nSee example/core#9.' },
+    { number: 31, title: 'Waits on its wow repository', body: 'Waits on: example/wow#98' },
+  ]);
+  writeFileSync(join(gh.dir, 'core-7.json'), JSON.stringify({ state: 'CLOSED', stateReason: 'COMPLETED' }));
+  const r = node(dir, '.wow/scripts/companions.ts', [], undefined, gh.env);
+  assert.equal(r.status, 0, r.err);
+  assert.equal(r.out, [
+    '#30 Waits on the core',
+    '  example/wow#97: closed as completed',
+    '  example/core#7: closed as completed',
+    "  → every wow issue it links is done, but a change done in example/core reaches this repository only once example/wow takes a version of the core with it, and this repository syncs that (its .wow/version's `core` line): then remove `needs: wow` with a comment, and put it forward as a candidate",
+    '#31 Waits on its wow repository',
+    '  example/wow#98: closed as completed',
+    '  → every wow issue it links is done: remove `needs: wow` with a comment, and put it forward as a candidate',
+    '',
+  ].join('\n'));
+  assert.equal(gh.calls().match(/^api repos\/example\/wow\/contents\/WOW\.md /gm)?.length, 1, "the core's name read once");
+
+  // Without a `core` line its wow repository took none: the core isn't followed, nor asked for
+  gh.forget();
+  writeFileSync(join(dir, '.wow/version'), 'sync 1234567\n');
+  const plain = node(dir, '.wow/scripts/companions.ts', [], undefined, gh.env);
+  assert.equal(plain.status, 0, plain.err);
+  assert.match(plain.out, /^#30 Waits on the core\n {2}example\/wow#97: closed as completed\n {2}→ every wow issue it links is done: remove/m);
+  assert.doesNotMatch(gh.calls(), /^api /m);
+
+  // Its wow repository's WOW.md refused: said with the access it needs, never read as no core
+  writeFileSync(join(dir, '.wow/version'), `sync 1234567\ncore 1.1.0 ${'a'.repeat(40)}\n`);
+  rmSync(join(gh.dir, 'wow-WOW.md'));
+  const refused = node(dir, '.wow/scripts/companions.ts', [], undefined, gh.env);
+  assert.equal(refused.status, 1);
+  assert.match(refused.err, /^example\/wow's WOW\.md can't be read as whoever `gh` is signed in as, .*: it needs Contents: Read on example\/wow\. \(.*HTTP 404/);
 });
 
 test('refuses arguments it cannot read, with its usage', () => {
