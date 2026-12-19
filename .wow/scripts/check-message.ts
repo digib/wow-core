@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-// Checks a commit message (the commit-msg hook) or a PR's body (.github/workflows/pr-body.yml):
+// Checks a commit message (the commit-msg hook), or a PR's title or body (.github/workflows/pr-body.yml):
 //   check-message.ts commit <file>   its subject `type(<key>-<n>[/component]): Description`, the key one of
 //                                    WOW.md's keys (GH by default) and n any issue, asking GitHub nothing (digib/wow#365);
 //                                    git's Merge, Revert, Reapply, fixup!, squash! and amend! subjects let through;
 //                                    and no agent's line: a `Co-authored-by:` or "Generated with/by" naming one
+//   check-message.ts title <file|->  `<key>-<n>: Description`, the key one of WOW.md's keys, and no commit
+//                                    type in it (digib/wow#529)
 //   check-message.ts pr <file|->     no agent's line, `Closes #<n>` (or `Follows #<n>`, gh saying n is a closed
 //                                    issue, or `Refs #<n>`, an open one), the sections (its ## headings) of the
 //                                    project's .github/pull_request_template.md: wow's What changed,
@@ -62,17 +64,32 @@ export function keysOf(wowMd: string): Key[] {
   });
 }
 
+/** An issue under any of the keys, as a pattern: `GH-42`, `TR-aBc123` */
+const issuePattern = (keys: Key[]) => keys.map(({ key, alphanumeric }) => `${key}-${alphanumeric ? '[A-Za-z0-9]+' : '[1-9][0-9]*'}`).join('|');
+
 /** What's wrong with a commit's subject, its first line not git's comment, under the keys; undefined where
  * nothing is. Any issue goes: the branch's, a sub-issue, another its PR closes (digib/wow#339) */
 export function subjectProblem(raw: string, keys: Key[]): string | undefined {
   // git drops its comments and the blank lines above the subject
   const subject = raw.replace(/\r/g, '').split('\n').find((line) => !line.startsWith('#') && line.trim()) ?? '';
   if (GITS.test(subject)) return undefined;
-  const issue = keys.map(({ key, alphanumeric }) => `${key}-${alphanumeric ? '[A-Za-z0-9]+' : '[1-9][0-9]*'}`).join('|');
+  const issue = issuePattern(keys);
   const form = new RegExp(`^(${TYPES.join('|')})\\((${issue})(/[A-Za-z0-9_-]+)?\\)!?: \\p{Lu}`, 'u');
   if (form.test(subject)) return undefined;
   const key = keys.length === 1 ? keys[0].key : '<key>';
   return `The commit's subject must be 'type(${key}-<issue>): Description' (or 'type(${key}-<issue>/<component>): …'), the description starting with a capital letter${keys.length > 1 ? `, the key one of ${keys.map((k) => k.key).join(', ')} (WOW.md's keys)` : ''}; types: ${TYPES.join(', ')}. Its files are still staged: commit again with the subject fixed, after unstaging (git restore --staged <file>) any that aren't this commit's.`;
+}
+
+/** What's wrong with a PR's title, its first line, under the keys; undefined where nothing is. It's
+ * `<key>-<n>: Description` with no commit type: the commits carry the type, which the version and the
+ * release notes are read from, and a typed title reads as one of them (digib/wow#529) */
+export function titleProblem(raw: string, keys: Key[]): string | undefined {
+  const title = raw.replace(/\r/g, '').split('\n')[0].trim();
+  const issue = issuePattern(keys);
+  const typed = new RegExp(`^((${issue}): )?(${TYPES.join('|')})(\\([^)]*\\))?!?:`, 'iu');
+  if (!typed.test(title) && new RegExp(`^(${issue}): \\p{Lu}`, 'u').test(title)) return undefined;
+  const key = keys.length === 1 ? keys[0].key : '<key>';
+  return `The PR's title must be '${key}-<issue>: Description', the description starting with a capital letter${keys.length > 1 ? `, the key one of ${keys.map((k) => k.key).join(', ')} (WOW.md's keys)` : ''}${typed.test(title) ? ", and this one has a commit's type: the commits carry it, which the version and the release notes are read from" : ''} (git, Pull requests).`;
 }
 
 /** A PR template's sections, its ## headings; wow's where the file isn't there */
@@ -179,18 +196,26 @@ if (import.meta.main) process.exitCode = await main(process.argv.slice(2));
 
 /** The command line's check: its exit code */
 async function main([kind, file]: string[]): Promise<number> {
-  if ((kind !== 'commit' && kind !== 'pr') || !file) {
-    console.error('usage: check-message.ts commit|pr <file>');
+  if ((kind !== 'commit' && kind !== 'pr' && kind !== 'title') || !file) {
+    console.error('usage: check-message.ts commit|pr|title <file>');
     return 2;
   }
   const text = readFileSync(file === '-' ? 0 : file, 'utf8');
-  const found = problems(kind, text, sections(), reviews());
-  if (kind === 'commit') {
-    let keys: Key[];
+  let keys: Key[] = [];
+  if (kind !== 'pr') {
     try { keys = keysOf(existsSync('WOW.md') ? readFileSync('WOW.md', 'utf8') : ''); } catch (error) {
       console.log(`WOW.md: ${(error as Error).message}`);
       return 1;
     }
+  }
+  if (kind === 'title') {
+    const title = titleProblem(text, keys);
+    // where the workflow runs it the PR is open: renamed, the workflow runs again
+    if (title) console.log(`${title} Rename it with gh pr edit <n> --title <title>, or on the PR's page.`);
+    return title ? 1 : 0;
+  }
+  const found = problems(kind, text, sections(), reviews());
+  if (kind === 'commit') {
     const subject = subjectProblem(text, keys);
     if (subject) found.unshift(subject);
   }

@@ -1,5 +1,5 @@
-// Commit messages and PRs' bodies (.wow/scripts/check-message.ts): agents' lines refused, the
-// template's sections required, by the script as the hook and the workflow run it
+// Commit messages, PRs' titles and PRs' bodies (.wow/scripts/check-message.ts): agents' lines refused,
+// the template's sections required, by the script as the hook and the workflow run it
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -86,6 +86,39 @@ test("the commit's key is one of WOW.md's keys (digib/wow#365): several trackers
   assert.match(subject(keys(APP), 'feat(GH-42): Add'), /'type\(APP-<issue>\): Description'/);
   assert.match(subject(keys('gh: github'), 'feat(GH-42): Add'), /^WOW\.md: WOW\.md's key "gh"/);
   assert.equal(subject('---\nrepo: example/events\n---\n', 'feat(GH-42): Add'), '');
+});
+
+/** What the script says of a PR's title under a WOW.md, or '' when it accepts it */
+function saysTitle(title: string, wowMd = ''): string {
+  const p = scratch();
+  writeFileSync(join(p, 'WOW.md'), wowMd);
+  const { status, out } = node(p, '.wow/scripts/check-message.ts', ['title', '-'], `${title}\n`);
+  assert.equal(status, out ? 1 : 0);
+  return out;
+}
+
+test("a PR's title is the issue's key and a description, with no commit type (digib/wow#529)", () => {
+  for (const title of ['GH-1: Add a filter', 'GH-42: Ändern', 'GH-7: Keep the name on one line, on phones']) assert.equal(saysTitle(title), '', title);
+  // a commit's type, before the key or after it, is refused as one
+  for (const title of ['feat(GH-1): Add', 'fix(GH-42)!: Drop it', 'docs: Say how', 'feat: GH-1: Add', 'GH-1: feat: Add', 'GH-1: fix(GH-1): Add']) {
+    const out = saysTitle(title);
+    assert.match(out, /has a commit's type/, title);
+    assert.match(out, /'GH-<issue>: Description'/, title);
+  }
+  // no key, a wrong one, no space, a small letter, nothing at all
+  for (const title of ['Add a filter', 'GH-0: Add', 'gh-1: Add', 'GH-1 Add', 'GH-1:Add', 'GH-1: add', '#1: Add', 'GH-1', '']) {
+    const out = saysTitle(title);
+    assert.match(out, /^The PR's title must be 'GH-<issue>: Description'/, title);
+    assert.doesNotMatch(out, /commit's type/, title);
+  }
+});
+
+test("a PR's title takes any of WOW.md's keys, named in the refusal", () => {
+  const several = keys(`${APP}\n${TR}`);
+  for (const title of ['APP-42: Add', 'TR-aBc123: Say how']) assert.equal(saysTitle(title, several), '', title);
+  assert.match(saysTitle('GH-42: Add', several), /'<key>-<issue>: Description'.*the key one of APP, TR/);
+  assert.match(saysTitle('feat(APP-42): Add', keys(APP)), /'APP-<issue>: Description'.*commit's type/);
+  assert.match(saysTitle('GH-1: Add', keys('gh: github')), /^WOW\.md: WOW\.md's key "gh"/);
 });
 
 test("WOW.md's keys: GH alone by default, each tracker's with an address holding <num> or <id>", () => {
