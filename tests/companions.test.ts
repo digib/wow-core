@@ -36,6 +36,7 @@ test('lists each wow issue a body links, once and in number order, in either for
     '#12 Search by date',
     '  example/wow#97: closed as completed',
     '  example/wow#98: closed as completed',
+    '  no "Waits on:" line: every link is read as a wait',
     '  → every wow issue it links is done: remove `needs: wow` with a comment, and put it forward as a candidate',
     '',
   ].join('\n'));
@@ -52,7 +53,7 @@ test('says what follows from each state: completed, not planned, open', () => {
   assert.equal(r.status, 0, r.err);
   assert.match(r.out, /^#13 Waiting\n {2}example\/wow#143: open\n {2}→ wait: a wow issue it links is still open$/m);
   assert.match(r.out, /^#14 Dropped\n {2}example\/wow#120: closed as not planned\n {2}→ a wow issue it links closed without its change: to the product owner, to drop or rework$/m);
-  assert.match(r.out, /^#15 Half done\n(?: {2}example.*\n){2} {2}→ wait/m);
+  assert.match(r.out, /^#15 Half done\n(?: {2}example.*\n){2} {2}no "Waits on:" line: every link is read as a wait\n {2}→ wait/m);
   assert.ok(r.out.indexOf('#13') < r.out.indexOf('#14'), 'companions in number order');
 });
 
@@ -64,7 +65,52 @@ test('says a link is missing, for a body without one and an empty body', () => {
   ]);
   const r = companions();
   assert.equal(r.status, 0, r.err);
-  for (const n of [16, 17, 18]) assert.match(r.out, new RegExp(`^#${n} .*\\n {2}→ no wow issue linked: add the link, from its source$`, 'm'));
+  for (const n of [16, 17, 18]) assert.match(r.out, new RegExp(`^#${n} .*\\n {2}→ no wow issue linked in its body \\(a link in a comment isn't read\\): add the link, from its source$`, 'm'));
+  assert.doesNotMatch(gh.calls(), /issue view/);
+});
+
+test('reads only the lines marked `Waits on:` where a body has one, and every link where it has none (#49)', () => {
+  answers([
+    // A closed duplicate cited for context, beside the open issue it waits on
+    { number: 20, title: 'Marked', body: 'Waits on: example/wow#143\n\nFrom example/wow#120, closed as a duplicate, and https://github.com/example/wow/issues/97.' },
+    // Several marked lines add up: after a list marker, in bold either way, in any case, by its URL
+    { number: 21, title: 'Several', body: '- **Waits on:** example/wow#98\n  * __waits on__: https://github.com/example/wow/issues/97, done\n1. WAITS ON: Example/WOW#98\nSee example/wow#143.' },
+    // Not marked lines: the colon elsewhere, another verb, the words inside a sentence
+    { number: 22, title: 'Unmarked', body: 'Waits on example/wow#97: the fix\nWaits for: example/wow#98\nIt waits on: example/wow#143' },
+    { number: 23, title: 'One link', body: 'See example/wow#143.' },
+  ]);
+  const r = companions();
+  assert.equal(r.status, 0, r.err);
+  assert.equal(r.out, [
+    '#20 Marked',
+    '  example/wow#143: open',
+    '  → wait: a wow issue it links is still open',
+    '#21 Several',
+    '  example/wow#97: closed as completed',
+    '  example/wow#98: closed as completed',
+    '  → every wow issue it links is done: remove `needs: wow` with a comment, and put it forward as a candidate',
+    '#22 Unmarked',
+    '  example/wow#97: closed as completed',
+    '  example/wow#98: closed as completed',
+    '  example/wow#143: open',
+    '  no "Waits on:" line: every link is read as a wait',
+    '  → wait: a wow issue it links is still open',
+    '#23 One link',
+    '  example/wow#143: open',
+    '  → wait: a wow issue it links is still open',
+    '',
+  ].join('\n'));
+  assert.doesNotMatch(gh.calls(), /^issue view 120 /m, 'an issue cited for context is never asked for');
+});
+
+test('says a marked line names no wow issue, never reading every link in its place (#49)', () => {
+  answers([
+    { number: 24, title: 'Elsewhere', body: 'Waits on: other/wow#4\n\nRelated: example/wow#120 and example/wow#143.' },
+    { number: 25, title: 'Unfilled', body: 'Waits on:\n' },
+  ]);
+  const r = companions();
+  assert.equal(r.status, 0, r.err);
+  for (const n of [24, 25]) assert.match(r.out, new RegExp(`^#${n} .*\\n {2}→ its "Waits on:" line names no issue of example/wow: the one it waits on there goes on that line$`, 'm'));
   assert.doesNotMatch(gh.calls(), /issue view/);
 });
 
@@ -130,12 +176,13 @@ test("with --owner, follows links to the repository's own `repo:` as well as to 
   // example/wow is an organisation's wow repository: its projects' companions link it, and its own
   // link example/core, which it takes wow from
   const mine = { number: 3, title: 'This repository waits on the core', body: 'https://github.com/example/core/issues/7, and example/wow#143 for context' };
-  answers([mine], [
+  const theirs = [
     { number: 9, title: 'A project waits on this repository', body: 'example/wow#143', repository: { nameWithOwner: 'example/site' } },
     { ...mine, repository: { nameWithOwner: 'Example/WOW' } },
     { number: 5, title: 'Both', body: 'example/core#7 and Example/WOW#97', repository: { nameWithOwner: 'example/site' } },
     { number: 6, title: 'Neither', body: 'other/wow#4 and example/events#2', repository: { nameWithOwner: 'example/site' } },
-  ]);
+  ];
+  answers([mine], theirs);
   writeFileSync(join(gh.dir, 'core-7.json'), JSON.stringify({ state: 'CLOSED', stateReason: 'COMPLETED' }));
   const at = (name: string, settings: string, ...args: string[]) => {
     const dir = join(gh.dir, name);
@@ -150,9 +197,10 @@ test("with --owner, follows links to the repository's own `repo:` as well as to 
     'example/site#5 Both',
     '  example/wow#97: closed as completed',
     '  example/core#7: closed as completed',
+    '  no "Waits on:" line: every link is read as a wait',
     '  → every wow issue it links is done: remove `needs: wow` with a comment, and put it forward as a candidate',
     'example/site#6 Neither',
-    '  → no wow issue linked: add the link, from its source',
+    "  → no wow issue linked in its body (a link in a comment isn't read): add the link, from its source",
     'example/site#9 A project waits on this repository',
     '  example/wow#143: open',
     '  → wait: a wow issue it links is still open',
@@ -175,6 +223,22 @@ test("with --owner, follows links to the repository's own `repo:` as well as to 
   const same = at('developed', 'repo: Example/Wow\nwow: example/wow\n', '--owner', 'example');
   assert.equal(same.status, 0, same.err);
   assert.match(same.out, /^example\/site#5 Both\n {2}example\/wow#97: closed as completed\n {2}→ every/m);
+
+  // A marked line is read for both: a mention of this repository's issue outside it isn't a wait (#49)
+  answers([], [{ number: 8, title: 'Marked', body: 'Waits on: example/core#7, Example/WOW#97\nSee example/wow#143 and example/core#9.', repository: { nameWithOwner: 'example/site' } },
+    { number: 10, title: 'Elsewhere', body: 'Waits on: other/wow#4\nSee example/wow#143.', repository: { nameWithOwner: 'example/site' } }]);
+  const marked = at('organisation', organisation, '--owner', 'example');
+  assert.equal(marked.status, 0, marked.err);
+  assert.equal(marked.out, [
+    'example/site#8 Marked',
+    '  example/wow#97: closed as completed',
+    '  example/core#7: closed as completed',
+    '  → every wow issue it links is done: remove `needs: wow` with a comment, and put it forward as a candidate',
+    'example/site#10 Elsewhere',
+    '  → its "Waits on:" line names no issue of example/wow or example/core: the one it waits on there goes on that line',
+    '',
+  ].join('\n'));
+  answers([mine], theirs);
 
   // No `repo:` follows `wow:` alone; one written that can't be read is refused, never skipped
   const missing = at('missing', 'wow: example/core\n', '--owner', 'example');
