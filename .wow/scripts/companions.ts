@@ -8,7 +8,12 @@
 // closed otherwise (not planned, a duplicate): to the product owner, to drop or rework. One still open:
 // it waits. No link: the link is added from its source. It only reads: it changes nothing on GitHub.
 // One hop at a time: a project's companions link the repository it takes wow from, and that
-// repository's own link the one it takes wow from. Where wow's repository can't be read, it says so.
+// repository's own link the one it takes wow from. So with --owner, a companion in another repository
+// is followed to this one's own `repo:` as well, those links listed first: run in a repository others
+// take wow from, that reads its projects' companions, which link it, beside its own, which link its
+// `wow:`. It can't tell such a repository from a project: run in a project, a link from another
+// repository's companion to this project counts as a wow issue too. Where a repository it follows
+// can't be read, it says so.
 import { execFileSync } from 'node:child_process';
 import { setting } from './front-matter.ts';
 
@@ -16,6 +21,8 @@ interface Companion { number: number; title: string; body: string | null; reposi
 interface State { state: string; stateReason: string | null }
 
 class Refused extends Error {}
+
+const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 
 function gh(...args: string[]): string {
   try {
@@ -30,16 +37,16 @@ function gh(...args: string[]): string {
  * lessons for wow go to. No file of wow's names one, so without the setting there's nothing to read. */
 export function wowRepository(file = 'WOW.md'): string {
   const wow = setting('wow', '', file);
-  if (!/^[\w.-]+\/[\w.-]+$/.test(wow)) {
+  if (!REPOSITORY.test(wow)) {
     throw new Refused(`${file} has no \`wow:\`${wow ? ` this can read (${wow})` : ''}: the repository this one takes wow from, as <owner>/<name> (\`adoption\` skill, 2. WOW.md)`);
   }
   return wow;
 }
 
-/** The issues of wow's repository a body links, in either form and any case (GitHub's names have none),
- * once each and in number order */
-export function links(body: string | null, wow: string): number[] {
-  const name = wow.replace(/[.\\-]/g, '\\$&');
+/** The issues of a followed repository a body links, in either form and any case (GitHub's names have
+ * none), once each and in number order */
+export function links(body: string | null, repository: string): number[] {
+  const name = repository.replace(/[.\\-]/g, '\\$&');
   const numbers = [...(body ?? '').matchAll(new RegExp(`(?<![\\w.-])${name}(?:/issues/|#)(\\d+)\\b`, 'gi'))].map((m) => Number(m[1]));
   return [...new Set(numbers)].sort((a, b) => a - b);
 }
@@ -56,35 +63,49 @@ export function next(states: State[]): string {
   return 'wait: a wow issue it links is still open';
 }
 
-/** An issue of wow's repository. GitHub answers the same for a repository that isn't there and for a
+/** This repository's own name where an owner's companions are followed to it as well as to `wow:`:
+ * WOW.md's `repo:`, with --owner only, and none where it's the one `wow:` names (GitHub's names have no
+ * case). One written that can't be read is refused, as `wow:` is: skipped, every project's companion
+ * would read as unlinked. */
+export function ownRepository(owner: string | undefined, wow: string, file = 'WOW.md'): string {
+  const own = owner ? setting('repo', '', file) : '';
+  if (own && !REPOSITORY.test(own)) throw new Refused(`${file}'s \`repo:\` isn't one this can read (${own}): this repository, as <owner>/<name>`);
+  return own.toLowerCase() === wow.toLowerCase() ? '' : own;
+}
+
+/** An issue of a followed repository. GitHub answers the same for a repository that isn't there and for a
  * private one this account can't read: neither is "no such issue", so it's said as what it is. */
-function view(n: number, wow: string): string {
+function view(n: number, repository: string): string {
   try {
-    return gh('issue', 'view', String(n), '-R', wow, '--json', 'state,stateReason');
+    return gh('issue', 'view', String(n), '-R', repository, '--json', 'state,stateReason');
   } catch (error) {
     if (!/Could not resolve to a Repository/i.test((error as Error).message)) throw error;
-    throw new Refused(`${wow} can't be read as whoever \`gh\` is signed in as, so ${wow}#${n}'s state isn't known: it needs read access to ${wow}, or WOW.md's \`wow:\` names the wrong repository. (${(error as Error).message})`);
+    throw new Refused(`${repository} can't be read as whoever \`gh\` is signed in as, so ${repository}#${n}'s state isn't known: it needs read access to ${repository}, or WOW.md's \`wow:\` or \`repo:\` names the wrong repository. (${(error as Error).message})`);
   }
 }
 
 /** The report, a block for each companion: the current repository's, or every one of an owner's */
 export function report(owner?: string): string {
   const wow = wowRepository();
+  const own = ownRepository(owner, wow);
   const fields = ['--label', 'needs: wow', '--state', 'open', '--limit', '1000', '--json'];
   const companions: Companion[] = JSON.parse(owner
     ? gh('search', 'issues', '--owner', owner, ...fields, 'number,title,body,repository')
     : gh('issue', 'list', ...fields, 'number,title,body'));
   if (!companions.length) return `No open \`needs: wow\` issues${owner ? ` in ${owner}'s repositories` : ''}.`;
   const name = (c: Companion) => `${c.repository?.nameWithOwner ?? ''}#${c.number}`;
-  const seen = new Map<number, State>();
-  const state = (n: number) => {
-    if (!seen.has(n)) seen.set(n, JSON.parse(view(n, wow)));
-    return seen.get(n)!;
+  const seen = new Map<string, State>();
+  const state = (repository: string, n: number) => {
+    const issue = `${repository}#${n}`;
+    if (!seen.has(issue)) seen.set(issue, JSON.parse(view(n, repository)));
+    return seen.get(issue)!;
   };
   return companions.sort((a, b) => name(a).localeCompare(name(b), 'en', { numeric: true })).map((c) => {
-    const linked = links(c.body, wow);
-    const states = linked.map(state);
-    return [`${name(c)} ${c.title}`, ...linked.map((n, i) => `  ${wow}#${n}: ${said(states[i])}`), `  → ${next(states)}`].join('\n');
+    // This repository's own companion waits only on the one it takes wow from, with --owner as without
+    const mine = c.repository?.nameWithOwner.toLowerCase() === own.toLowerCase();
+    const linked = (own && !mine ? [own, wow] : [wow]).flatMap((repository) => links(c.body, repository).map((n) => ({ repository, n })));
+    const states = linked.map((l) => state(l.repository, l.n));
+    return [`${name(c)} ${c.title}`, ...linked.map((l, i) => `  ${l.repository}#${l.n}: ${said(states[i])}`), `  → ${next(states)}`].join('\n');
   }).join('\n');
 }
 

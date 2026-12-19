@@ -68,8 +68,9 @@ The answer goes into `WOW.md` (step 2) before the first sync.
 Started from wow's `templates/WOW.md` (`cp templates/WOW.md ../<project>/`), before the sync, so the
 sync copies only what was taken.
 
-- [ ] Fill in the settings ([`wow:`](wow-repository.md)). `ci: on` unless the project's check
-      needs services and it keeps its own workflow (3. Sync, The check in CI).
+- [ ] Fill in the settings. [`wow:`](wow-repository.md) is the repository the project syncs from: its
+      organisation's wow repository where there is one, not the template's. `ci: on` unless the
+      project's check needs services and it keeps its own workflow (3. Sync, The check in CI).
 - [ ] Each skill not taken in step 1, in two places: its directory under `skip`, ending in `/`, so a
       file wow adds to it later stays out too; and why, under **Skills not taken** in Differences, so
       the next person or agent reads it as a choice rather than a gap.
