@@ -84,7 +84,7 @@ test('the PR command is found after &&, ||, ;, | and a new line', () => {
 });
 
 const typed = /^- The PR's title must be 'GH-<issue>: Description'.*commit's type/m;
-const untitled = /^- Give the PR its title: --title 'GH-<issue>: Description'/m;
+const untitled = /^- Give the PR its title with --title\. The PR's title must be 'GH-<issue>: Description'/m;
 const titled = /PR's title|PR its title/;
 
 test("a PR's title is checked when it's created or edited, and always written (digib/wow#529)", () => {
@@ -94,13 +94,23 @@ test("a PR's title is checked when it's created or edited, and always written (d
   assert.match(gate('gh pr create --body-file pr.md').err, untitled);
   assert.match(gate('gh pr create --fill').err, untitled);
   assert.match(gate('gh pr create --draft --fill').err, untitled);
-  assert.match(gate('gh pr create --title "$TITLE" --body-file pr.md').err, /^- The PR's title \$TITLE can't be read before the command runs: write it as it is$/m);
-  for (const command of ['gh pr create --title "GH-1: Add a filter" --body-file pr.md', "gh pr create -t 'GH-1: Add' --body-file pr.md"]) {
+  assert.match(gate('gh pr create --title "$TITLE" --body-file pr.md').err, /^- The PR's title \$TITLE can't be read before the command runs: write it as it is, in single quotes$/m);
+  for (const command of ['gh pr create --title "GH-1: Add a filter" --body-file pr.md', "gh pr create -t 'GH-1: Add' --body-file pr.md",
+    "gh pr create -t 'GH-1: Check `--title` for $5' --body-file pr.md"]) {
     assert.doesNotMatch(gate(command).err, titled, command);
   }
   assert.match(gate('gh pr edit 12 --title "feat(GH-12): Add"').err, typed);
   assert.equal(gate('gh pr edit 12 --title "GH-12: Add a filter"').status, 0);
   assert.equal(gate('gh pr edit 12 --add-label bug').status, 0);
+  // WOW.md's keys are read only for a title: an edit without one passes whatever they say
+  const wowMd = readFileSync(join(repo, 'WOW.md'), 'utf8');
+  writeFileSync(join(repo, 'WOW.md'), `${wowMd.replace(/---\n$/, '')}keys:\n  gh: github\n---\n`);
+  try {
+    assert.equal(gate('gh pr edit 12 --add-label bug').status, 0);
+    assert.match(gate('gh pr edit 12 --title "GH-12: Add"').err, /^- WOW\.md: WOW\.md's key "gh"/m);
+  } finally {
+    writeFileSync(join(repo, 'WOW.md'), wowMd);
+  }
   // another repository's PR is that one's to check
   assert.equal(gate('gh pr edit 3 -R other/repo --title "feat: Add"').status, 0);
   assert.equal(gate('gh pr create -R other/repo --fill').status, 0);

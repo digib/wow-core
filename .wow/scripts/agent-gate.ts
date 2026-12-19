@@ -92,23 +92,21 @@ async function main(): Promise<number> {
 
   // A PR's title (digib/wow#529), wherever it's given, a draft's too, and always on a create, so it's
   // written rather than filled from the commits, whose type it would carry
-  for (const titled of masked.matchAll(/(?:^|&&|\|\|?|;|\n)\s*(?:\w+=\S*\s+)*gh\s+pr\s+(create|edit)\b/g)) {
-    const from = titled.index + titled[0].length;
-    const to = from + (/&&|\|\|?|;|\n/.exec(masked.slice(from))?.index ?? masked.length - from);
-    const at = { text: command.slice(from, to), masked: masked.slice(from, to) };
+  let keys: Key[] | string | undefined;
+  for (const { verb, args: at } of ghCommands(command, masked, 'pr', 'create|edit')) {
     if (!ours(at, wowFile)) continue;
-    const title = flag(at, '--title|-t');
-    let keys: Key[];
-    try { keys = keysOf(existsSync(wowFile) ? readFileSync(wowFile, 'utf8') : ''); } catch (error) {
-      problems.push(`WOW.md: ${(error as Error).message}`);
-      continue;
+    const title = flagWord(at, '--title|-t');
+    if (title === undefined && verb === 'edit') continue;
+    // WOW.md's keys, read once and only for a title
+    if (keys === undefined) {
+      try { keys = keysOf(existsSync(wowFile) ? readFileSync(wowFile, 'utf8') : ''); } catch (error) { keys = `WOW.md: ${(error as Error).message}`; }
     }
-    const form = `'${keys.length === 1 ? keys[0].key : '<key>'}-<issue>: Description'`;
-    if (title === undefined) {
-      if (titled[1] === 'create') problems.push(`Give the PR its title: --title ${form}, with no commit type (\`git\`, Pull requests)`);
-    } else if (/[$`]/.test(title)) problems.push(`The PR's title ${title} can't be read before the command runs: write it as it is`);
+    if (typeof keys === 'string') problems.push(keys);
+    else if (title === undefined) problems.push(`Give the PR its title with --title. ${titleProblem('', keys)}`);
+    // single quotes keep $ and ` as they are; elsewhere the shell expands them after the gate has read the title
+    else if (!title.single && /[$`]/.test(title.value)) problems.push(`The PR's title ${title.value} can't be read before the command runs: write it as it is, in single quotes`);
     else {
-      const problem = titleProblem(title, keys);
+      const problem = titleProblem(title.value, keys);
       if (problem) problems.push(problem);
     }
   }
@@ -117,10 +115,8 @@ async function main(): Promise<number> {
   // (gates.ts). They're loaded only here, so no other command pays for them. Its text is the --body-file's
   // where it can be read before the shell runs; otherwise the command's whole text, so a quoted --body, a
   // heredoc and what's piped to -F - are all read, whatever quotes they hold.
-  for (const post of masked.matchAll(/(?:^|&&|\|\|?|;|\n)\s*(?:\w+=\S*\s+)*gh\s+(?:issue|pr)\s+(?:create|edit|comment|review)\b/g)) {
-    const from = post.index + post[0].length;
-    const to = from + (/&&|\|\|?|;|\n/.exec(masked.slice(from))?.index ?? masked.length - from);
-    const path = flag({ text: command.slice(from, to), masked: masked.slice(from, to) }, '--body-file|-F');
+  for (const { args: at } of ghCommands(command, masked, 'issue|pr', 'create|edit|comment|review')) {
+    const path = flag(at, '--body-file|-F');
     const file = path && path !== '-' && !/[$`]|^~/.test(path) && statSync(resolve(path), { throwIfNoEntry: false })?.isFile();
     const text = file ? readFileSync(resolve(path), 'utf8') : command;
     problems.push(...await skillGates(root, (gate) => gate.body?.(text, root)));
@@ -398,12 +394,29 @@ function ours(args: { text: string; masked: string }, wowFile: string): boolean 
   return !other || !repo || other.replace(/\.git$|\/$/g, '').toLowerCase().split(/[/:]/).slice(-2).join('/') === repo.toLowerCase();
 }
 
-/** A flag's value in the command's arguments, unquoted, where the flag itself isn't quoted text */
-function flag(args: { text: string; masked: string }, names: string): string | undefined {
+/** Each `gh <group> <verb>` the shell runs in the command (at the start, after &&, ||, ;, | or a new line,
+ * past variables it sets), with its arguments to the end of that command, read from the command's own
+ * text at the mask's offsets */
+function* ghCommands(command: string, masked: string, group: string, verbs: string): Generator<{ verb: string; args: { text: string; masked: string } }> {
+  for (const found of masked.matchAll(new RegExp(`(?:^|&&|\\|\\|?|;|\\n)\\s*(?:\\w+=\\S*\\s+)*gh\\s+(?:${group})\\s+(${verbs})\\b`, 'g'))) {
+    const from = found.index + found[0].length;
+    const to = from + (/&&|\|\|?|;|\n/.exec(masked.slice(from))?.index ?? masked.length - from);
+    yield { verb: found[1], args: { text: command.slice(from, to), masked: masked.slice(from, to) } };
+  }
+}
+
+/** A flag's value in the command's arguments, unquoted, and whether it was in single quotes, where the
+ * flag itself isn't quoted text */
+function flagWord(args: { text: string; masked: string }, names: string): { value: string; single: boolean } | undefined {
   const name = new RegExp(`(?:^|\\s)(?:${names})(?:=|\\s+)`).exec(args.masked);
   if (!name) return undefined;
   const value = /^(?:"([^"]*)"|'([^']*)'|(\S+))/.exec(args.text.slice(name.index + name[0].length));
-  return value?.[1] ?? value?.[2] ?? value?.[3];
+  return value ? { value: value[1] ?? value[2] ?? value[3], single: value[2] !== undefined } : undefined;
+}
+
+/** A flag's value in the command's arguments, unquoted */
+function flag(args: { text: string; masked: string }, names: string): string | undefined {
+  return flagWord(args, names)?.value;
 }
 
 /** The project's files holding its coding agents' settings, where its own sit beside wow's entries */
