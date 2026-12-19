@@ -18,17 +18,22 @@
 // `wow:`. It can't tell such a repository from a project: run in a project, a link from another
 // repository's companion to this project counts as a wow issue too, unless that companion has a
 // `Waits on:` line that leaves it out. Where a repository it follows can't be read, it says so.
+// A lesson about a file its wow repository takes from the core unchanged goes to the core (lesson.ts):
+// so where the project's wow repository took a core (its .wow/version's `core` line), links to the
+// repository that one's WOW.md names as its `wow:` are followed too, after its own. A change done there
+// reaches the companion's repository a hop later, which a done block says.
 import { execFileSync } from 'node:child_process';
-import { setting } from './front-matter.ts';
+import { existsSync, readFileSync } from 'node:fs';
+import { parse, setting } from './front-matter.ts';
 
 interface Companion { number: number; title: string; body: string | null; repository?: { nameWithOwner: string } }
 interface State { state: string; stateReason: string | null }
 
-class Refused extends Error {}
+export class Refused extends Error {}
 
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 
-function gh(...args: string[]): string {
+export function gh(...args: string[]): string {
   try {
     return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (error) {
@@ -45,6 +50,29 @@ export function wowRepository(file = 'WOW.md'): string {
     throw new Refused(`${file} has no \`wow:\`${wow ? ` this can read (${wow})` : ''}: the repository this one takes wow from, as <owner>/<name> (\`adoption\` skill, 2. WOW.md)`);
   }
   return wow;
+}
+
+/** Whether a project's wow repository holds a core it took from another repository: the sync copies
+ * that repository's record of the hop into the project's own record, as its `core` line */
+export function held(file = '.wow/version'): boolean {
+  return existsSync(file) && /^core \S+ /m.test(readFileSync(file, 'utf8'));
+}
+
+/** The repository another one takes wow from, read from its WOW.md on GitHub: '' where it names none,
+ * or itself (the repository the core is developed in) */
+export function upstream(repository: string): string {
+  let text: string;
+  try {
+    text = gh('api', `repos/${repository}/contents/WOW.md`, '-H', 'Accept: application/vnd.github.raw');
+  } catch (error) {
+    // A 404 is also GitHub's answer for a private repository the account can't read
+    if (!/HTTP 404|Not Found/i.test((error as Error).message)) throw error;
+    throw new Refused(`${repository}'s WOW.md can't be read as whoever \`gh\` is signed in as, so the repository it takes the core from, whose issues are followed too, isn't known: it needs Contents: Read on ${repository}. (${(error as Error).message})`);
+  }
+  const wow = parse(text).data.get('wow');
+  if (typeof wow !== 'string' || !wow) return '';
+  if (!REPOSITORY.test(wow)) throw new Refused(`${repository}'s WOW.md has a \`wow:\` this can't read (${wow})`);
+  return wow.toLowerCase() === repository.toLowerCase() ? '' : wow;
 }
 
 /** The issues of a followed repository a body links, in either form and any case (GitHub's names have
@@ -67,10 +95,12 @@ const said = (s: State) => (s.state === 'OPEN' ? 'open' : `closed as ${reason(s)
 const done = (s: State) => s.state === 'CLOSED' && s.stateReason === 'COMPLETED';
 
 /** What follows for a companion, from the states of the wow issues it links. With none, `followed`
- * names the repositories its `Waits on:` line was read for, and has no issue of: that isn't "no link". */
-export function next(states: State[], followed = ''): string {
+ * names the repositories its `Waits on:` line was read for, and has no issue of: that isn't "no link".
+ * `arrives` says when a change done further up reaches the companion's repository, where one is linked */
+export function next(states: State[], followed = '', arrives = ''): string {
   if (!states.length && followed) return `its "Waits on:" line names no issue of ${followed}: the one it waits on there goes on that line`;
   if (!states.length) return "no wow issue linked in its body (a link in a comment isn't read): add the link, from its source";
+  if (states.every(done) && arrives) return `every wow issue it links is done, but ${arrives}: then remove \`needs: wow\` with a comment, and put it forward as a candidate`;
   if (states.every(done)) return 'every wow issue it links is done: remove `needs: wow` with a comment, and put it forward as a candidate';
   if (states.some((s) => s.state === 'CLOSED' && !done(s))) return 'a wow issue it links closed without its change: to the product owner, to drop or rework';
   return 'wait: a wow issue it links is still open';
@@ -101,6 +131,9 @@ function view(n: number, repository: string): string {
 export function report(owner?: string): string {
   const wow = wowRepository();
   const own = ownRepository(owner, wow);
+  // A project whose wow repository took the core from another: the core's issues are followed too
+  const core = held() ? upstream(wow) : '';
+  const chain = core ? [wow, core] : [wow];
   const fields = ['--label', 'needs: wow', '--state', 'open', '--limit', '1000', '--json'];
   const companions: Companion[] = JSON.parse(owner
     ? gh('search', 'issues', '--owner', owner, ...fields, 'number,title,body,repository')
@@ -116,17 +149,20 @@ export function report(owner?: string): string {
   return companions.sort((a, b) => name(a).localeCompare(name(b), 'en', { numeric: true })).map((c) => {
     // This repository's own companion waits only on the one it takes wow from, with --owner as without
     const mine = c.repository?.nameWithOwner.toLowerCase() === own.toLowerCase();
-    const followed = own && !mine ? [own, wow] : [wow];
+    const followed = own && !mine ? [own, ...chain] : chain;
     // Its marked lines where it has one, and every link where it has none: said, where that's several
     const marked = waits(c.body);
     const read = marked.length ? marked.join('\n') : c.body;
     const linked = followed.flatMap((repository) => links(read, repository).map((n) => ({ repository, n })));
     const states = linked.map((l) => state(l.repository, l.n));
+    // A change done beyond the repository the companion's own takes wow from reaches it a hop later
+    const further = [...new Set(linked.filter((l) => l.repository !== followed[0]).map((l) => l.repository))];
+    const arrives = further.length ? `a change done in ${further.join(' and ')} reaches ${mine || !owner ? 'this repository' : c.repository?.nameWithOwner} only once ${followed[0]} takes a version of the core with it, and ${mine || !owner ? 'this repository' : c.repository?.nameWithOwner} syncs that (its .wow/version's \`core\` line)` : '';
     return [
       `${name(c)} ${c.title}`,
       ...linked.map((l, i) => `  ${l.repository}#${l.n}: ${said(states[i])}`),
       ...(!marked.length && linked.length > 1 ? ['  no "Waits on:" line: every link is read as a wait'] : []),
-      `  → ${next(states, marked.length ? followed.join(' or ') : '')}`,
+      `  → ${next(states, marked.length ? followed.join(' or ') : '', arrives)}`,
     ].join('\n');
   }).join('\n');
 }
