@@ -46,7 +46,7 @@ function read(staged: boolean): Core | string | undefined {
 }
 
 /** Why the record's commit can't be read in this clone, or '' */
-function missing({ version, commit }: Core): string {
+export function missing({ version, commit }: Core): string {
   if (tried('cat-file', '-e', `${commit}^{commit}`) !== null) return '';
   const from = setting('wow', '<the core\'s repository>');
   return `the core's commit for ${version} isn't in this clone: git fetch --unshallow, or git fetch --no-tags https://github.com/${from}.git refs/tags/${version}:refs/core/${version}`;
