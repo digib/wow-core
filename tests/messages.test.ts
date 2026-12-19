@@ -98,7 +98,9 @@ function saysTitle(title: string, wowMd = ''): string {
 }
 
 test("a PR's title is the issue's key and a description, with no commit type (digib/wow#529)", () => {
-  for (const title of ['GH-1: Add a filter', 'GH-42: Ändern', 'GH-7: Keep the name on one line, on phones']) assert.equal(saysTitle(title), '', title);
+  // a capitalised first word that's also a type's name is a description; GitHub's revert of a PR is its own
+  for (const title of ['GH-1: Add a filter', 'GH-42: Ändern', 'GH-7: Keep the name on one line, on phones', 'GH-12: CI: Run on Node 26',
+    'GH-3: Docs: Say how to sync', 'Revert "GH-12: Add a filter"']) assert.equal(saysTitle(title), '', title);
   // a commit's type, before the key or after it, is refused as one
   for (const title of ['feat(GH-1): Add', 'fix(GH-42)!: Drop it', 'docs: Say how', 'feat: GH-1: Add', 'GH-1: feat: Add', 'GH-1: fix(GH-1): Add']) {
     const out = saysTitle(title);

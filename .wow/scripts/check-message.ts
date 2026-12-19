@@ -86,7 +86,10 @@ export function subjectProblem(raw: string, keys: Key[]): string | undefined {
 export function titleProblem(raw: string, keys: Key[]): string | undefined {
   const title = raw.replace(/\r/g, '').split('\n')[0].trim();
   const issue = issuePattern(keys);
-  const typed = new RegExp(`^((${issue}): )?(${TYPES.join('|')})(\\([^)]*\\))?!?:`, 'iu');
+  // GitHub's Revert button titles its PR `Revert "<title>"`, as git does its commit
+  if (/^Revert "/.test(title)) return undefined;
+  // types in small letters, as commits write them: `GH-12: CI: Run on Node 26` is a description
+  const typed = new RegExp(`^((${issue}): )?(${TYPES.join('|')})(\\([^)]*\\))?!?:`, 'u');
   if (!typed.test(title) && new RegExp(`^(${issue}): \\p{Lu}`, 'u').test(title)) return undefined;
   const key = keys.length === 1 ? keys[0].key : '<key>';
   return `The PR's title must be '${key}-<issue>: Description', the description starting with a capital letter${keys.length > 1 ? `, the key one of ${keys.map((k) => k.key).join(', ')} (WOW.md's keys)` : ''}${typed.test(title) ? ", and this one has a commit's type: the commits carry it, which the version and the release notes are read from" : ''} (git, Pull requests).`;
