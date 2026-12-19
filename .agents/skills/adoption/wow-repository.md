@@ -32,7 +32,8 @@ tier, and its organisation's wow repository never sees them as its own issues.
 
 To check when adopting wow outside the organisation it came from:
 
-- **Companions.** A companion links wow's issue as `<wow>#<n>` or its URL, and
+- **Companions.** A companion links wow's issue as `<wow>#<n>` or its URL, in its body's
+  `Waits on:` line (`sprint`'s `lessons-for-wow.md`), and
   `node .wow/scripts/companions.ts` follows only links to the repository `wow:` names. Without the
   setting it refuses, saying so. Where whoever `gh` is signed in as can't read that repository, it
   says that too, never "none": the account needs read access to it.
@@ -43,7 +44,8 @@ To check when adopting wow outside the organisation it came from:
   repository's own companions, which link the one it takes wow from, and its projects', which link
   it. A companion linking neither reads as "no wow issue linked": one in a repository that takes wow
   from a third one is read from there. Run in a project, it counts another repository's link to that
-  project as a wow issue too: it can't tell a project from a repository others take wow from.
+  project as a wow issue too: it can't tell a project from a repository others take wow from. A
+  companion whose `Waits on:` line leaves that link out isn't counted so.
 - **Where a lesson is searched for and opened:** wow's repository's issues (`session`, Watch for
   what's wow's; `sprint`, The retro). Someone on the team needs to be able to open an issue there.
 - **Where a `Projects:` footer's answer goes:** the issue it names, `<repo>#<n>`, in the repository
