@@ -1,19 +1,23 @@
 #!/usr/bin/env node
-// What each companion issue waits on: the open `needs: wow` issues, each wow issue its body links
-// (<wow>#<n> or its URL, <wow> being WOW.md's `wow:`), once and in number order, its state, and what follows
+// What each companion issue waits on: the open `needs: wow` issues, each wow issue its body says it
+// waits on (<wow>#<n> or its URL, <wow> being WOW.md's `wow:`), once and in number order, its state, and what follows
 // (`sprint`, Preparing the planning, step 6; `session`, on a `needs: wow` issue):
 //   node .wow/scripts/companions.ts                  the current repository's
 //   node .wow/scripts/companions.ts --owner <org>    every repository of the organisation's, each named
 // Every wow issue it links closed as completed: the label comes off and the issue goes forward. One
 // closed otherwise (not planned, a duplicate): to the product owner, to drop or rework. One still open:
 // it waits. No link: the link is added from its source. It only reads: it changes nothing on GitHub.
+// What a body waits on is on its lines starting `Waits on:`, and a wow issue it mentions anywhere else
+// is context. Such a line naming no issue of a followed repository is said as that. A body with no
+// such line has every link read as a wait, as before there was one, and its block says so where
+// that's more than one link. Only the body is read, never a comment.
 // One hop at a time: a project's companions link the repository it takes wow from, and that
 // repository's own link the one it takes wow from. So with --owner, a companion in another repository
 // is followed to this one's own `repo:` as well, those links listed first: run in a repository others
 // take wow from, that reads its projects' companions, which link it, beside its own, which link its
 // `wow:`. It can't tell such a repository from a project: run in a project, a link from another
-// repository's companion to this project counts as a wow issue too. Where a repository it follows
-// can't be read, it says so.
+// repository's companion to this project counts as a wow issue too, unless that companion has a
+// `Waits on:` line that leaves it out. Where a repository it follows can't be read, it says so.
 import { execFileSync } from 'node:child_process';
 import { setting } from './front-matter.ts';
 
@@ -51,13 +55,22 @@ export function links(body: string | null, repository: string): number[] {
   return [...new Set(numbers)].sort((a, b) => a - b);
 }
 
+/** The lines of a body that say what it waits on: each starting `Waits on:`, in any case, after a list
+ * marker or in bold, the colon directly after "on" (`Waits on <wow>#5: a description` isn't one, nor
+ * is a sentence people wrote before there was such a line). None where the body has no such line. */
+export function waits(body: string | null): string[] {
+  return (body ?? '').split('\n').filter((line) => /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(?:\*\*|__)?waits on(?:\*\*|__)?:/i.test(line));
+}
+
 const reason = (s: State) => (s.stateReason ?? '').toLowerCase().replace(/_/g, ' ');
 const said = (s: State) => (s.state === 'OPEN' ? 'open' : `closed as ${reason(s) || 'no reason given'}`);
 const done = (s: State) => s.state === 'CLOSED' && s.stateReason === 'COMPLETED';
 
-/** What follows for a companion, from the states of the wow issues it links */
-export function next(states: State[]): string {
-  if (!states.length) return 'no wow issue linked: add the link, from its source';
+/** What follows for a companion, from the states of the wow issues it links. With none, `followed`
+ * names the repositories its `Waits on:` line was read for, and has no issue of: that isn't "no link". */
+export function next(states: State[], followed = ''): string {
+  if (!states.length && followed) return `its "Waits on:" line names no issue of ${followed}: the one it waits on there goes on that line`;
+  if (!states.length) return "no wow issue linked in its body (a link in a comment isn't read): add the link, from its source";
   if (states.every(done)) return 'every wow issue it links is done: remove `needs: wow` with a comment, and put it forward as a candidate';
   if (states.some((s) => s.state === 'CLOSED' && !done(s))) return 'a wow issue it links closed without its change: to the product owner, to drop or rework';
   return 'wait: a wow issue it links is still open';
@@ -103,9 +116,18 @@ export function report(owner?: string): string {
   return companions.sort((a, b) => name(a).localeCompare(name(b), 'en', { numeric: true })).map((c) => {
     // This repository's own companion waits only on the one it takes wow from, with --owner as without
     const mine = c.repository?.nameWithOwner.toLowerCase() === own.toLowerCase();
-    const linked = (own && !mine ? [own, wow] : [wow]).flatMap((repository) => links(c.body, repository).map((n) => ({ repository, n })));
+    const followed = own && !mine ? [own, wow] : [wow];
+    // Its marked lines where it has one, and every link where it has none: said, where that's several
+    const marked = waits(c.body);
+    const read = marked.length ? marked.join('\n') : c.body;
+    const linked = followed.flatMap((repository) => links(read, repository).map((n) => ({ repository, n })));
     const states = linked.map((l) => state(l.repository, l.n));
-    return [`${name(c)} ${c.title}`, ...linked.map((l, i) => `  ${l.repository}#${l.n}: ${said(states[i])}`), `  → ${next(states)}`].join('\n');
+    return [
+      `${name(c)} ${c.title}`,
+      ...linked.map((l, i) => `  ${l.repository}#${l.n}: ${said(states[i])}`),
+      ...(!marked.length && linked.length > 1 ? ['  no "Waits on:" line: every link is read as a wait'] : []),
+      `  → ${next(states, marked.length ? followed.join(' or ') : '')}`,
+    ].join('\n');
   }).join('\n');
 }
 

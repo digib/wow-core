@@ -108,7 +108,7 @@ steps, and the technical lead checks it.
    sync's PR. An action stays a task there, and a check of whether a lesson held moves to the sprint's
    issue, under its retro, with wow's issue. Then the companion issues still waiting on wow (wow's
    session usually takes the label off when its PR merges, `issues`, Labels), each with the wow
-   issues its body links (`<wow>#<n>` or its URL, `<wow>` being `WOW.md`'s `wow:`), their state and what follows:
+   issues its body says it waits on (`<wow>#<n>` or its URL, `<wow>` being `WOW.md`'s `wow:`), their state and what follows:
 
    ```bash
    node .wow/scripts/companions.ts
@@ -116,7 +116,10 @@ steps, and the technical lead checks it.
 
    Every wow issue it links closed as completed: the label removed, with a comment, and the issue put
    forward as a candidate. One closed otherwise (not planned, a duplicate): to the product owner, to
-   drop or rework. One still open: it waits. One with no link: the link added, from its source. The
+   drop or rework. One still open: it waits. One with no link: the link added, from its source. One
+   read from every link, having no `Waits on:` line: the line added, with only what it waits on
+   ([references/lessons-for-wow.md](references/lessons-for-wow.md)). One whose line names no issue
+   of wow's repository: the issue it waits on there put on that line. The
    command only reads; the label and the comment are the agent's.
 
    **The health line,** one on each sprint's issue, so the trend shows from sprint to sprint: wow's
