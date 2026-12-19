@@ -4,7 +4,8 @@
 // coding-agents.ts; Claude Code's where none is named, as before adapters), for what git's hooks can't
 // see. It refuses a commit or push that turns git's hooks off, and a PR, or a draft marked ready, unless
 // WOW.md's `check` passed on its branch's last commit (check.ts records it) and its body passes
-// check-message.ts with the sections and reviews of the project's PR template. A PR to another repository than
+// check-message.ts with the sections and reviews of the project's PR template. It refuses a PR created
+// without a title, and a title on gh pr create or edit that check-message.ts refuses. A PR to another repository than
 // WOW.md's `repo` is that one's to check. It refuses a body for GitHub (gh issue or pr create, edit,
 // comment or review) that a taken skill's gate refuses (its gate.ts, gates.ts). It refuses an edit of a file the sync wrote, which the next
 // sync would overwrite or report as drift, where the project has a record of the sync (.wow/version). It
@@ -21,7 +22,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { problems as bodyProblems, reviews, sections } from './check-message.ts';
+import { problems as bodyProblems, type Key, keysOf, reviews, sections, titleProblem } from './check-message.ts';
 import { setting } from './front-matter.ts';
 import { adapter, codingAgents, DEFAULT_AGENTS } from './coding-agents.ts';
 import { checkCommand, git, lastPassed, mask, recorded, RUNNER, skillGates, skipsHooks } from './gates.ts';
@@ -73,10 +74,7 @@ async function main(): Promise<number> {
   const args = { text: command.slice(start, end), masked: masked.slice(start, end) };
   // A draft is checked when it's marked ready, and back to a draft (--undo) needs nothing; another
   // repository's PR is that repository's to check
-  const other = pr && flag(args, '-R|--repo');
-  const repo = setting('repo', '', wowFile);
-  const ours = !other || !repo || other.replace(/\.git$|\/$/g, '').toLowerCase().split(/[/:]/).slice(-2).join('/') === repo.toLowerCase();
-  if (pr && !/\s(--draft|-d|--undo)\b/.test(args.masked) && ours) {
+  if (pr && !/\s(--draft|-d|--undo)\b/.test(args.masked) && ours(args, wowFile)) {
     const tree = git('rev-parse', 'HEAD^{tree}');
     const check = checkCommand(wowFile);
     if (!check) problems.push('WOW.md names no check: set `check:` to the command a branch passes before its PR');
@@ -90,6 +88,29 @@ async function main(): Promise<number> {
     else if (/[$`]|^~/.test(path) || !statSync(resolve(path), { throwIfNoEntry: false })?.isFile()) {
       problems.push(`The body file ${path} can't be read before the command runs: write it first, then pass its literal path to --body-file`);
     } else problems.push(...bodyProblems('pr', readFileSync(resolve(path), 'utf8'), template, named));
+  }
+
+  // A PR's title (digib/wow#529), wherever it's given, a draft's too, and always on a create, so it's
+  // written rather than filled from the commits, whose type it would carry
+  for (const titled of masked.matchAll(/(?:^|&&|\|\|?|;|\n)\s*(?:\w+=\S*\s+)*gh\s+pr\s+(create|edit)\b/g)) {
+    const from = titled.index + titled[0].length;
+    const to = from + (/&&|\|\|?|;|\n/.exec(masked.slice(from))?.index ?? masked.length - from);
+    const at = { text: command.slice(from, to), masked: masked.slice(from, to) };
+    if (!ours(at, wowFile)) continue;
+    const title = flag(at, '--title|-t');
+    let keys: Key[];
+    try { keys = keysOf(existsSync(wowFile) ? readFileSync(wowFile, 'utf8') : ''); } catch (error) {
+      problems.push(`WOW.md: ${(error as Error).message}`);
+      continue;
+    }
+    const form = `'${keys.length === 1 ? keys[0].key : '<key>'}-<issue>: Description'`;
+    if (title === undefined) {
+      if (titled[1] === 'create') problems.push(`Give the PR its title: --title ${form}, with no commit type (\`git\`, Pull requests)`);
+    } else if (/[$`]/.test(title)) problems.push(`The PR's title ${title} can't be read before the command runs: write it as it is`);
+    else {
+      const problem = titleProblem(title, keys);
+      if (problem) problems.push(problem);
+    }
   }
 
   // A body for GitHub (an issue's, a PR's, a comment's) is held to the taken skills' gates as a file is
@@ -367,6 +388,14 @@ function words(text: string): Word[] {
   }
   if (word) out.push(word);
   return out;
+}
+
+/** Whether a gh pr command's PR is in WOW.md's `repo`, or no other is named: another repository's PR is
+ * that one's to check */
+function ours(args: { text: string; masked: string }, wowFile: string): boolean {
+  const other = flag(args, '-R|--repo');
+  const repo = setting('repo', '', wowFile);
+  return !other || !repo || other.replace(/\.git$|\/$/g, '').toLowerCase().split(/[/:]/).slice(-2).join('/') === repo.toLowerCase();
 }
 
 /** A flag's value in the command's arguments, unquoted, where the flag itself isn't quoted text */
