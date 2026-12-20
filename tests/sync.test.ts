@@ -7,7 +7,7 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkS
 import { delimiter, dirname, join } from 'node:path';
 import { before, test } from 'node:test';
 import { yamlErrors } from '../scripts/check-yaml.ts';
-import { agentSettings, agentsOf, clashes, coAuthored, codingAgentsKnown, synced, technologies } from '../scripts/sync.ts';
+import { agentSettings, agentsOf, clashes, coAuthored, codingAgentsKnown, placesKnown, synced, technologies } from '../scripts/sync.ts';
 import type { Adapter } from '../.wow/scripts/coding-agents.ts';
 import { list, setting } from '../.wow/scripts/front-matter.ts';
 import { copyTree, edit, fakeGh, filled, git, node, run, scratch, withoutCheck, wow } from './helpers.ts';
@@ -131,11 +131,11 @@ test('a copy stamped before the stamp stopped naming a repository is still a syn
 });
 
 test('no file a project gets or a release publishes names the repository it came from (digib/wow#139)', () => {
-  // What the sync copies or starts from, the technologies' skills, and what else a release publishes
+  // What the sync copies or starts from, the technologies' and places' skills, and what else a release publishes
   // (the coding agents' adapters, wow's scripts and hooks, what the lint, Node and pnpm read); the
   // licence aside (it names who holds the copyright), and the tests, whose made-up data names repositories
   const files = git(clone, 'ls-files', '--', '.agents/skills/', '.wow/', '.github/ISSUE_TEMPLATE/', '.github/pull_request_template.md',
-    '.github/workflows/version-tag.yml', '.github/workflows/pr-body.yml', '.github/workflows/wow-check.yml', '.lefthook/', 'templates/', 'stack/', 'coding-agents/',
+    '.github/workflows/version-tag.yml', '.github/workflows/pr-body.yml', '.github/workflows/wow-check.yml', '.lefthook/', 'templates/', 'stack/', 'places/', 'coding-agents/',
     'scripts/', 'lefthook.yml', '.markdownlint-cli2.jsonc', '.gitignore', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'tsconfig.json')
     .split('\n').filter((f) => !lstatSync(join(clone, f)).isSymbolicLink());
   assert.ok(files.length > 50 && files.includes('scripts/sync.ts') && files.includes('templates/WOW.md'), `${files.length} files`);
@@ -858,6 +858,92 @@ test("a technology wow lacks, or a skill named as wow's or another technology's,
   }
 });
 
+/** The clone with made-up places' skills committed for `body`, and as it was again after (its own
+ * places/ stays: the core ships eu and ee) */
+function withPlaceSkills(skills: [string, string][], body: () => void): void {
+  const was = git(clone, 'rev-parse', 'HEAD');
+  for (const [place, name] of skills) {
+    mkdirSync(join(clone, 'places', place, name), { recursive: true });
+    writeFileSync(join(clone, 'places', place, name, 'SKILL.md'), `---\nname: ${name}\ndescription: The made-up ${place}'s ${name}.\n---\n\n# ${name}\n`);
+  }
+  git(clone, 'add', '-A');
+  git(clone, 'commit', '-qm', 'feat(GH-9): Add the places\' skills');
+  try {
+    body();
+  } finally {
+    git(clone, 'reset', '-q', '--hard', was);
+    git(clone, 'clean', '-qfd', 'places');
+  }
+}
+
+test("WOW.md's places: each place's skills arrive beside wow's, its README.md named to weigh; none without it (#88)", () => withPlaceSkills([['eu', 'eu-legal'], ['ee', 'ee-legal'], ['fi', 'fi-legal']], () => {
+  const none = emptyProject();
+  sync(none);
+  assert.ok(!existsSync(join(none, '.agents/skills/eu-legal')), 'a place synced without places:');
+
+  for (const list of ['places: [eu, ee]', 'places:\n  - eu\n  - ee', 'places: [eu, ee, ee]']) {
+    const p = emptyProject();
+    writeFileSync(join(p, 'WOW.md'), `---\n${list}\n---\n`);
+    const first = sync(p);
+    assert.equal(first.status, 0, first.err);
+    for (const f of ['eu-legal/SKILL.md', 'ee-legal/SKILL.md']) assert.ok(existsSync(join(p, '.agents/skills', f)), `${f} not synced (${list})`);
+    assert.ok(!existsSync(join(p, '.agents/skills/fi-legal')), `a place not listed synced (${list})`);
+    assert.ok(!existsSync(join(p, 'places')), 'a README copied into the project');
+    assert.match(first.out, /^To weigh, in wow: places\/eu\/README\.md, places\/ee\/README\.md\. /m);
+    const check = sync(p, '--check');
+    assert.equal(check.status, 0, check.out);
+    assert.match(check.out, /^current {3}places\/ee\/README\.md$/m);
+  }
+
+  // A place's skill added later is new there, to weigh, as wow's are
+  const p = emptyProject();
+  writeFileSync(join(p, 'WOW.md'), '---\nplaces: [fi]\n---\n');
+  sync(p);
+  mkdirSync(join(clone, 'places/fi/fi-registers'), { recursive: true });
+  writeFileSync(join(clone, 'places/fi/fi-registers/SKILL.md'), '---\nname: fi-registers\ndescription: Made up.\n---\n');
+  git(clone, 'add', '-A');
+  git(clone, 'commit', '-qm', 'feat(GH-9): Add fi-registers');
+  const check = sync(p, '--check');
+  assert.equal(check.status, 1, check.out);
+  assert.match(check.out, /^New in wow, not taken yet: fi-registers\. /m);
+}));
+
+test("a place wow lacks, or a place's skill named as wow's, a technology's or another place's, is refused before anything is copied (#88)", () => {
+  stackSkill('web', 'web-pages');
+  try {
+    withPlaceSkills([['eu', 'eu-legal'], ['ee', 'eu-legal'], ['fi', 'testing'], ['lv', 'web-pages']], () => {
+      for (const [settings, refusal] of [
+        ['places: [eu, xx, ../stack]', /^WOW\.md's places: wow has no xx, \.\.\/stack \(places\/: ee, eu, fi, lv\)$/m],
+        ['places: [fi]', /^places\/fi\/testing\/ has the name of wow's skill testing: /m],
+        ['places: [eu, ee]', /^places\/ee\/eu-legal\/ has the name of places\/eu\/eu-legal\/: /m],
+        ['stack: [web]\nplaces: [lv]', /^places\/lv\/web-pages\/ has the name of stack\/web\/web-pages\/: /m],
+      ] as const) {
+        const p = emptyProject();
+        writeFileSync(join(p, 'WOW.md'), `---\n${settings}\n---\n`);
+        const refused = sync(p);
+        assert.equal(refused.status, 2, refused.out);
+        assert.match(refused.err, refusal);
+        assert.ok(!existsSync(join(p, '.agents')), `copied, though ${settings} was refused`);
+      }
+    });
+  } finally {
+    removeStack();
+  }
+});
+
+test("the places the core ships, eu and ee, sync into an empty project, which lints and checks there (#88)", () => {
+  for (const place of ['eu', 'ee']) assert.ok(placesKnown().includes(place), place);
+  const p = emptyProject();
+  writeFileSync(join(p, 'WOW.md'), '---\nplaces: [eu, ee]\n---\n');
+  const first = sync(p);
+  assert.equal(first.status, 0, first.err);
+  assert.equal(sync(p, '--check').status, 0);
+  const lint = run(p, join(wow, 'node_modules/.bin/markdownlint-cli2'), []);
+  assert.equal(lint.status, 0, lint.out + lint.err);
+  const skills = run(p, process.execPath, ['.agents/skills/documentation/check-skills.ts']);
+  assert.equal(skills.status, 0, skills.err);
+});
+
 test('every synced script has a package.json naming "type": "module" above it, synced with it', () => {
   // Node reads a .ts by the nearest package.json; the project's own may name no type, or commonjs (digib/wow#202)
   const files = synced(technologies());
@@ -871,8 +957,8 @@ test('every synced script has a package.json naming "type": "module" above it, s
   assert.deepEqual(missing, []);
 });
 
-test("wow's technologies name their skills apart from wow's and from each other's", () => {
-  assert.deepEqual(clashes(technologies()), []);
+test("wow's technologies and places name their skills apart from wow's and from each other's", () => {
+  assert.deepEqual(clashes(technologies(), placesKnown()), []);
 });
 
 test("the markdownlint config sync starts says what wow's own lints with", () => {
@@ -993,6 +1079,29 @@ test("the pre-push hook refuses a push to main from any branch, and lets a branc
   const again = push('GH-1-take-wow');
   assert.equal(again.status, 0, again.out + again.err);
   assert.equal(git(p, 'status', '--porcelain'), '');
+});
+
+test("a project's own file at the path of a technology's or a place's README.md, which the sync records and never copies, is no synced copy (#88)", () => {
+  mkdirSync(join(clone, 'stack/cms'), { recursive: true });
+  writeFileSync(join(clone, 'stack/cms/README.md'), '# CMS\n');
+  git(clone, 'add', '-A');
+  git(clone, 'commit', '-qm', 'docs(GH-9): Add the cms');
+  try {
+    const p = emptyProject();
+    writeFileSync(join(p, 'WOW.md'), '---\nstack: [cms]\nplaces: [ee]\n---\n');
+    sync(p);
+    git(p, 'add', '-A');
+    git(p, 'commit', '-qm', 'feat(GH-1): Take wow');
+    for (const own of ['stack/cms/README.md', 'places/ee/README.md']) {
+      mkdirSync(join(p, dirname(own)), { recursive: true });
+      writeFileSync(join(p, own), "# The project's own\n");
+      git(p, 'add', own);
+      const r = run(p, process.execPath, ['.wow/scripts/check.ts', '--commit', own]);
+      assert.equal(r.status, 0, r.err);
+    }
+  } finally {
+    removeStack();
+  }
 });
 
 test("a commit changing a file the sync wrote is refused, however it was written; the sync's own, the project's files and wow's sources pass", () => {

@@ -4,7 +4,7 @@
 //   2. every YAML file parsed, as GitHub reads an issue form or a workflow;
 //   3. the scripts type-checked (tsconfig.json);
 //   4. the tests (tests/, Node's test runner): the sync into an empty project, a made-up stack's
-//      technologies included, the versions and release notes, the stories', skills' and accessibility record's checks on
+//      technologies and places included, the versions and release notes, the stories', skills' and accessibility record's checks on
 //      made-up projects and broken copies, accessibility's criteria against the standard's list, wow's and its technologies' skills' shared opening and
 //      own-skill paragraph, commit messages and PRs' bodies, the gate, and that no synced file points to
 //      what a project doesn't get (a link out of what's synced);

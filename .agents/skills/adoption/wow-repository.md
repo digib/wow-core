@@ -31,6 +31,12 @@ A project in an organisation with no wow repository of its own names the core's 
 repository instead: the template's line is changed when `WOW.md` is filled in, or its lessons skip a
 tier, and its organisation's wow repository never sees them as its own issues.
 
+**A sector's rules** (the glossary's *sector*), shared by the organisations of one field, grow in three
+steps. A rule starts in the wow repository of the organisation where it arose. It moves into a folder
+of the core's, as a technology's and a place's skills are, when a second organisation asks for it. It
+becomes a repository of its own only once it has a keeper of its own, and that repository then stands
+at an organisation's wow repository's tier in the table above, never a fourth.
+
 ## What reads it, and what else assumes whose wow it is
 
 To check when adopting wow outside the organisation it came from:

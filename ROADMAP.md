@@ -56,4 +56,4 @@ and quality requirements as numbers.
 **More modules.** Skills that wow-core mentions but doesn't ship yet are published as modules, each
 once it's ready: `i18n`, `legal` (reading what a team must follow from its source: acts,
 regulations, standards, an organisation's governing documents), `upgrades`, and more of
-`stack/`. A project takes a module as it takes the core, and skips what it doesn't need.
+`stack/` and `places/`. A project takes a module as it takes the core, and skips what it doesn't need.

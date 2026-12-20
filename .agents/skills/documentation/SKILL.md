@@ -48,7 +48,7 @@ A rule or a skill about to be written is asked these in order, and goes to the f
 | Asked in order | Home | Named |
 | --- | --- | --- |
 | 1. Would any project want it, whatever its technology? | wow's skill of its area, or a new one | `<area>` |
-| 2. Would any project on this technology want it? | That technology's skill in wow's `stack/` | `<technology>-<part>` |
+| 2. Would any project on this technology, or in this place, want it? | That technology's skill in wow's `stack/`, or that place's in `places/` (the glossary's *place*) | `<technology>-<part>`, `<place>-<part>` |
 | 3. Is it this project's facts (its files, commands, names, numbers) in an area wow or the stack has a skill for? | The project's own skill beside it | `<project>-<area>` |
 | 4. Is it an area only this product has (its domain, its business rules)? | A skill of the project's own | A plain name neither wow nor the stack uses |
 | 5. Does the project do one of wow's or the stack's rules differently, on purpose? | A difference in `WOW.md`, with why | |

@@ -21,7 +21,8 @@
 // `Co-authored-by:` of the agents' own account where WOW.md's `agents:` names one (digib/wow#211):
 // wow's entries, found by the gate's path, that rule or that key, added or updated, its other settings kept, its own deny rules after wow's. A project
 // whose WOW.md lists technologies under `stack:` also gets each one's skills, from stack/<technology>/,
-// beside wow's in .agents/skills/; a technology wow lacks, or two skills of one name, is refused. Each one's
+// beside wow's in .agents/skills/, and the places it lists under `places:` theirs, from places/<code>/, the
+// same way (#88); a technology or a place wow lacks, or two skills of one name, is refused. Each one's
 // README.md stays in wow, named to weigh when it's first listed and again once wow changes it. A file the
 // project keeps its own of is listed under `skip:` in its WOW.md, and left alone; an entry ending in /
 // skips every file under it, a skill the project doesn't take; the upgrades skill skipped in a
@@ -53,9 +54,10 @@ function under(folder: string): string[] {
 }
 
 /** What a project gets from wow, by its path there, each with the path in wow it's copied from: wow's
- * own, the skills of each technology of its stack beside wow's, and each coding agent's adapter with the
- * files it writes into a project, its settings (.json), which are merged rather than copied, aside */
-export function synced(stack: string[] = [], agents: string[] = []): Map<string, string> {
+ * own, the skills of each technology of its stack and of each of its places beside wow's, and each coding
+ * agent's adapter with the files it writes into a project, its settings (.json), which are merged rather
+ * than copied, aside */
+export function synced(stack: string[] = [], agents: string[] = [], places: string[] = []): Map<string, string> {
   const files = new Map([
     ...under('.agents/skills'),
     ...under('.github/ISSUE_TEMPLATE').filter((f) => f.endsWith('.yml') && !f.endsWith('/config.yml')),
@@ -66,10 +68,12 @@ export function synced(stack: string[] = [], agents: string[] = []): Map<string,
     ...under('.wow/scripts'),
     '.lefthook/pre-push/wow.sh',
   ].map((f) => [f, f]));
-  for (const technology of stack) {
-    // Only what's in a skill's folder; a file beside them (its README) is the technology's own
-    for (const f of under(`stack/${technology}`).filter((f) => /^stack\/[^/]+\/[^/]+\//.test(f))) {
-      files.set(f.replace(/^stack\/[^/]+\//, '.agents/skills/'), f);
+  for (const [folder, names] of [[STACK, stack], [PLACES, places]] as const) {
+    for (const name of names) {
+      // Only what's in a skill's folder; a file beside them (its README) is the technology's or place's own
+      for (const f of under(`${folder}/${name}`).filter((f) => f.split('/').length > 3)) {
+        files.set(`.agents/skills/${f.split('/').slice(2).join('/')}`, f);
+      }
     }
   }
   for (const agent of agents) {
@@ -100,23 +104,36 @@ export function agentSettings(agent: string): Map<string, string> {
   return new Map(under(project).filter((f) => f.endsWith('.json')).map((f) => [f.slice(project.length), f]));
 }
 
-/** The technologies in wow's stack/ */
-export function technologies(): string[] {
-  if (!existsSync(join(wow, 'stack'))) return [];
-  return readdirSync(join(wow, 'stack'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+/** wow's folders of what a project lists in WOW.md, each by the key that lists it: its technologies, and
+ * the places it works in, the EU or a country by its ISO 3166-1 alpha-2 code (#88) */
+const STACK = 'stack';
+const PLACES = 'places';
+
+/** What one of those folders holds, by name */
+function folders(folder: string): string[] {
+  if (!existsSync(join(wow, folder))) return [];
+  return readdirSync(join(wow, folder), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
 }
 
-/** Each skill of the stack's technologies named as one of wow's or of another technology's: both
- * would be copied to one folder */
-export function clashes(stack: string[]): string[] {
+/** The technologies in wow's stack/ */
+export const technologies = () => folders(STACK);
+
+/** The places in wow's places/ */
+export const placesKnown = () => folders(PLACES);
+
+/** Each skill of the stack's technologies or of the places named as one of wow's or of another
+ * technology's or place's: both would be copied to one folder */
+export function clashes(stack: string[], places: string[] = []): string[] {
   const seen = new Map(readdirSync(join(wow, '.agents/skills')).map((name) => [name, `wow's skill ${name}`]));
   const found: string[] = [];
-  for (const technology of stack) {
-    for (const skill of readdirSync(join(wow, 'stack', technology), { withFileTypes: true }).filter((e) => e.isDirectory())) {
-      const here = `stack/${technology}/${skill.name}/`;
-      const other = seen.get(skill.name);
-      if (other) found.push(`${here} has the name of ${other}`);
-      else seen.set(skill.name, here);
+  for (const [folder, names] of [[STACK, stack], [PLACES, places]] as const) {
+    for (const name of names) {
+      for (const skill of folders(`${folder}/${name}`)) {
+        const here = `${folder}/${name}/${skill}/`;
+        const other = seen.get(skill);
+        if (other) found.push(`${here} has the name of ${other}`);
+        else seen.set(skill, here);
+      }
     }
   }
   return found;
@@ -357,12 +374,16 @@ async function main(): Promise<number> {
     return 0;
   }
 
-  const stack = list('stack', join(target, 'WOW.md'));
-  const known = technologies();
-  const unknown = stack.filter((t) => !known.includes(t));
-  if (unknown.length) {
-    console.error(`WOW.md's stack: wow has no ${unknown.join(', ')} (stack/: ${known.join(', ') || 'none yet'})`);
-    return 2;
+  // Each listed once, however often WOW.md names it
+  const stack = [...new Set(list(STACK, join(target, 'WOW.md')))];
+  const places = [...new Set(list(PLACES, join(target, 'WOW.md')))];
+  for (const [folder, names] of [[STACK, stack], [PLACES, places]] as const) {
+    const known = folders(folder);
+    const unknown = names.filter((t) => !known.includes(t));
+    if (unknown.length) {
+      console.error(`WOW.md's ${folder}: wow has no ${unknown.join(', ')} (${folder}/: ${known.join(', ') || 'none yet'})`);
+      return 2;
+    }
   }
   const { agents, named } = codingAgents(join(target, 'WOW.md'));
   const knownAgents = codingAgentsKnown();
@@ -382,7 +403,7 @@ async function main(): Promise<number> {
   for (const a of lingering) {
     console.log(`agents    ${[...agentSettings(a).keys()].filter(calls).join(', ')} still call the gate, but WOW.md's coding-agents: doesn't name ${a}: name it again, or remove wow's hooks there; its adapter stays meanwhile`);
   }
-  const clashing = clashes(stack);
+  const clashing = clashes(stack, places);
   for (const clash of clashing) console.error(`${clash}: one folder can't hold both; rename one in wow`);
   if (clashing.length) return 2;
   if (gitWow('status', '--porcelain') && mode !== '--check') {
@@ -432,7 +453,7 @@ async function main(): Promise<number> {
     const between = last && knows(last) ? coresSince(last).filter((v) => v !== core.version && v !== had) : [];
     if (had !== core.version) console.log(`core      ${had ?? 'none'} → ${core.version}${between.length ? ` (taken between: ${between.join(', ')})` : ''}`);
   }
-  const files = synced(stack, [...agents, ...lingering]);
+  const files = synced(stack, [...agents, ...lingering], places);
   for (const [f, source] of files) {
     if (isSkipped(f, skips)) { console.log(`skipped   ${f} (WOW.md)`); continue; }
     if (f === CI_WORKFLOW && !ci) {
@@ -535,11 +556,10 @@ async function main(): Promise<number> {
     }
   }
 
-  // Each listed technology's README.md, read in wow and never copied: what it assumes and its sources
-  // from elsewhere, weighed when it's first listed and again once wow changes it
+  // Each listed technology's and place's README.md, read in wow and never copied: what it assumes and
+  // its sources from elsewhere, weighed when it's first listed and again once wow changes it
   const toRead: string[] = [];
-  for (const technology of stack) {
-    const f = `stack/${technology}/README.md`;
+  for (const f of [...stack.map((t) => `${STACK}/${t}/README.md`), ...places.map((p) => `${PLACES}/${p}/README.md`)]) {
     if (!existsSync(join(wow, f))) continue;
     const want = content(readFileSync(join(wow, f), 'utf8'));
     const was = recorded.get(f);
@@ -571,7 +591,7 @@ async function main(): Promise<number> {
     console.log(`\nNew in wow, not taken yet: ${names.join(', ')}. Weigh each before syncing: take it, or list it under skip in WOW.md with why (adoption skill, 1. Weigh).`);
   }
   if (toRead.length) {
-    console.log(`\nTo weigh, in wow: ${toRead.join(', ')}. What each technology assumes, and its sources from elsewhere, installed and pinned in the project as its From elsewhere says (adoption skill, 1. Weigh).`);
+    console.log(`\nTo weigh, in wow: ${toRead.join(', ')}. What each technology or place assumes, and its sources from elsewhere, installed and pinned in the project as its From elsewhere says (adoption skill, 1. Weigh).`);
   }
 
   // What wow merged since the project's last sync, each change with what it asks of the project

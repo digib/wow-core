@@ -2,7 +2,7 @@
 // Rules said twice across skills (documentation skill, One home for each rule; references/overlap.md): pairs of paragraphs from
 // different skills close in meaning, closest first, each for a person to read. From wow's clone:
 //
-//   pnpm run skills:overlap                       wow's skills, its technologies' included
+//   pnpm run skills:overlap                       wow's skills, its technologies' and places' included
 //   pnpm run skills:overlap ../<project>          a project's: its own skills beside each other and
 //                                                 beside its copies of wow's (stamped); never two copies
 //   ... --since <ref>                             of those, only pairs with a paragraph changed after <ref>
@@ -120,13 +120,13 @@ export function paragraphs(text: string): { line: number; end: number; text: str
   return found;
 }
 
-/** The skills' paragraphs under a root: wow's own and its technologies', or a project's, its copies of
+/** The skills' paragraphs under a root: wow's own, its technologies' and its places', or a project's, its copies of
  * wow's told by their stamp */
 export function read(root: string, project: boolean): Paragraph[] {
   const folders = (folder: string) => existsSync(join(root, folder))
     ? readdirSync(join(root, folder), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => `${folder}/${e.name}`)
     : [];
-  const files = [...folders('.agents/skills'), ...(project ? [] : folders('stack').flatMap(folders))]
+  const files = [...folders('.agents/skills'), ...(project ? [] : ['stack', 'places'].flatMap((f) => folders(f).flatMap(folders)))]
     .map((dir) => `${dir}/SKILL.md`).filter((f) => existsSync(join(root, f)));
   return files.flatMap((file) => {
     const text = readFileSync(join(root, file), 'utf8');
@@ -142,7 +142,7 @@ export function changedSince(root: string, ref: string): (p: Paragraph) => boole
   const git = (...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
   const lines = new Map<string, Set<number>>();
   let file = '';
-  for (const line of git('diff', '--unified=0', '--no-color', '--no-renames', ref, '--', '.agents/skills', 'stack').split('\n')) {
+  for (const line of git('diff', '--unified=0', '--no-color', '--no-renames', ref, '--', '.agents/skills', 'stack', 'places').split('\n')) {
     if (line.startsWith('+++ ')) file = line.replace(/^\+\+\+ (b\/)?/, '');
     const hunk = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/.exec(line);
     if (!hunk) continue;
@@ -153,7 +153,7 @@ export function changedSince(root: string, ref: string): (p: Paragraph) => boole
     for (const n of count ? Array.from({ length: count }, (_, k) => start + k) : [start, start + 1]) set.add(n);
     lines.set(file, set);
   }
-  const untracked = new Set(git('ls-files', '-o', '--exclude-standard', '--', '.agents/skills', 'stack').split('\n'));
+  const untracked = new Set(git('ls-files', '-o', '--exclude-standard', '--', '.agents/skills', 'stack', 'places').split('\n'));
   return (p) => untracked.has(p.file) || [...(lines.get(p.file) ?? [])].some((n) => n >= p.line && n <= p.end);
 }
 

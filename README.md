@@ -40,6 +40,8 @@ the organisation's features, and Digib's own projects run on it.
 Beside them:
 
 - [`stack/playwright/`](stack/playwright/): the accessibility check, worked in Playwright.
+- [`places/`](places/): the places a project can list, the EU ([`eu`](places/eu/)) and Estonia
+  ([`ee`](places/ee/)), each with what's true of it for any project there; their skills come later.
 - [`templates/`](templates/): what a project starts as its own, `WOW.md` among them.
 - [`.github/`](.github/): the issue forms, the PR template and the workflows.
 - [`.wow/scripts/`](.wow/scripts/): the scripts a project receives. They check commits and PR bodies,
@@ -47,7 +49,7 @@ Beside them:
 - [`coding-agents/`](coding-agents/): each coding agent's adapter, for Claude Code and Codex.
 - [`scripts/sync.ts`](scripts/sync.ts): what copies all of this into a project.
 
-The core's skills mention a few others in words (`architecture`, `i18n`, `legal`, `upgrades`). Those
+The core's skills mention a few others in words (`architecture`, `countries`, `i18n`, `legal`, `upgrades`). Those
 aren't published yet. A rule that names a skill a project doesn't have doesn't apply there.
 
 ## Requirements
