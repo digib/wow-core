@@ -50,8 +50,9 @@ own the project decide.
 - **wow's skills,** each taken or skipped, with why, from what the repository shows: who uses it (only
   the team, or people outside it), its languages, whose data it keeps, an interface for people or not,
   its stack, and its `.mcp.json`. `ux` with no users beyond the team, `design` with no interface for
-  people and `privacy` with no personal data at all are the usual skips; a skill skipped takes its
-  gate with it ([gate.md](gate.md)).
+  people and `privacy` with no personal data at all are the usual skips; `languages` and
+  `countries` are taken even by a product in one language and one country, which still writes
+  numbers and stores money and days. A skill skipped takes its gate with it ([gate.md](gate.md)).
 - **Its technologies' skills,** for each of wow's `stack/` the project uses (its framework, its
   database, a library): listed under `stack:` in `WOW.md`, and their skills weighed as wow's are.
   Each one's `README.md` is read too: what it assumes, and its

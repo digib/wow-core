@@ -10,8 +10,8 @@ using the word in the same change.
 
 The terms are in the docs' language (`WOW.md`'s `languages: docs`), as the code's names are. Each
 term's word in the product's languages is its message, under its key in the message files, written
-first in the source language (the first in `ui`) and translated from it, every language holding every
-key: this table names the key rather than repeating the words, so a new language adds a message, not
+first in the first language in `ui`, then in each other one by its own writer (`languages` skill),
+every language holding every key: this table names the key rather than repeating the words, so a new language adds a message, not
 a column.
 
 The roles are listed once, at the top of the [stories' index](user-stories/README.md), not here: a
@@ -27,16 +27,16 @@ role is a kind of the product's users (`role:` labels). The team's roles, who bu
 | Beta | The product's name, from its one setting | `PRODUCT_NAME` | | | |
 
 The rows' words, in the message files of a product whose `WOW.md` gives its languages as `docs en` and
-`ui et en de` (Estonian first, the source the others are translated from). Where the files are and their format is
+`ui et en de` (Estonian first, where a new message is written first). Where the files are and their format is
 the project's; the keys are the table's:
 
 ```jsonc
-// messages/et.json, the source
+// messages/et.json, written first, typed as the messages' shape
 { "terms": { "event": "üritus", "organizer": "korraldaja", "venue": "toimumiskoht", "ticket": "pilet" } }
 ```
 
 ```jsonc
-// messages/de.json, translated from et.json, typed as its shape
+// messages/de.json, written by its own writer, typed as the same shape
 { "terms": { "event": "Veranstaltung", "organizer": "Veranstalter", "venue": "Veranstaltungsort", "ticket": "Eintrittskarte" } }
 ```
 

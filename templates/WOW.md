@@ -41,7 +41,7 @@ cite-private: off                       # on: this repository's records may cite
                                         # issues, each organisation asked first (issues, Citing
                                         # issues); off: its gate refuses them where it's public
 languages: docs en                      # and the product's, e.g. ui et en ru; the
-                                        # glossary's terms in docs, messages translated from ui's first
+                                        # glossary's terms in docs, a new message in ui's first
 stories: docs/user-stories              # ux's stories and journeys, for its check-stories.ts
 tests: tests                            # where its tests' @covers tags are; several, between spaces
 changelog: releases                     # or file: CHANGELOG.md as well, committed to main after each merge
