@@ -1,12 +1,12 @@
 ---
 name: adoption
-description: How a project takes wow's defaults and keeps them current - weighing each skill and its stack's skills before the first sync (taken or skipped, with why), WOW.md's settings, differences, Skills not taken and its own skills' lines, scripts/sync.ts with --check and --asks, the gate and scripts/gate.local.ts, what .wow/ holds, moving a project's own skill onto wow's with skills:overlap --beside, a skill new in wow weighed rather than synced, GitHub's setup (types, fields, labels, milestones, the Project's Status, views and workflows, rulesets, versions, access, agents' own account and token), the team's hooks, roles and meetings, and the first weeks. Use when adopting wow in a repository, syncing a project or checking it against wow, weighing a skill --check shows as new, moving a project's own skill onto wow's, writing WOW.md's skip or differences, or setting a repository up on GitHub.
+description: How a project takes wow's defaults and keeps them current - weighing each skill and its stack's and places' skills before the first sync (taken or skipped, with why), WOW.md's settings, differences, Skills not taken and its own skills' lines, scripts/sync.ts with --check and --asks, the gate and scripts/gate.local.ts, what .wow/ holds, moving a project's own skill onto wow's with skills:overlap --beside, a skill new in wow weighed rather than synced, GitHub's setup (types, fields, labels, milestones, the Project's Status, views and workflows, rulesets, versions, access, agents' own account and token), the team's hooks, roles and meetings, and the first weeks. Use when adopting wow in a repository, syncing a project or checking it against wow, weighing a skill --check shows as new, moving a project's own skill onto wow's, writing WOW.md's skip or differences, or setting a repository up on GitHub.
 ---
 
 # Adopting wow
 
 **The project's `WOW.md` first.** This skill is a default from wow. The project's `WOW.md`, at its
-root, fills in its settings (`stack`, `skip`, `roles`) and replaces the rules it names. Where they
+root, fills in its settings (`stack`, `places`, `skip`, `roles`) and replaces the rules it names. Where they
 disagree, `WOW.md` wins; where it's silent, this skill holds. A difference found on the way goes into
 `WOW.md`, never into this file, which the next sync overwrites.
 A skill `WOW.md` skips (its directory under `skip`) doesn't apply there, nor do other skills' links to it.
@@ -30,7 +30,7 @@ commands below run from a clone of wow, with the project cloned beside it.
 
 - **Settings**, in its front matter: the issues' repository, the Project, the iteration, the command a
   branch passes before its PR, CI, the languages, the changelog (Releases only, or a file too), `stack`,
-  the technologies whose skills it takes too, and `skip`, the synced files the project keeps its own of
+  the technologies whose skills it takes too, `places`, where it works, and `skip`, the synced files the project keeps its own of
   and the skills it doesn't take. The skills read them instead of guessing.
 - **Differences**, each naming the default it replaces (the skill and its heading), what the project
   does instead, and why. And **additions**: the project's own skills, each with its line, and rules
@@ -57,6 +57,10 @@ own the project decide.
   Each one's `README.md` is read too: what it assumes, and its
   sources from elsewhere (a docs MCP server, a skill pack) with the pin wow last read, the skills
   taken and which rule holds where they overlap wow's (its From elsewhere).
+- **Its places' skills,** for each place in wow's `places/` the project works in (the glossary's
+  *place*): listed under `places:` in `WOW.md`, each one, since the sync doesn't follow what a place
+  assumes (a member state's assumes `eu`, so a project there lists both). Each one's `README.md` is
+  read, and its skills weighed, as a technology's are.
 - **What it still lacks:** its stack's skills from the framework's or database's own community (a
   published skill pack, its agent guidance, a docs MCP server) where `stack/` doesn't record them yet,
   and the skills only it can write.
@@ -136,8 +140,9 @@ scripts: every file under `.agents/skills/` and `.wow/scripts/`, read from wow's
 added to a skill goes with it. With `stack:` in `WOW.md`, each listed technology's skills too, from
 `stack/<technology>/` into `.agents/skills/` beside wow's; a technology wow lacks, or two skills of one
 name, is refused before anything is copied, as is a skip of a skill every project with code takes, in a
-project with a package manifest. A technology's `README.md` isn't copied: it's named, to
-weigh, when the technology is first listed and again once wow changes it.
+project with a package manifest. With `places:`, each listed place's skills the same way, from
+`places/<code>/`. A technology's or a place's `README.md` isn't copied: it's named, to weigh, when it's
+first listed and again once wow changes it.
 
 **The check in CI** (`.github/workflows/wow-check.yml`, digib/wow#505) runs `WOW.md`'s `check` on every
 PR through `.wow/scripts/check.ts`, so the taken skills' gates on the branch run too: what the hooks

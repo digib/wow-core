@@ -99,6 +99,8 @@ In `.agents/skills/` (linked into `.claude/skills/` for Claude Code):
 - `security`: what a review checks.
 
 They're stack-neutral: only `stack/` names a technology. Each technology's skills, in
-`stack/<technology>/`, go to the projects whose `WOW.md` lists it under `stack:`. A skill the core
-names in words but doesn't ship yet (`architecture`, `i18n`, `legal`, `upgrades`) is published once it's
+`stack/<technology>/`, go to the projects whose `WOW.md` lists it under `stack:`. What's true of
+one place for any project there goes in `places/<code>/`, whose skills go to the projects whose
+`WOW.md` lists it under `places:`. A skill the core
+names in words but doesn't ship yet (`architecture`, `countries`, `i18n`, `legal`, `upgrades`) is published once it's
 ready.
