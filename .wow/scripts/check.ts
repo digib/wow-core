@@ -85,7 +85,7 @@ async function push(pushed: string[][], command: string): Promise<boolean> {
 /** No staged file the project's record of the sync (.wow/version) lists differs, its stamp aside, from
  * what the sync wrote: however it was changed, by an agent or a person. The sync's own commit, which
  * stages the record too, passes; so do the project's settings, whose hash is the gate's hooks only, a
- * technology's README, which stays in wow, and a copy the project kept from before wow (no hash). wow,
+ * technology's or a place's README, which stays in wow, and a copy the project kept from before wow (no hash). wow,
  * whose files are the sources, has no record. */
 function commit(files: string[]): boolean {
   const record = '.wow/version';
@@ -93,7 +93,7 @@ function commit(files: string[]): boolean {
   const hashes = recorded(readFileSync(record, 'utf8'));
   const changed = files.filter((file) => {
     const was = hashes.get(file);
-    if (!was || file === '.claude/settings.json' || file.startsWith('stack/')) return false;
+    if (!was || file === '.claude/settings.json' || /^(stack|places)\//.test(file)) return false;
     // What's staged, not the working copy; a deletion has nothing staged
     let staged: string;
     try { staged = execFileSync('git', ['show', `:${file}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return false; }

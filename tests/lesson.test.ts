@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { sources } from '../.wow/scripts/lesson.ts';
-import { agentSettings, codingAgentsKnown, synced, technologies } from '../scripts/sync.ts';
+import { agentSettings, codingAgentsKnown, placesKnown, synced, technologies } from '../scripts/sync.ts';
 import { fakeGh, git, node, scratch } from './helpers.ts';
 
 const COMMIT = 'c'.repeat(40);
@@ -14,6 +14,7 @@ const CORE = [
   '.agents/skills', '.agents/skills/testing', '.agents/skills/testing/SKILL.md',
   '.wow/scripts', '.wow/scripts/companions.ts',
   'stack/playwright/playwright-testing', 'stack/playwright/playwright-testing/SKILL.md',
+  'places/ee/ee-legal', 'places/ee/ee-legal/SKILL.md',
   'coding-agents/claude-code/project/.claude/settings.json',
   'WOW.md',
 ];
@@ -42,21 +43,21 @@ function at(settings: string, files: Record<string, string> = {}): string {
 const lesson = (dir: string, ...files: string[]) => node(dir, '.wow/scripts/lesson.ts', files, undefined, gh.env);
 
 const SYNCED = ['.agents/skills/testing/SKILL.md', '.agents/skills/design/SKILL.md', '.agents/skills/org-only/SKILL.md',
-  '.agents/skills/playwright-testing/SKILL.md', '.wow/scripts/companions.ts', '.claude/settings.json'];
-const project = (core: string) => at('repo: example/events\nwow: example/wow\nstack: [playwright]\n', {
+  '.agents/skills/playwright-testing/SKILL.md', '.agents/skills/ee-legal/SKILL.md', '.wow/scripts/companions.ts', '.claude/settings.json'];
+const project = (core: string) => at('repo: example/events\nwow: example/wow\nstack: [playwright]\nplaces: [ee]\n', {
   '.wow/version': `sync 1234567\n${core}${SYNCED.map((f) => `${'0'.repeat(64)}  ${f}\n`).join('')}`,
 });
 
 test("in a project, a lesson goes to the tier that owns each file: its own, its wow repository's, the core's", () => {
   const r = lesson(project(`core 1.1.0 ${COMMIT}\n`), 'docs/plan.md', '.agents/skills/design/SKILL.md', '.agents/skills/org-only/SKILL.md',
-    '.claude/skills/testing/SKILL.md', '.agents/skills/playwright-testing/SKILL.md', '.claude/settings.json', '.wow/scripts/lesson-new.ts');
+    '.claude/skills/testing/SKILL.md', '.agents/skills/playwright-testing/SKILL.md', '.agents/skills/ee-legal/SKILL.md', '.claude/settings.json', '.wow/scripts/lesson-new.ts');
   assert.equal(r.status, 0, r.err);
   const said = (file: string) => r.out.split('\n')[r.out.split('\n').indexOf(file) + 1];
   assert.equal(said('docs/plan.md'), "  → example/events: the project's own: not synced from wow");
   assert.equal(said('.agents/skills/design/SKILL.md'), '  → example/wow: synced from it, and its own there (an `own` path in .wow/core)');
   assert.equal(said('.agents/skills/org-only/SKILL.md'), "  → example/wow: synced from it, and its own there (the core's 1.1.0 has no such path)");
-  // An agent's link to a skill is the skill; a technology's skill and an adapter's file are found where the sync took them
-  for (const file of ['.agents/skills/testing/SKILL.md', '.agents/skills/playwright-testing/SKILL.md', '.wow/scripts/lesson-new.ts']) {
+  // An agent's link to a skill is the skill; a technology's or a place's skill and an adapter's file are found where the sync took them
+  for (const file of ['.agents/skills/testing/SKILL.md', '.agents/skills/playwright-testing/SKILL.md', '.agents/skills/ee-legal/SKILL.md', '.wow/scripts/lesson-new.ts']) {
     assert.equal(said(file), "  → example/core: the core's (1.1.0), which example/wow takes unchanged", file);
   }
   // An agent's settings are merged: the project's own entries in them stay its own
@@ -99,6 +100,7 @@ test('a lesson about no file goes to `wow:`, whose quality assurance decides', (
 test('in a repository that takes the core by a hop, its own paths and those the core lacks stay its own (#19)', () => {
   const dir = at('repo: example/wow\nwow: example/core\n', {
     '.agents/skills/testing/SKILL.md': 'the core\'s\n', 'README.md': 'its own\n', 'docs/guide.md': 'the core\'s\n',
+    'places/ee/ee-legal/SKILL.md': 'the core\'s\n',
   });
   git(dir, 'init', '-q');
   git(dir, 'add', '.');
@@ -106,8 +108,11 @@ test('in a repository that takes the core by a hop, its own paths and those the 
   mkdirSync(join(dir, '.wow'));
   writeFileSync(join(dir, '.wow/core'), `core 1.1.0 ${git(dir, 'rev-parse', 'HEAD')}\nown README.md\nown docs/\n`, { flag: 'w' });
   writeFileSync(join(dir, '.agents/skills/testing/org-notes.md'), 'its own, added after the hop\n');
-  const r = lesson(dir, '.agents/skills/testing/SKILL.md', '.agents/skills/testing/new.md', '.agents/skills/testing/org-notes.md', 'README.md', 'docs/guide.md', 'slides/intro.md');
+  const r = lesson(dir, '.agents/skills/testing/SKILL.md', '.agents/skills/testing/new.md', '.agents/skills/testing/org-notes.md', 'README.md', 'docs/guide.md', 'slides/intro.md',
+    'places/ee/ee-legal/sources.md');
   assert.equal(r.status, 0, r.err);
+  // A place's file not there yet goes with its skill's folder, as a technology's does
+  assert.match(r.out, /^places\/ee\/ee-legal\/sources\.md\n {2}→ example\/core: /m);
   assert.match(r.out, /^\.agents\/skills\/testing\/SKILL\.md\n {2}→ example\/core: the core's \(1\.1\.0\), taken unchanged$/m);
   assert.match(r.out, /^\.agents\/skills\/testing\/new\.md\n {2}→ example\/core: /m);
   assert.match(r.out, /^\.agents\/skills\/testing\/org-notes\.md\n {2}→ example\/wow: its own \(the core's 1\.1\.0 has no such path\)$/m);
@@ -147,8 +152,11 @@ test("says what GitHub refuses, and routes nothing then", () => {
 test('every path the sync writes maps back to where it took it from', () => {
   const stack = technologies();
   const agents = codingAgentsKnown();
-  for (const [path, source] of synced(stack, agents)) assert.ok(sources(path, stack, agents).includes(source), `${path} from ${source}`);
+  const places = placesKnown();
+  for (const [path, source] of synced(stack, agents, places)) assert.ok(sources(path, stack, agents, places).includes(source), `${path} from ${source}`);
   for (const agent of agents) {
-    for (const [path, source] of agentSettings(agent)) assert.ok(sources(path, stack, agents).includes(source), `${path} from ${source}`);
+    for (const [path, source] of agentSettings(agent)) assert.ok(sources(path, stack, agents, places).includes(source), `${path} from ${source}`);
   }
+  // A place's skill, though the core ships none yet
+  assert.ok(sources('.agents/skills/ee-legal/SKILL.md', [], [], ['eu', 'ee']).includes('places/ee/ee-legal/SKILL.md'));
 });

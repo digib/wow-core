@@ -1,5 +1,5 @@
 ---
-# What this project takes from wow, and how it differs. scripts/sync.ts reads `stack`, `coding-agents` and `skip`; the
+# What this project takes from wow, and how it differs. scripts/sync.ts reads `stack`, `places`, `coding-agents` and `skip`; the
 # skills read the rest. Remove what doesn't apply, and add a setting the skills need as it comes.
 repo: <owner>/<name>                    # the issues' repository
 wow: digib/wow-core                     # the repository this one takes wow from: the core's, or
@@ -69,6 +69,9 @@ coding-agents: [claude-code]            # the coding agents the team works with,
                                         # (`adoption`'s gate.md, Each coding agent)
 # stack: [<technology>, <technology>]   # each one's skills too, from wow's stack/, where it
                                         # has the project's: uncommented (its README.md there)
+places: []                              # where it works, each place's skills too, from wow's
+                                        # places/: eu, or a country's ISO 3166-1 alpha-2 code
+                                        # in lower case, e.g. [eu, ee] (`adoption`, 1. Weigh)
 skip: []                                # synced files this project keeps its own of, e.g.
                                         #   - .github/pull_request_template.md
                                         # or a skill it doesn't take, by its directory

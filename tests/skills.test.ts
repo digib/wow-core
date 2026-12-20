@@ -43,13 +43,36 @@ test("wow's skills hold the shared opening, and the own skill's paragraph where 
   }
 });
 
-test("each technology's skills meet the limits and hold the shared opening, as wow's", () => {
-  const stack = join(wow, 'stack');
-  const skills = existsSync(stack) ? readdirSync(stack, { recursive: true, encoding: 'utf8' }).filter((f) => /^[^/]+\/[^/]+\/SKILL\.md$/.test(f)) : [];
-  for (const file of skills) {
-    const dir = dirname(join(stack, file));
-    assert.deepEqual(broken(dir), [], file);
-    assert.deepEqual(lacks(readFileSync(join(dir, 'SKILL.md'), 'utf8'), basename(dir)), [], file);
+/** Each skill in one of wow's folders of modules (stack/, places/), as `<module>/<skill>/SKILL.md` */
+const modules = (folder: string) => existsSync(join(wow, folder))
+  ? readdirSync(join(wow, folder), { recursive: true, encoding: 'utf8' }).filter((f) => /^[^/]+\/[^/]+\/SKILL\.md$/.test(f))
+  : [];
+
+test("each technology's and place's skills meet the limits and hold the shared opening, as wow's", () => {
+  for (const folder of ['stack', 'places']) {
+    for (const file of modules(folder)) {
+      const dir = dirname(join(wow, folder, file));
+      assert.deepEqual(broken(dir), [], file);
+      assert.deepEqual(lacks(readFileSync(join(dir, 'SKILL.md'), 'utf8'), basename(dir)), [], file);
+    }
+  }
+});
+
+test("a technology's or a place's skill is named for it, `<technology>-<part>` or `<place>-<part>` (#88)", () => {
+  for (const folder of ['stack', 'places']) {
+    for (const file of modules(folder)) {
+      const [module, skill] = file.split('/');
+      assert.ok(skill.startsWith(`${module}-`), `${folder}/${file} doesn't start with ${module}-`);
+    }
+  }
+});
+
+test('a place is the EU or a country by its ISO 3166-1 alpha-2 code, in lower case, with its README.md (#88)', () => {
+  const places = readdirSync(join(wow, 'places'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+  assert.ok(places.length, 'no place');
+  for (const place of places) {
+    assert.match(place, /^[a-z]{2}$/, `places/${place}: eu, or a country's two letters`);
+    assert.ok(existsSync(join(wow, 'places', place, 'README.md')), `places/${place} has no README.md`);
   }
 });
 

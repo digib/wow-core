@@ -29,17 +29,20 @@ import { isSkipped, recorded } from './gates.ts';
 const VERSION = '.wow/version';
 const SKILLS = '.agents/skills/';
 
-/** What changes together, so a file not there yet has an owner: a skill's folder, the scripts, an
- * adapter; any other file by itself */
-export const unit = (file: string) => /^(\.agents\/skills\/[^/]+\/|stack\/[^/]+\/[^/]+\/|(?:\.wow\/)?coding-agents\/[^/]+\/|\.wow\/scripts\/)/.exec(file)?.[0] ?? file;
+/** What changes together, so a file not there yet has an owner: a skill's folder (wow's, a technology's
+ * or a place's), the scripts, an adapter; any other file by itself */
+export const unit = (file: string) => /^(\.agents\/skills\/[^/]+\/|(?:stack|places)\/[^/]+\/[^/]+\/|(?:\.wow\/)?coding-agents\/[^/]+\/|\.wow\/scripts\/)/.exec(file)?.[0] ?? file;
 
 /** Where a project's synced path can have come from in the repository it syncs from, by the sync's own
  * rules (scripts/sync.ts's synced()): an adapter from coding-agents/, a skill from wow's own or from a
- * technology of the project's stack, wow's GitHub files, scripts and hook from the same path, and any
- * other file from the project/ folder of one of its coding agents' adapters */
-export function sources(file: string, stack: string[], agents: string[]): string[] {
+ * technology of the project's stack or one of its places, wow's GitHub files, scripts and hook from the
+ * same path, and any other file from the project/ folder of one of its coding agents' adapters */
+export function sources(file: string, stack: string[], agents: string[], places: string[] = []): string[] {
   if (file.startsWith('.wow/coding-agents/')) return [file.slice('.wow/'.length)];
-  if (file.startsWith(SKILLS)) return [file, ...stack.map((technology) => `stack/${technology}/${file.slice(SKILLS.length)}`)];
+  if (file.startsWith(SKILLS)) {
+    const skill = file.slice(SKILLS.length);
+    return [file, ...stack.map((technology) => `stack/${technology}/${skill}`), ...places.map((place) => `places/${place}/${skill}`)];
+  }
   if (/^(\.github|\.wow\/scripts|\.lefthook)\//.test(file)) return [file];
   return agents.map((agent) => `coding-agents/${agent}/project/${file}`);
 }
@@ -136,6 +139,7 @@ export function routes(given: string[]): string {
     const written = [...recorded(lock).keys()];
     const skips = list('skip');
     const stack = list('stack');
+    const places = list('places');
     const { agents } = codingAgents('WOW.md');
     let behind: ReturnType<typeof taken> | undefined;
     for (const file of files) {
@@ -144,7 +148,7 @@ export function routes(given: string[]): string {
       if (!synced) { route(file, here, 'the project\'s own: not synced from wow', mine); continue; }
       if (!held(VERSION)) { route(file, wow, 'synced from it, and it holds no core taken from another repository', wows); continue; }
       behind ??= taken(wow);
-      const why = own(sources(file, stack, agents), behind.core, behind.has);
+      const why = own(sources(file, stack, agents, places), behind.core, behind.has);
       // An agent's settings are merged: only wow's entries in them came from there
       const merged = file.endsWith('.json') && !file.startsWith('.wow/') ? "; only wow's entries in it, as the project's own are this project's" : '';
       if (why) route(file, wow, `synced from it, and its own there (${why.replace('its ', '')})${merged}`, wows);
