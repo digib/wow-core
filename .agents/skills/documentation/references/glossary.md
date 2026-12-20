@@ -23,6 +23,7 @@ neighbours. A skill named in backticks (`session`) is the skill of that name.
 | the core | What wow-core publishes, of which a project receives the skills published first, the synced scripts, the templates | The synced scripts alone (`.wow/scripts/`) |
 | hop | How a repository others take wow from takes the core: a merge of one of its tags, with its record, `.wow/core` (`adoption`'s `wow-repository.md`) | The sync, which copies wow into a project |
 | module | A skill outside the core, which a project takes or skips, published when it's ready | A module of a product's code |
+| `legal` | The module for reading and citing, from their source, what a team must follow: acts and the regulations under them, a local government's regulations and decisions, an authority's guidance, standards, and an organisation's own governing documents. A project's own skill of it is `<project>-legal` | Legal advice; a sign that anything is complied with. Not "law", its old name, which reads as acts only |
 | stack | The technologies a project lists under `WOW.md`'s `stack:`, each with its skills in wow's `stack/<technology>/` | |
 | the product's languages | The languages people use the product in, `WOW.md`'s `languages: ui` (`languages: docs en ui et en`); the first is the one each text is written in and translated from | The docs' language, `languages: docs`: the repository's docs, glossary and code's names. Not "i18n", the name of a module |
 | the project's own skill | `<project>-<area>`: the project's facts beside wow's skill of that area, named under Additions | |

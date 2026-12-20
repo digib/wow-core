@@ -47,7 +47,7 @@ Beside them:
 - [`coding-agents/`](coding-agents/): each coding agent's adapter, for Claude Code and Codex.
 - [`scripts/sync.ts`](scripts/sync.ts): what copies all of this into a project.
 
-The core's skills mention a few others in words (`architecture`, `i18n`, `law`, `upgrades`). Those
+The core's skills mention a few others in words (`architecture`, `i18n`, `legal`, `upgrades`). Those
 aren't published yet. A rule that names a skill a project doesn't have doesn't apply there.
 
 ## Requirements

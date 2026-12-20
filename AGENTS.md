@@ -100,5 +100,5 @@ In `.agents/skills/` (linked into `.claude/skills/` for Claude Code):
 
 They're stack-neutral: only `stack/` names a technology. Each technology's skills, in
 `stack/<technology>/`, go to the projects whose `WOW.md` lists it under `stack:`. A skill the core
-names in words but doesn't ship yet (`architecture`, `i18n`, `law`, `upgrades`) is published once it's
+names in words but doesn't ship yet (`architecture`, `i18n`, `legal`, `upgrades`) is published once it's
 ready.
