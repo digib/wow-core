@@ -1,6 +1,6 @@
 ---
 name: ux
-description: How the product works for the people using it - user stories for what's built (who from one list of roles, what they want, why; numbered, testable acceptance criteria kept when stories move, their links checked; written in the branch that builds the behaviour, while plans stay in issues), journeys walking the stories across roles and days with Try it steps from a seed scenario, hearing from people (from the page they're on or in a conversation, answered, read at grooming), and an interface for people - forms without scripts where the stack allows, an error at its field from a stable code keeping what was typed, a pending state, phone first, accessible by role, name and keyboard, each of the product's languages. Use when writing or changing a user story, its acceptance criteria or docs/user-stories/, a journey or its Try it, a pull request's Try it, a feedback or help feature, feedback from a conversation, a form or its errors, or checking a page on a phone, by keyboard or in another language.
+description: How the product works for the people using it - user stories for what's built (who from one list of roles, what they want, why; numbered, testable acceptance criteria kept when stories move, their links checked; written in the branch that builds the behaviour, while plans stay in issues), journeys walking the stories across roles and days with Try it steps from a seed scenario, hearing from people (from the page they're on or in a conversation, answered, read at grooming), and an interface for people - forms without scripts where the stack allows, an error at its field from a stable code keeping what was typed, a pending state, phone first, accessible by role, name and keyboard, lasting addresses, each of the product's languages. Use when writing or changing a user story, its acceptance criteria or docs/user-stories/, a journey or its Try it, a PR's Try it, a feedback or help feature, feedback from a conversation, a form or its errors, or checking a page on a phone, by keyboard or in another language.
 ---
 
 # UX
@@ -166,7 +166,10 @@ hears elsewhere:
   scripts find elements by role and name, as a screen reader does, not by styling classes. The level
   aimed at, and the checks that show it, are the `accessibility` skill's.
 - **Every one of the product's languages** (`WOW.md`'s `languages: ui`): each text people read is
-  in all of them.
+  in all of them, as the `languages` skill says.
+- **Things' addresses** are `<slug>-<short id>` (`/events/summer-jazz-k3f9`): the id decides which
+  thing it is, the slug is read for people, and an address with a stale slug redirects to the current
+  one with a 301, so a renamed thing's old links still work.
 
 ## Finishing a change
 
