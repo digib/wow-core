@@ -9,6 +9,11 @@ allowBuilds:
 # Only versions published at least a week ago (in minutes), for every package and sub-dependency:
 # time for a broken or compromised release to be found
 minimumReleaseAge: 10080
+# A security fix younger than that, by exact version, each removed once it's a week old
+minimumReleaseAgeExclude:
+  # GHSA-x786-6gw9-p85p (GH-96): Node's fix, released 17 December 2026; out once pnpm resolves it
+  # without this (from 25 December: the week counts from the end of its release day, UTC)
+  - node@26.15.1
 # Security fixes for a package only a dependency pulls in, each removed once that dependency's own
 # release has it
 overrides:
