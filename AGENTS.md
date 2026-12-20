@@ -92,6 +92,8 @@ In `.agents/skills/` (linked into `.claude/skills/` for Claude Code):
 - `documentation`: how docs and skills are written, and the glossary.
 - `adoption`: taking wow into a project and keeping it current.
 - `ownership`: who owns and answers for each piece of data.
+- `languages`: the product's languages, written natively where they can be.
+- `countries`: a product serving several countries, and no country's facts.
 - `ux`: user stories, journeys and the interface for people.
 - `design`: how the product looks.
 - `accessibility`: WCAG 2.2 at level AA.
@@ -102,5 +104,4 @@ They're stack-neutral: only `stack/` names a technology. Each technology's skill
 `stack/<technology>/`, go to the projects whose `WOW.md` lists it under `stack:`. What's true of
 one place for any project there goes in `places/<code>/`, whose skills go to the projects whose
 `WOW.md` lists it under `places:`. A skill the core
-names in words but doesn't ship yet (`architecture`, `countries`, `i18n`, `legal`, `upgrades`) is published once it's
-ready.
+names in words but doesn't ship yet (`architecture`, `legal`, `upgrades`) is published once it's ready.

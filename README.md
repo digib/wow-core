@@ -35,6 +35,8 @@ the organisation's features, and Digib's own projects run on it.
 | [accessibility](.agents/skills/accessibility/SKILL.md) | WCAG 2.2 at level AA: every criterion's home, the checks that fail, the record |
 | [privacy](.agents/skills/privacy/SKILL.md) | Personal data and the GDPR |
 | [ownership](.agents/skills/ownership/SKILL.md) | Who owns and answers for each piece of data |
+| [languages](.agents/skills/languages/SKILL.md) | The product's languages: written natively, messages, formatting, addresses |
+| [countries](.agents/skills/countries/SKILL.md) | A product serving several countries: each setting from its party's country |
 | [security](.agents/skills/security/SKILL.md) | What a security review checks |
 
 Beside them:
@@ -49,7 +51,7 @@ Beside them:
 - [`coding-agents/`](coding-agents/): each coding agent's adapter, for Claude Code and Codex.
 - [`scripts/sync.ts`](scripts/sync.ts): what copies all of this into a project.
 
-The core's skills mention a few others in words (`architecture`, `countries`, `i18n`, `legal`, `upgrades`). Those
+The core's skills mention a few others in words (`architecture`, `legal`, `upgrades`). Those
 aren't published yet. A rule that names a skill a project doesn't have doesn't apply there.
 
 ## Requirements
