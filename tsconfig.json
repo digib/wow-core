@@ -16,9 +16,9 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "skipLibCheck": true,
-    // A technology's skills import wow's as they sit once synced, side by side in .agents/skills/
-    // (each technology's README.md): one folder to the type check, as to the sync
-    "rootDirs": [".agents/skills", "stack/playwright"]
+    // A technology's or a place's skills import wow's as they sit once synced, side by side in
+    // .agents/skills/ (each technology's README.md): one folder to the type check, as to the sync (#100)
+    "rootDirs": [".agents/skills", "stack/playwright", "places/eu", "places/ee"]
   },
-  "include": ["scripts/**/*.ts", ".wow/scripts/**/*.ts", "coding-agents/**/*.ts", ".agents/skills/**/*.ts", "stack/**/*.ts", "tests/*.ts"]
+  "include": ["scripts/**/*.ts", ".wow/scripts/**/*.ts", "coding-agents/**/*.ts", ".agents/skills/**/*.ts", "stack/**/*.ts", "places/**/*.ts", "tests/*.ts"]
 }
