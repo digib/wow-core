@@ -93,5 +93,15 @@ rather than in a fork.
 
 ## Licence
 
-wow is under the [MIT licence](LICENSE). On what terms a contribution comes in is being decided
-([#125](https://github.com/digib/wow-core/issues/125)).
+wow is under the [MIT licence](LICENSE). What you contribute comes under it too, by GitHub's terms:
+content added to a repository with a licence comes under that licence, and the person adding it
+agrees they have the right to give it
+([Terms of Service, D.6](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#6-contributions-under-repository-license)).
+There's no separate agreement to sign.
+
+So send only what you wrote yourself, or what's already under a licence that lets you contribute it
+under MIT.
+
+You keep the rights to what you wrote
+([Terms of Service, D.3](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#3-ownership-and-license-grants)):
+MIT gives others a licence to it, not its ownership.
