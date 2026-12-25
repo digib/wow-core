@@ -215,4 +215,5 @@ report a security problem, use
 
 ## Licence
 
-[MIT](LICENSE), © 2026 Tormi Tabor.
+[MIT](LICENSE), © 2026 Tormi Tabor and contributors. A contribution comes in under the same licence
+([CONTRIBUTING.md](CONTRIBUTING.md#licence)).
