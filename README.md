@@ -194,7 +194,8 @@ node scripts/sync.ts ../<project>
 ## Working on wow itself
 
 How wow is developed is in [`AGENTS.md`](AGENTS.md), and where it's going is in
-[`ROADMAP.md`](ROADMAP.md).
+[`ROADMAP.md`](ROADMAP.md). To send a change from outside, start with
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 - **Run the check** before a PR, with `pnpm run check`.
   - One of the sync's tests needs the network when pnpm's store is empty.
@@ -207,7 +208,9 @@ How wow is developed is in [`AGENTS.md`](AGENTS.md), and where it's going is in
 ## Where to write
 
 Questions, problems and proposals go to this repository's
-[issues](https://github.com/digib/wow-core/issues). To report a security problem, use
+[issues](https://github.com/digib/wow-core/issues). [`CONTRIBUTING.md`](CONTRIBUTING.md) says who
+reads them and within how long, what their labels mean for you, and how to send a pull request. To
+report a security problem, use
 [a private report](https://github.com/digib/wow-core/security/advisories/new), not an issue.
 
 ## Licence
