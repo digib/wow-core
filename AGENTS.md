@@ -27,9 +27,10 @@ Docs, templates, skills, issues and commits are in English.
      an independent review. The review round (`session`, Finishing 2), recorded in the PR's **Review**,
      is the only other eye on it. That changes once a second person holds the developer, technical
      lead or quality assurance role.
-5. **The sprint** is a week, planned with the team's other work (`WOW.md`, Differences). wow-core
-   plans by milestone, with no Project. The plan lists its issues in order, Priority is set on each
-   issue, and `sprint`'s steps on the Project are skipped here.
+5. **The sprint** is a week, planned here in public as `sprint` says, on the core's public Project
+   (`WOW.md`'s `project:`), with the trial's difference in `WOW.md`. Milestones stay the core's
+   stages. The board keeps no field of its own beside an issue's: Priority is the issue's field,
+   shown there.
 
 ## Working agreements
 

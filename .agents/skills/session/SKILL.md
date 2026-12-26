@@ -1,6 +1,6 @@
 ---
 name: session
-description: How a session works one GitHub issue from start to handoff - which model each step needs (the most capable for readiness and decisions, one switch to a cheaper one after Starting, the review round as a subagent on the most capable), subagents and their models, the check's output kept out of the conversation, the sprint's issue at the start and end (the day's check-in drafted, the plan's next item proposed, then ticked), reading the issue, its comments and its epic, its dependencies and others' work in the same area, what the checkout already holds (uncommitted, unpushed, running), taking the issue by assigning it and branching, asking the people who own a decision, building test first, checking the work, reviewing the diff (correctness, security, performance, consistency, simplicity), the pull request, and the handoff comment that leaves the issue ready for the next session. Use at the start of a session given an issue ("work on #12", "continue GH-15"), before proposing a PR, and when finishing or handing off.
+description: How a session works one GitHub issue from start to handoff - which model each step needs (the most capable for readiness and decisions, one switch to a cheaper one after Starting, the review round as a subagent on the most capable), subagents and their models, the check's output kept out of the conversation, the sprint's issue at the start and end (the day's check-in drafted, the plan's next item proposed, and ticked where the plan is a checklist), reading the issue, its comments and its epic, its dependencies and others' work in the same area, what the checkout already holds (uncommitted, unpushed, running), taking the issue by assigning it and branching, asking the people who own a decision, building test first, checking the work, reviewing the diff (correctness, security, performance, consistency, simplicity), the pull request, and the handoff comment that leaves the issue ready for the next session. Use at the start of a session given an issue ("work on #12", "continue GH-15"), before proposing a PR, and when finishing or handing off.
 ---
 
 # A session on an issue
@@ -54,7 +54,8 @@ and `sonnet`, as `/model` lists them; the names change.
 - **No issue given:** the plan's first open item no one else has taken (assigned for its work, not
   for a `needs:` label) is proposed, saying
   why any earlier one is skipped (taken, waiting on something, named for someone else), and the
-  session starts once they confirm. The plan and its order stay `sprint`'s.
+  session starts once they confirm. With a Project, `sprint`'s `plan.ts` lists it.
+  The plan and its order stay `sprint`'s.
 
 1. Read the issue, its comments and its epic:
 
@@ -243,8 +244,8 @@ and `sonnet`, as `/model` lists them; the names change.
    `issues`, Types and fields); this sprint's iteration only if the team put it in this sprint.
 6. **Once the PR is merged,** delete its branch, locally and on GitHub (`git`, After the
    merge), in the same session that hears it's merged. The merge is checked by the command there,
-   which fails unless the PR has merged, not taken from being told. Then tick the issue on the sprint's
-   plan, where it's there, with the PR and any issue the session added beside it. What this step
+   which fails unless the PR has merged, not taken from being told. Then, where the sprint's plan is a
+   checklist, tick the issue there with its PR and any issue the session added beside it. What this step
    meets (a switch or a pull refused or half-applied) is the look back's (step 3): it's the first time
    the checkout changes after the handoff.
 7. Suggest a fresh session for the next issue, naming the plan's next open item no one else has taken:

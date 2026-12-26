@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { argsOf, autolinks, iterations, orgNames, projectOf, repoWowMd, requireCheck, sprintOf } from '../scripts/setup-github.ts';
+import { projectOf } from '../.wow/scripts/front-matter.ts';
+import { argsOf, autolinks, iterations, orgNames, repoWowMd, requireCheck, sprintOf } from '../scripts/setup-github.ts';
 import { fakeGh, node } from './helpers.ts';
 
 const gh = fakeGh((fake) => `answer="${fake}/answer"

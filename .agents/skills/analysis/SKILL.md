@@ -78,8 +78,8 @@ readings. That stands in for "merged" in `session`'s Definition of Done, whose c
 the round of step 5 and the decider's reading stand in for its review, and its tests and test
 environment don't apply. Committing, the PR and deleting the branch are skipped. The look back and the handoff hold: the handoff is the one closing comment, naming the
 follow-ups. The session closes the issue as completed once the decider agrees; "decided to change
-nothing" is completed too. The sprint's plan and the epic's checklist are ticked with the follow-ups
-in place of a PR.
+nothing" is completed too. The epic's checklist is ticked, and the sprint's plan where it's a
+checklist, with the follow-ups in place of a PR.
 
 **Waiting for the decider.** Where the session ends before the decider has read it, the handoff's
 **Left** names the decisions and whose each is, and the decider is assigned with the `needs:` label of

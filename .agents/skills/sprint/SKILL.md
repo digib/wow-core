@@ -92,8 +92,16 @@ technical lead's; scope and order, the product owner's; deadlines and the budget
 ## The sprint's issue
 
 One per sprint, from `.github/ISSUE_TEMPLATE/sprint.yml`, titled as `WOW.md`'s `sprint`'s `issue` says,
-in the current milestone, labelled as `issues` (Labels) says. It holds the plan, the review and the retro; its checklist is the sprint's
-issues in order. Open it when preparing; fill it in as each part happens, not at the end.
+in the current milestone, labelled as `issues` (Labels) says. It holds the plan as agreed, the review and the retro. Open it
+when preparing; fill it in as each part happens, not at the end.
+
+**The plan is the Project's iteration:** each chosen issue's `Iteration`, in `issues`' order.
+[plan.ts](plan.ts) lists it in that order (`node .agents/skills/sprint/plan.ts`): what's open, taken
+or waiting, and the next to take. The This sprint view, which the issue links, shows each one's
+status. A closed issue goes to Done on its own, so nothing is ticked. At planning, `plan.ts --snapshot`
+prints the plan as agreed, posted as a comment on the issue as it prints and never edited after: what
+comes in or leaves is a grooming's comment. Where `WOW.md` names no Project, the plan is the issue's
+checklist instead, in order, ticked as they close.
 
 **A milestone decision is recorded there the day it's made,** as a comment, wherever it was made: a
 milestone created, or work moved between milestones, linking where it was decided and who decided.
@@ -121,7 +129,8 @@ sprint's issue.
    with the rest.
 4. **Each chosen issue** gets this sprint's `Iteration` in the Project, and the Priority the product
    owner gave it (`issues` skill, Setting Priority), in the meeting or recorded the same day;
-   the sprint's issue lists them in order. No assignee yet: an issue is taken by assigning it when its
+   the sprint's issue gets the plan's snapshot as a comment (The sprint's issue;
+   `plan.ts --iteration <title>` before its first day). No assignee yet: an issue is taken by assigning it when its
    work starts (`session`, Starting). The plan names a person only where the issue needs them
    (the designer, the one who knows that code).
 5. **The open decisions:** each gets an owner and a deadline. Decisions made in the meeting go onto
@@ -175,7 +184,8 @@ developer's sprint doesn't churn:
 Written, not a meeting: the technical lead drafts it on the sprint's issue as "Grooming (date)": what set
 it off, what comes in (each Ready), and, unless the plan was done, which planned issue leaves to make room. The
 product owner agrees it there. What comes in gets this sprint's `Iteration`, taken from
-the pool like the rest; what leaves goes back to Ready. The developer reads it, not pulled in. Several
+the pool like the rest; what leaves goes back to Ready. Where the plan is a checklist, it's added or
+struck there. The developer reads it, not pulled in. Several
 in one sprint are a topic for the retro.
 
 ## The review

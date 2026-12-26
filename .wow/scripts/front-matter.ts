@@ -106,6 +106,19 @@ export function ciOn(wowMd: string): boolean {
   throw new Error(`WOW.md's ci "${typeof value === 'string' ? value : '…'}": on, or off with why below (templates/WOW.md)`);
 }
 
+/** The Project the repository plans in: the number given, under the repository's owner, otherwise WOW.md's
+ * `project:` (`<owner>/<number>`); undefined where there's neither, as for a project planning by milestone.
+ * A `project:` that names none (the template's line left as it is, a bare number, an address) is an
+ * error, never taken for no Project. Read by setup-github.ts and sprint's plan.ts */
+export function projectOf(owner: string, number: string | undefined, wowMd: string): { owner: string; number: string } | undefined {
+  if (number) return { owner, number };
+  const setting = parse(wowMd).data.get('project');
+  if (setting === undefined) return undefined;
+  const named = typeof setting === 'string' ? /^([\w.-]+)\/(\d+)$/.exec(setting.trim()) : null;
+  if (!named) throw new Error(`WOW.md's project "${typeof setting === 'string' ? setting : '…'}": write it as <owner>/<number>, e.g. example/3, or remove the line where the project plans by milestone`);
+  return { owner: named[1], number: named[2] };
+}
+
 /** A list setting of WOW.md (`skip`): a list, or a string's words */
 export function list(key: string, file = 'WOW.md'): string[] {
   if (!existsSync(file)) return [];
