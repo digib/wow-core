@@ -51,8 +51,9 @@ Once it's read, an issue goes one of these ways:
   only if it serves that goal.
 - **Kept without a milestone.** That isn't a no: it's not planned for a stage yet. It's read again
   before each sprint.
-- **Taken into a sprint.** The issue is assigned to whoever works on it. A pull request then closes
-  it.
+- **Taken into a sprint.** The issue gets the sprint's iteration on
+  [the board](https://github.com/orgs/digib/projects/6), whose This sprint view shows each issue's
+  state, and is assigned to whoever works on it. A pull request then closes it.
 - **Closed, with a comment saying why:**
   - *Completed:* what it asked is done: a pull request, or for a question, its decisions.
   - *Duplicate:* another issue asks the same, and the comment links it.

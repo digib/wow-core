@@ -3,7 +3,7 @@
 Where wow-core is going, as Now, Next and Later. Now is what's being worked on, Next is what comes
 after it, and Later is the direction beyond. Dates aren't promised, and nothing here is tied to a
 version: every merge is tagged with the next version, so the version a piece of work ends at is known
-only when it ends. The work itself is in this repository's issues and milestones.
+only when it ends. The work itself is in this repository's issues and milestones, and on [its public board](https://github.com/orgs/digib/projects/6), where the current sprint's issues are.
 
 wow-core `1.0.0` is the first public version: the core skills, the scripts a project receives, the
 templates, and the checks that hold them. It's in use in its author's own projects.
