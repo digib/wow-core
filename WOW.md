@@ -4,8 +4,9 @@
 repo: digib/wow-core
 wow: digib/wow-core                     # the core is developed here: it takes wow from nowhere, and
                                         # its lessons for wow are its own issues
-sprint:                                 # planned in digib/wow, whose sprint's issue lists this
-  length: 1 week                        # repository's issues: no sprint's issue here (below)
+project: digib/6                        # the core's public board, its plan by iteration
+sprint:                                 # planned here, in public, for a trial (below)
+  length: 1 week
   starts: Monday
   refinement: none                      # one developer: an issue is made ready when it's taken
 check: node scripts/check.ts            # its steps; pnpm run check runs them through
@@ -35,13 +36,17 @@ project, and where it differs from what it ships.
 
 ## Differences
 
-### `sprint` › The sprint's issue
+### `sprint` › The sprint's issue, in public: a trial, Week 53 to Week 2
 
-wow-core has no sprint's issue of its own. Its sprint is planned by the team that develops it, in
-that team's own repository, digib/wow, which is private. Its newest open issue labelled `sprint` lists
-wow-core's issues in its plan, takes the day's check-in and is where an issue is ticked once its PR
-merges (`gh issue list --repo digib/wow --label sprint`, for the team). A session here reads and
-writes that issue where `session` and `sprint` say "the sprint's issue".
+From Week 53 (28 December 2026) to Week 2 (11 to 17 January 2027), wow-core plans its sprint here, in
+public, on [its Project](https://github.com/orgs/digib/projects/6), as `sprint` asks a project (#126).
+Until then its plan was kept with the developing team's other work, in that team's own repository.
 
-Seen from here, without that repository, the issues are taken in order of their Priority, and an
-issue someone has taken is assigned to them.
+- **Read before posting:** each post on the sprint's issue is read for a project's or a person's name,
+  a private link or words from a private draft. A lesson from a project arrives in general words
+  (`cite-private`).
+- **Check-ins** on days the core is worked, not every day.
+- **What stays with the developing team:** its own plan, in its own repository. It may link this
+  sprint's issue in one line for the core's part; nothing here links back.
+- **At the trial's end,** Week 2's retro: kept, changed or stopped, by the product owner, recorded on
+  #126, and this section says which.
