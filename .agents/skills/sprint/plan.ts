@@ -1,0 +1,168 @@
+#!/usr/bin/env node
+// The sprint's plan as the Project holds it (sprint, Planning): the iteration's issues by Priority, then
+// the cards' position (issues, project.md). Run from the project's root:
+//   node .agents/skills/sprint/plan.ts                   the current iteration's open issues, each one
+//                                                        taken or waiting said, and the next to take
+//   node .agents/skills/sprint/plan.ts --snapshot        the plan as it stands, dated, for the sprint's
+//                                                        issue at planning: posted by a person, never edited
+//   node .agents/skills/sprint/plan.ts --iteration <title>   another iteration, as a planning before its first day
+// The Project is WOW.md's `project:`; where it names none, the plan is the sprint's issue's checklist and
+// this says so. The iteration is the Project's one field of that type, whatever it's named; a Project
+// with two is refused, since which is the sprint can't be told. Taken is assigned for its work; an issue
+// with a `needs:` label is waiting, whoever is assigned (session, Starting). Another repository's issue
+// is named by its reference alone, so its title never reaches a public post, and where WOW.md's
+// `cite-private` is off, not even that (issues, Citing issues). PRs and draft items aren't the plan's. A
+// Project that doesn't show Priority is said, its order then the cards' position alone.
+// It only reads: GitHub refusing is said with the permission it needs, never taken for an empty plan.
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { parse, projectOf } from '../../../.wow/scripts/front-matter.ts';
+import { tokenRefused } from '../../../.wow/scripts/issue-field.ts';
+
+const USAGE = 'Usage: plan.ts [--snapshot] [--iteration <title>]';
+/** The Priority's levels, first first (issues, Types and fields) */
+const LEVELS = ['Urgent', 'High', 'Medium', 'Low'];
+
+interface Iteration { title: string; startDate: string; duration: number; field: { id: string; name: string } }
+interface Item {
+  number: number; title: string; state: string; notPlanned: boolean; repo: string; assignees: string[];
+  labels: string[]; priority?: string; iteration?: Iteration;
+}
+
+const QUERY = `query($owner:String!,$number:Int!,$after:String){repositoryOwner(login:$owner){... on ProjectV2Owner{projectV2(number:$number){
+  url fields(first:50){nodes{... on ProjectV2FieldCommon{name}}} items(first:100,after:$after,orderBy:{field:POSITION,direction:ASC}){pageInfo{hasNextPage endCursor} nodes{
+    content{__typename ... on Issue{number title state stateReason repository{nameWithOwner} assignees(first:10){nodes{login}} labels(first:30){nodes{name}}}}
+    fieldValues(first:30){nodes{__typename ... on ProjectV2ItemFieldIterationValue{title startDate duration field{... on ProjectV2IterationField{id name}}}}}
+    priority:fieldValueByName(name:"Priority"){__typename ... on ProjectV2ItemFieldSingleSelectValue{name}
+      ... on ProjectV2ItemIssueFieldValue{issueFieldValue{... on IssueFieldSingleSelectValue{name}}}}}}}}}}`;
+
+class Refused extends Error {}
+
+function gh(args: string[], project: string): string {
+  try {
+    return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (error) {
+    const err = String((error as { stderr?: string }).stderr ?? '').trim();
+    if (/Could not resolve to a ProjectV2/.test(err)) throw new Refused(`${project}: GitHub has no such Project, or this account can't see it.\n${err}`);
+    if (tokenRefused(err) || /required scopes|INSUFFICIENT_SCOPES|HTTP 40[13]/.test(err)) {
+      throw new Refused(`GitHub refused to read ${project}'s Project: the token needs read access to Projects (a classic token's read:project scope, gh auth refresh -s read:project; a fine-grained token's organisation Projects: Read).\n${err}`);
+    }
+    throw new Refused(`gh ${args.slice(0, 2).join(' ')} failed${err ? `: ${err}` : ''}`);
+  }
+}
+
+/** Every issue on the Project, in the cards' order, a page at a time */
+function items(owner: string, number: string): { url: string; priority: boolean; items: Item[] } {
+  const found: Item[] = [];
+  let url = '';
+  let priority = false;
+  let after: string | undefined;
+  do {
+    const args = ['api', 'graphql', '-f', `query=${QUERY}`, '-f', `owner=${owner}`, '-F', `number=${number}`, ...(after ? ['-f', `after=${after}`] : [])];
+    const project = JSON.parse(gh(args, `${owner}/${number}`)).data?.repositoryOwner?.projectV2;
+    if (!project) throw new Refused(`${owner}/${number}: GitHub has no such Project, or this account can't see it.`);
+    url = project.url;
+    priority ||= project.fields.nodes.some((f: { name?: string }) => f.name === 'Priority');
+    for (const node of project.items.nodes) {
+      const c = node.content;
+      if (c?.__typename !== 'Issue') continue;
+      const iterations = node.fieldValues.nodes.filter((v: { __typename: string }) => v.__typename === 'ProjectV2ItemFieldIterationValue');
+      if (iterations.length > 1) throw new Refused(`${owner}/${number} has more than one iteration field (${iterations.map((v: Iteration) => v.field.name).join(', ')}): which is the sprint can't be told; keep one (issues, project.md).`);
+      found.push({
+        number: c.number, title: c.title, state: c.state, notPlanned: c.stateReason === 'NOT_PLANNED', repo: c.repository.nameWithOwner,
+        assignees: c.assignees.nodes.map((a: { login: string }) => a.login),
+        labels: c.labels.nodes.map((l: { name: string }) => l.name),
+        priority: node.priority?.name ?? node.priority?.issueFieldValue?.name,
+        iteration: iterations[0],
+      });
+    }
+    after = project.items.pageInfo.hasNextPage ? project.items.pageInfo.endCursor : undefined;
+  } while (after);
+  const fields = new Set(found.flatMap((item) => (item.iteration ? [item.iteration.field.id] : [])));
+  if (fields.size > 1) throw new Refused(`${owner}/${number} has more than one iteration field: which is the sprint can't be told; keep one (issues, project.md).`);
+  return { url, priority, items: found };
+}
+
+/** A day as YYYY-MM-DD, in local time, some days after another */
+const plus = (date: string, days: number) => {
+  const d = new Date(`${date}T12:00:00`);
+  d.setDate(d.getDate() + days);
+  return d.toLocaleDateString('sv');
+};
+const current = (it: Iteration, day: string) => it.startDate <= day && day < plus(it.startDate, it.duration);
+const rank = (item: Item) => (item.priority && LEVELS.includes(item.priority) ? LEVELS.indexOf(item.priority) : LEVELS.length);
+const waiting = (item: Item) => item.labels.filter((l) => l.startsWith('needs:'));
+const taken = (item: Item) => item.assignees.length > 0 && waiting(item).length === 0;
+const closedAs = (item: Item) => (item.notPlanned ? 'closed as not planned' : 'closed');
+
+/** "UTC+02:00", the local offset */
+function offset(date: Date): string {
+  const minutes = -date.getTimezoneOffset();
+  const abs = Math.abs(minutes);
+  return `UTC${minutes < 0 ? '-' : '+'}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
+}
+
+function main(): void {
+  const args = process.argv.slice(2);
+  let snapshot = false;
+  let wanted: string | undefined;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--snapshot') snapshot = true;
+    else if (args[i] === '--iteration' && args[i + 1]) wanted = args[++i];
+    else throw new Refused(USAGE);
+  }
+  const wowMd = existsSync('WOW.md') ? readFileSync('WOW.md', 'utf8') : '';
+  const project = projectOf('', undefined, wowMd);
+  if (!project) {
+    console.log("No Project: WOW.md names none (project:), so the plan is the sprint's issue's checklist (sprint, The sprint's issue).");
+    return;
+  }
+  const settings = parse(wowMd).data;
+  const name = `${project.owner}/${project.number}`;
+  const own = (settings.get('repo') as string | undefined) || gh(['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'], name).trim();
+  const citeOthers = settings.get('cite-private') === 'on';
+  const all = items(project.owner, project.number);
+  if (!all.priority) console.error(`${name} shows no Priority field, so the order is the cards' position alone: add the organisation's Priority to the Project (issues, project.md).`);
+  const day = new Date().toLocaleDateString('sv');
+  const chosen = all.items.filter((item) => item.iteration && (wanted ? item.iteration.title === wanted : current(item.iteration, day)));
+  if (!chosen.length) {
+    console.log(`No issue of ${name} is in ${wanted ?? 'the current iteration'}: the planning gives each chosen issue its iteration (sprint, Planning).`);
+    return;
+  }
+  const it = chosen[0].iteration!;
+  // Stable: within a level, the cards' order stays
+  const plan = chosen.map((item, at) => ({ item, at })).sort((a, b) => rank(a.item) - rank(b.item) || a.at - b.at).map(({ item }) => item);
+  const ref = (item: Item) => (item.repo === own ? `#${item.number}` : citeOthers ? `${item.repo}#${item.number}` : "another repository's issue");
+
+  if (snapshot) {
+    const now = new Date();
+    const time = `${now.toLocaleDateString('sv')} ${now.toTimeString().slice(0, 5)} (${offset(now)})`;
+    console.log(`**The plan at planning, ${time}**, from [the Project](${all.url})'s ${it.title}, by ${all.priority ? 'Priority, then ' : ''}the cards' position. Not edited after: what comes in or leaves is a grooming's comment (sprint, Grooming in between).\n`);
+    plan.forEach((item, i) => {
+      const notes = [item.priority ? `\`${item.priority}\`` : 'no Priority', ...(item.state === 'OPEN' ? [] : [closedAs(item)])];
+      console.log(`${i + 1}. ${ref(item)} (${notes.join(', ')})`);
+    });
+    return;
+  }
+
+  console.log(`${it.title} (${it.startDate} to ${plus(it.startDate, it.duration - 1)}) of ${name}, by Priority, then the cards' position:`);
+  const open = plan.filter((item) => item.state === 'OPEN');
+  const width = Math.max(...open.map((item) => ref(item).length)) + 1;
+  for (const item of open) {
+    const why = waiting(item).length ? `waiting: ${waiting(item).join(', ')}` : taken(item) ? `taken by ${item.assignees.map((a) => `@${a}`).join(', ')}` : '';
+    const title = item.repo === own ? item.title : '';
+    console.log(`  ${ref(item).padEnd(width)} ${(item.priority ?? '(none)').padEnd(8)} ${[title, why].filter(Boolean).join(', ')}`);
+  }
+  const closed = plan.filter((item) => item.state !== 'OPEN');
+  if (closed.length) console.log(`Closed: ${closed.map((item) => (item.notPlanned ? `${ref(item)} (not planned)` : ref(item))).join(', ')}`);
+  const next = open.find((item) => !taken(item) && !waiting(item).length);
+  console.log(next ? `Next: ${ref(next)}` : 'Next: none open and untaken: the plan is done early (sprint, Grooming in between)');
+}
+
+try {
+  main();
+} catch (error) {
+  if (!(error instanceof Refused) && !(error instanceof Error && /WOW\.md's project/.test(error.message))) throw error;
+  console.error(error.message);
+  process.exitCode = 1;
+}
