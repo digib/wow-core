@@ -71,7 +71,7 @@ project or agent can edit away. wow's `attribution` is merged the same
 way: empty, keeping Claude Code from adding a line naming itself to a commit or a PR
 (`git`, Commits), its commit line `Co-authored-by:` the agents' own account
 where `WOW.md`'s `agents:` names one. So are wow's other top-level settings, each a single value set to wow's
-and removed once wow drops it: Claude Code's `autoMemoryEnabled`, off (`principles`, 9). `--check` shows
+and removed once wow drops it: Claude Code's `autoMemoryEnabled`, off (`principles`, 1). `--check` shows
 them current, behind or edited there, as it shows a skill; `skip: [.claude/settings.json]` leaves them
 out, and so does skipping any agent's settings file. A rule the project adds (end-to-end tests when pages changed) goes in its own
 `scripts/gate.local.ts`, never in an edited copy: its default export is given the command, the PR

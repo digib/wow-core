@@ -38,6 +38,15 @@ event search, its venues and tickets).
 - **Plans, ideas, one-off analyses and status reports go in issues**, not in the repository. Only what's
   built is documented as built; what's planned is an issue until it is. What a plan asks of today's
   code is a line in the project's architecture skill linking that issue: "Event search keeps venues in one table until #31 decides on maps".
+- **A source a decision rests on** goes in the repository where its licence and confidentiality allow,
+  and is otherwise linked at a lasting address. One that can't be shown there (a private document cited
+  from a public repository) is cited by a description and the role that holds it ("the venues' contract,
+  held by the product owner"), never by a path on a member's computer (`principles`, 1).
+- **A setting the work depends on** goes in a committed file, never only in one computer's
+  configuration.
+- **An outside person's contact details** (a supplier's) go where the project keeps personal data
+  (`privacy`, What's personal data), and the record names the role that holds them.
+- **Another place the project agrees on** (a shared drive, a wiki) is a difference in `WOW.md`.
 - **The architecture is the project's own skill,** `<project>-architecture`, not a document in
   `docs/`: the index links it.
 

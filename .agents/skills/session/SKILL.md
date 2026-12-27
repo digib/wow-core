@@ -13,7 +13,7 @@ A skill `WOW.md` skips (its directory under `skip`) doesn't apply there, nor do 
 wow's words are defined in its [glossary](../documentation/references/glossary.md).
 
 One issue per session. The issue, not the conversation, carries the work between sessions: its
-checklist, its comments and the code. A new session needs only "work on #12". If this session already
+checklist, its comments and the code (`principles`, 1). A new session needs only "work on #12". If this session already
 worked on another issue, say so and suggest starting a fresh one: a long session costs more for every
 message it adds.
 
@@ -127,7 +127,7 @@ and `sonnet`, as `/model` lists them; the names change.
    decided is named as `@login`, with the role and the date (`issues`, Naming people).
 9. A preference or lesson stated on the way goes into the skill or doc of its area, in this branch:
    the project's own, or `WOW.md` where it changes a default. A decision that outlives the issue stays
-   on it, the issue being the record (`principles`), and what it changes (a skill, a setting, the
+   on it, the issue being the record (`principles`, 1), and what it changes (a skill, a setting, the
    code) names the issue where a reader would ask why.
 10. **Tell the person to switch to the cheaper model,** in one line, once the issue is ready and its
     questions are answered or on the issue: "Starting is done: switch to the cheaper model now
