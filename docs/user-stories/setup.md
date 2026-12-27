@@ -62,3 +62,6 @@ by Priority, and only a few steps are left to do by hand
 - [x] `AC.8.1.8` Where `WOW.md` names no Project, its step is said to be skipped and the setup passes
 - [x] `AC.8.1.9` A Project GitHub refuses to read or change names the permission it needs, the
   project scope
+- [x] `AC.8.1.10` `adoption`'s github.md says how the organisation admin makes the Project before the
+  setup, in the organisation's Projects page or by `gh project create`, and names it in `WOW.md`'s
+  `project:`; the setup makes no Project

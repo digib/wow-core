@@ -2,7 +2,7 @@
  * @userStory Story 2: The board shows where each issue is
  * @covers AC.2.1.7
  * @userStory Story 8: The Project is set up by API
- * @covers AC.8.1.1 AC.8.1.2 AC.8.1.3 AC.8.1.4 AC.8.1.5 AC.8.1.6 AC.8.1.7 AC.8.1.8 AC.8.1.9
+ * @covers AC.8.1.1 AC.8.1.2 AC.8.1.3 AC.8.1.4 AC.8.1.5 AC.8.1.6 AC.8.1.7 AC.8.1.8 AC.8.1.9 AC.8.1.10
  */
 // setup-github.ts's Project: what it reads of it in one GraphQL query, the views it makes (REST's
 // views endpoint, the only one that sets a view's grouping, columns and sort), the ones it compares and
@@ -260,4 +260,16 @@ test("where WOW.md names no Project, its step is said to be skipped and the setu
   assert.equal(r.status, 0, r.err);
   assert.match(r.out, /^No Project: its step is skipped/m);
   assert.doesNotMatch(gh.calls(), /repositoryOwner|projectsV2/);
+});
+
+test("adoption's github.md says how the organisation admin makes the Project before the setup, which makes none", () => {
+  const steps = readFileSync(join(wow, '.agents/skills/adoption/github.md'), 'utf8').replace(/\s+/g, ' ');
+  const made = /- \[ \] The Project, made by an organisation admin before the setup.*?(?=- \[ \])/.exec(steps)?.[0] ?? '';
+  assert.match(made, /organisation's Projects page/);
+  assert.match(made, /`gh project create --owner <org> --title "<product>"`/);
+  assert.match(made, /`project: <org>\/<number>`/);
+  // It comes before the setup's own step
+  assert.ok(steps.indexOf(made) < steps.indexOf('node scripts/setup-github.ts'));
+  const source = readFileSync(join(wow, 'scripts/setup-github.ts'), 'utf8');
+  assert.doesNotMatch(source, /createProjectV2\b|project', 'create'/, 'the setup makes no Project');
 });

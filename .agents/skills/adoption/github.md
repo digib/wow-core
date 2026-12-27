@@ -7,6 +7,10 @@ its adoption, by script where GitHub's API allows and by hand where it doesn't.
       ([Types and fields](../issues/SKILL.md#types-and-fields)), in Organization settings →
       Planning. GitHub gives new organisations these; an organisation's admin turns them on where
       they're missing.
+- [ ] The Project, made by an organisation admin before the setup, where the team has none: in the
+      organisation's Projects page (New project, from a blank table), or
+      `gh project create --owner <org> --title "<product>"`. Its number goes in `WOW.md`'s
+      `project: <org>/<number>`, in each repository whose issues go on it. The setup makes the rest.
 - [ ] `node scripts/setup-github.ts <owner>/<repo> [project number] ../<project>/WOW.md`: checks the types and fields, the
       labels (`milestone: none` and `milestone: no goal yet` among them; type labels only where the organisation has no types),
       `epic` on the open issues that have sub-issues, a `team:` label for each role `WOW.md`'s `roles` agreed (run again after a

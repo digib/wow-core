@@ -96,6 +96,7 @@ setup, does the few steps it leaves by hand, and runs it again after a later syn
 
 | Step | Who | What they do and see | Criteria |
 | --- | --- | --- | --- |
+| 0 | An organisation admin | Makes the team's Project, empty, as `adoption`'s github.md says, and names it in `WOW.md`'s `project:` | `AC.8.1.10` |
 | 1 | An organisation admin | Runs the setup with a token that may not read the organisation's issue fields; it stops before anything is made, naming the permission | `AC.7.1.1`, `AC.7.1.10` |
 | 2 | An organisation admin | Runs it with the right token; the labels, `team:` labels, epics' label, autolinks and ruleset are made, and a missing issue field is named with where it's added | `AC.7.1.2`, `AC.7.1.3`, `AC.7.1.4`, `AC.7.1.5`, `AC.7.1.6`, `AC.7.1.7`, `AC.7.1.8` |
 | 3 | An organisation admin | Sees the Project's Iteration field, Priority, Status options and views made, and the workflows it leaves by hand named with their pages | `AC.8.1.1`, `AC.8.1.2`, `AC.8.1.3`, `AC.8.1.6`, `AC.8.1.7`, `AC.2.1.7` |
@@ -108,12 +109,13 @@ setup, does the few steps it leaves by hand, and runs it again after a later syn
 
 ### Try it: a project set up on GitHub
 
-In a repository that syncs wow, with a new, empty Project of its organisation named in `WOW.md`'s
-`project:`, and `gh` signed in as an organisation admin with the project scope
+In a repository that syncs wow, with `gh` signed in as an organisation admin with the project scope
 (`gh auth refresh -s project`).
 
-1. `node scripts/setup-github.ts <owner>/<repo>`. It lists what it made and ends with what's left by
+1. `gh project create --owner <org> --title "<product>"`, and its number in `WOW.md`'s
+   `project: <org>/<number>`.
+2. `node scripts/setup-github.ts <owner>/<repo>`. It lists what it made and ends with what's left by
    hand.
-2. Open the Project. Its views are the ones `node .wow/scripts/project.ts` prints, each with its filter
+3. Open the Project. Its views are the ones `node .wow/scripts/project.ts` prints, each with its filter
    and grouping, and Priority is a field.
-3. Run it again. Each thing is said to exist, and nothing is made twice.
+4. Run it again. Each thing is said to exist, and nothing is made twice.
