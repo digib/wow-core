@@ -60,6 +60,7 @@
       "Edit(~/.git-credentials)",
       "Edit(~/.netrc)",
       "Edit(~/.claude/projects/**/memory/**)",
+      "mcp__claude-vscode__suggestSession",
       "Bash(gh auth token*)",
       "Bash(gh auth status*--show-token*)",
       "Bash(gh auth status* -t)",
