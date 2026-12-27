@@ -57,5 +57,10 @@ learn.chatgpt.com that month. A session under Codex trying each refusal is still
   turned on by each person (`[features]`'s `memories`, or the app's settings), and wow leaves them
   off ([memories](https://learn.chatgpt.com/docs/customization/memories.md), read 27 December 2026).
   The sync writes no `.codex/config.toml`, so one a person turns on isn't covered.
+- **A tool suggesting a session:** none is documented for Codex, only sessions and cloud tasks the
+  person starts ([IDE extension](https://learn.chatgpt.com/docs/ide),
+  [cloud](https://learn.chatgpt.com/codex/cloud), read 27 December 2026). So nothing is denied here,
+  unlike Claude Code's adapter, which denies Claude Code's own; the `session` skill's rule (Finishing
+  7) holds alone.
 - **Choosing a model for a step and subagents** are Codex's own (`.codex/agents/`, a model per agent),
   not set by wow ([subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)).
