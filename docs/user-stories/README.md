@@ -10,6 +10,7 @@ of them can be. A new one comes with the story that needs it.
 
 - **A product owner:** owns what's built and in which order, and what the project's repository shows.
 - **A developer:** takes an issue from the sprint's plan and builds it, with a coding agent's session.
+- **A sponsor:** whom the team answers to, outside it: agrees each stage's goal and reads the Roadmap.
 - **A reviewer:** approves and merges a PR: anyone but its author whom the project's review asks
   for, whatever their role, a code owner among them (`git`, Review).
 
@@ -22,3 +23,4 @@ of them can be. A new one comes with the story that needs it.
 | 3: Work for a later session is on an issue | [sessions.md](sessions.md) | |
 | 4: What the project needs is in its record, not on one computer | [records.md](records.md) | |
 | 5: Every open issue is placed | [milestones.md](milestones.md) | |
+| 6: A stage's goal is written once | [milestones.md](milestones.md) | [A stage ends](journeys.md#a-stage-ends) |
