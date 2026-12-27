@@ -7,18 +7,28 @@ Status, its workflows and Insights, and the command that sets an issue's Status 
 
 ## Its views
 
-Their grouping and sort are set by hand, which GitHub's API can't; their layout and filter it sets
-(`updateProjectV2View`):
+Each view answers one question for one role. What each one is, its layout, filter, grouping and the
+fields it shows, is `.wow/scripts/project.ts`, which `setup-github.ts` makes them from: it makes each
+one a Project hasn't, by its name, and names how one that's there differs without changing it
+(digib/wow-core#141). `node .wow/scripts/project.ts` prints them.
 
-| View | Layout | Shows | For |
-| --- | --- | --- | --- |
-| This sprint | Board by Status | Iteration = current | Everyone, daily |
-| Ready | Table grouped by Priority, ordered by hand | Status = Ready, no iteration, `-label:sprint` | The product owner, at planning |
-| Backlog | Table grouped by Priority, ordered by hand | Status = Backlog, no iteration, `-label:sprint` | The product owner |
-| To assess | Table | `label:"needs: assessment"` | The technical lead, before refinement |
-| Waiting on me | Table | `label:"needs: product owner"`, `"needs: designer"` or `"needs: sponsor"` | The product owner, the designer, the sponsor |
-| Roadmap | Roadmap by iteration, grouped by milestone, Target date as its marker | Open and recently closed, `-closed:<@today-14d -label:sprint -label:epic -label:"milestone: none" -label:"milestone: no goal yet"` | The sponsor |
-| Epics | Table | Issues with sub-issues, their progress | The lead |
+| View | What it answers | Who reads it, and when |
+| --- | --- | --- |
+| This sprint | Where is this sprint's work right now? | Everyone, daily; the sprint's issue links it |
+| Ready | What can the next sprint take, and in which order? | The product owner, at planning and grooming |
+| Backlog | What's wanted but not ready yet, in rough order? | The product owner, as needs come up |
+| To assess | What still needs the technical lead's assessment before it can be Ready? | The technical lead, before refinement |
+| Waiting on me | What's blocked until I answer? | The product owner, the designer, the sponsor |
+| Roadmap | Where does each stage (milestone) stand? | The sponsor; one sentence of it at the review |
+| Epics | Which goals bigger than a sprint are open, and how far along is each? | The technical lead, at planning and review |
+
+The Roadmap's dates are set in its page: the Iteration field as its span, Target date as its marker,
+and its zoom.
+
+**A Project for several repositories:** a team whose work spans repositories (a product's code, its
+infrastructure, its business side) keeps one Project for them all. Each repository runs
+`setup-github.ts` with the same `project:`, for its own labels, which the views' filters read; the
+Project's steps make nothing twice. Its Auto-add to project workflow is set for each of them.
 
 **A stage's goal** is its milestone's one sentence, read on the Roadmap (`issues`, Milestone). A
 milestone's progress is its own open and closed counts, not the view's, which drops what closed over
@@ -34,6 +44,34 @@ Project's description holds it, the Roadmap view's number for `<n>`:
 
 Each epic is a group with its sub-issues' progress, and a span drawn from their iterations
 (digib/wow-core#104, Decision 3).
+
+## What GitHub's APIs make of it
+
+Read from GitHub's GraphQL schema and its REST reference for Projects, and tried on a Project and read
+back, on 27 December 2026 (digib/wow-core#141):
+
+- **A view,** with its layout, filter, visible fields, grouping, board columns and sort: REST's
+  `POST /orgs/{org}/projectsV2/{number}/views`, or for a personal account's Project
+  `POST /users/{user_id}/projectsV2/{number}/views`, at the account's numeric id. It makes a second view of a name that's already
+  there, so the names are read first. Some fields can't sort a view (Updated, for one).
+- **A view's name, layout, filter and visible fields, changed later:** GraphQL's `updateProjectV2View`.
+  Not its grouping or sort, so a view is regrouped in its page, or deleted (`deleteProjectV2View`) and
+  made again.
+- **Status's options:** `updateProjectV2Field` with `singleSelectOptions`, the whole list each time.
+  An option sent with its `id` keeps it, and its items keep their Status; one sent without is new.
+  After options are replaced, check that the Item closed and Pull request merged workflows still set
+  Done: they were found off once after a replacement, the cause not confirmed.
+- **The Iteration field:** `createProjectV2Field`, with its first iterations.
+- **An organisation's issue field on the Project,** Priority among them: `createProjectV2IssueField`.
+  A public Project refuses to hold one that's visible to the organisation only, so the field is made
+  public first, in the organisation's settings.
+- **Read, all of it:** each view's filter, grouping, columns and sort, and each workflow's name and
+  whether it's on.
+
+**In the Project's pages only:** turning a workflow on or off, and what it sets (the API reads them and
+deletes one, nothing more; it lists a workflow only once it's been set up in the page, so one missing
+from its list was never set up), a Roadmap's dates, markers and zoom (the view's for everyone only
+once View → Save view is confirmed), and Insights' charts.
 
 **The order is Priority, then the cards' position.** The Ready and Backlog views are grouped by
 Priority, with no sort, so within each group they keep the order their items are dragged into: the
@@ -66,12 +104,15 @@ or No Status is named by `plan.ts` with the command that sets it Ready (`sprint`
 
 ## Its workflows and Insights
 
-Its built-in workflows: **Auto-add to project** (new issues from the team's repositories),
-**Item closed → Done** and **Pull request merged → Done**, **Item reopened → In progress**.
+Its built-in workflows (`project.ts` lists them): **Auto-add to project** (new issues from each
+repository whose issues go on the Project),
+**Item added to project → Backlog**, **Item closed → Done** and **Pull request merged → Done**,
+**Item reopened → In progress**. `setup-github.ts` names each that's off, or that GitHub's API can't
+read yet, since it reads one only once it's been set up in the page.
 **Auto-archive items stays off:** Insights doesn't count archived items, so archiving would take
 closed issues out of the chart below, and the Roadmap's filter already drops what closed over two
 weeks ago. GitHub's API can't turn a workflow off; it's done on the workflow's page
-(digib/wow-core#167). And its
+(digib/wow-core#167), and `setup-github.ts` warns where it's on. And its
 **Insights**: a chart of issues closed per iteration, filtered
 `-label:sprint`: what closed, never a cap on the next plan (`sprint`, Planning 3), since a sprint of
 small or moved-over issues isn't a pace. No estimates, story points or velocity, and no number per

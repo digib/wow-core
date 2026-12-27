@@ -5,6 +5,7 @@
 | [Work across two repositories](#work-across-two-repositories) | a product owner | `issues-gate` |
 | [A sprint on the board](#a-sprint-on-the-board) | a product owner, a developer, a reviewer | `status`, `plan` |
 | [A stage ends](#a-stage-ends) | a sponsor, a product owner | `stage-goal` |
+| [A project set up on GitHub](#a-project-set-up-on-github) | an organisation admin | `setup-github` |
 
 ## Work across two repositories
 
@@ -87,3 +88,34 @@ says, two open milestones, and `gh` signed in.
 2. Open the Roadmap view, then the epics' link from `project.md` with the view's number. The link
    shows each epic as a group with its progress, and its filter box holds the Roadmap's whole filter.
 3. On the Project's Workflows page, Auto-archive items is Off.
+
+## A project set up on GitHub
+
+A project has synced wow and its `WOW.md` names a new, empty Project. The organisation admin runs the
+setup, does the few steps it leaves by hand, and runs it again after a later sync.
+
+| Step | Who | What they do and see | Criteria |
+| --- | --- | --- | --- |
+| 0 | An organisation admin | Makes the team's Project, empty, as `adoption`'s github.md says, and names it in `WOW.md`'s `project:` | `AC.8.1.10` |
+| 1 | An organisation admin | Runs the setup with a token that may not read the organisation's issue fields; it stops before anything is made, naming the permission | `AC.7.1.1`, `AC.7.1.10` |
+| 2 | An organisation admin | Runs it with the right token; the labels, `team:` labels, epics' label, autolinks and ruleset are made, and a missing issue field is named with where it's added | `AC.7.1.2`, `AC.7.1.3`, `AC.7.1.4`, `AC.7.1.5`, `AC.7.1.6`, `AC.7.1.7`, `AC.7.1.8` |
+| 3 | An organisation admin | Sees the Project's Iteration field, Priority, Status options and views made, and the workflows it leaves by hand named with their pages | `AC.8.1.1`, `AC.8.1.2`, `AC.8.1.3`, `AC.8.1.6`, `AC.8.1.7`, `AC.2.1.7` |
+| 4 | An organisation admin | Without the repository's Administration permission, sees the autolink and ruleset refused with the permission named, the rest still made, and the setup failing at its end | `AC.7.1.9` |
+| 5 | An organisation admin | Regroups a view by hand, then runs the setup again; nothing is made twice, and the regrouped view is named as differing from wow's, not changed | `AC.8.1.4`, `AC.7.1.4` |
+| 6 | An organisation admin | Prints `project.ts`'s views; they're what the setup made, and `project.md` says what each is for | `AC.8.1.5` |
+| 7 | An organisation admin | Without the project scope, sees the Project's step refused with the scope named; in a project with no Project, sees the step skipped and the setup passing | `AC.8.1.9`, `AC.8.1.8` |
+
+**Tests** (walking it): `tests/setup-github.test.ts`
+
+### Try it: a project set up on GitHub
+
+In a repository that syncs wow, with `gh` signed in as an organisation admin with the project scope
+(`gh auth refresh -s project`).
+
+1. `gh project create --owner <org> --title "<product>"`, and its number in `WOW.md`'s
+   `project: <org>/<number>`.
+2. `node scripts/setup-github.ts <owner>/<repo>`. It lists what it made and ends with what's left by
+   hand.
+3. Open the Project. Its views are the ones `node .wow/scripts/project.ts` prints, each with its filter
+   and grouping, and Priority is a field.
+4. Run it again. Each thing is said to exist, and nothing is made twice.

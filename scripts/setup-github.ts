@@ -3,7 +3,8 @@
 // and fields, makes the labels (type labels only where there are no issue types), labels the open
 // issues with sub-issues `epic`, makes a `team:` label for each role the WOW.md agreed
 // (and `needs: designer` with a designer), and makes its Project's Iteration field of the sprint's
-// length, from its next first day (WOW.md's sprint), and for each tracker's key the autolink that
+// length, from its next first day (WOW.md's sprint), the organisation's Priority on it, wow's Status
+// options and views, and names the workflows wow needs that are off (#141); and for each tracker's key the autolink that
 // links it there (WOW.md's keys), and where WOW.md's ci is on, the ruleset requiring wow's check (wow-check.yml) on
 // the default branch. Safe to run again: what exists is left as it is,
 // but a week label, the sprint's before digib/wow#439, is renamed sprint.
@@ -21,7 +22,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { keysOf } from '../.wow/scripts/check-message.ts';
 import { ciOn, parse, projectOf } from '../.wow/scripts/front-matter.ts';
 import { tokenLacks, tokenRefused } from '../.wow/scripts/issue-field.ts';
-import { lacks } from '../.wow/scripts/status.ts';
+import { OFF, ORDER, type View, VIEWS, WORKFLOWS as NEEDED } from '../.wow/scripts/project.ts';
+import { gh as projectGh, lacks } from '../.wow/scripts/status.ts';
 
 const gh = (...args: string[]) => execFileSync('gh', args, { encoding: 'utf8' }).trim();
 
@@ -36,6 +38,19 @@ export function orgNames(owner: string, what: 'issue-types' | 'issue-fields'): s
     if (/\(HTTP 404\)/.test(err)) return '';
     if (tokenRefused(err)) throw new Error(tokenLacks(owner, what === 'issue-types' ? 'Issue types' : 'Issue fields'));
     throw new Error(`Couldn't read ${owner}'s ${what.replace('-', ' ')}: ${err || (error as Error).message}`);
+  }
+}
+
+/** The node id of an organisation's issue field by its name: '' where there's none, or the owner is a
+ * personal account (404); a refused read names the permission it needs, never taken for none */
+export function orgFieldId(owner: string, name: string): string {
+  try {
+    return execFileSync('gh', ['api', `orgs/${owner}/issue-fields`, '--jq', `.[] | select(.name == "${name}") | .node_id`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  } catch (error) {
+    const err = String((error as { stderr?: string }).stderr ?? '').trim();
+    if (/\(HTTP 404\)/.test(err)) return '';
+    if (tokenRefused(err)) throw new Error(tokenLacks(owner, 'Issue fields'));
+    throw new Error(`Couldn't read ${owner}'s issue fields: ${err || (error as Error).message}`);
   }
 }
 
@@ -178,6 +193,170 @@ export function requireCheck(repo: string, wowMd: string): string {
   return `Ruleset ${CHECK} created: ${branch} takes a PR only once ${CHECK} passes${changelog ? ', GitHub Actions bypassing it for CHANGELOG.md' : ''}`;
 }
 
+interface Option { id?: string; name: string; color: string; description: string }
+interface Field { id: string; databaseId: number; name: string; dataType: string; options?: Option[] }
+interface ProjectView { name: string; layout: View['layout']; filter: string; groupBy?: string; columns?: string; sort: [string, string][] }
+interface Project { id: string; owner: 'Organization' | 'User'; userId?: number; fields: Field[]; views: ProjectView[]; workflows: { name: string; enabled: boolean }[] }
+
+/** What setup-github.ts reads of a Project, in one query: its fields, views and workflows */
+const PROJECT = `query($owner:String!,$number:Int!){repositoryOwner(login:$owner){__typename ... on User{databaseId} ... on ProjectV2Owner{projectV2(number:$number){id
+  fields(first:50){nodes{... on ProjectV2FieldCommon{id databaseId name dataType} ... on ProjectV2SingleSelectField{options{id name color description}}}}
+  views(first:50){nodes{name layout filter groupByFields(first:1){nodes{... on ProjectV2FieldCommon{name}}}
+    verticalGroupByFields(first:1){nodes{... on ProjectV2FieldCommon{name}}} sortByFields(first:5){nodes{direction field{... on ProjectV2FieldCommon{name}}}}}}
+  workflows(first:50){nodes{name enabled}}}}}}`;
+
+/** The Project read from GitHub's answer to PROJECT */
+export function readProject(answer: string): Project {
+  const owner = JSON.parse(answer).data?.repositoryOwner;
+  if (!owner?.projectV2) throw new Error("GitHub has no such Project, or this account can't see it");
+  const p = owner.projectV2;
+  const first = (list: { nodes: { name: string }[] }) => list.nodes[0]?.name;
+  return {
+    id: p.id,
+    owner: owner.__typename,
+    // A personal account's views are made at its numeric id (GitHub's REST reference)
+    ...(owner.databaseId ? { userId: owner.databaseId } : {}),
+    fields: p.fields.nodes.filter((f: Field) => f.name).map(({ id, databaseId, name, dataType, options }: Field) => ({ id, databaseId, name, dataType, ...(options ? { options } : {}) })),
+    views: p.views.nodes.map((v: { name: string; layout: string; filter: string | null; groupByFields: never; verticalGroupByFields: never; sortByFields: { nodes: { direction: string; field: { name: string } }[] } }) => ({
+      name: v.name,
+      layout: v.layout.replace(/_LAYOUT$/, '').toLowerCase() as View['layout'],
+      filter: v.filter ?? '',
+      groupBy: first(v.groupByFields),
+      columns: first(v.verticalGroupByFields),
+      sort: v.sortByFields.nodes.map((s) => [s.field.name, s.direction.toLowerCase()] as [string, string]),
+    })),
+    workflows: p.workflows.nodes,
+  };
+}
+
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** How a view that's there differs from wow's, a phrase each: its layout, filter, grouping, columns and sort */
+function differences(there: ProjectView, wanted: View): string[] {
+  const named = (a?: string, b?: string) => (a ?? '').toLowerCase() === (b ?? '').toLowerCase();
+  const out: string[] = [];
+  if (there.layout !== wanted.layout) out.push(`its layout is ${there.layout}, wow's ${wanted.layout}`);
+  if (there.filter.trim() !== wanted.filter) out.push(`its filter is "${there.filter}", wow's "${wanted.filter}"`);
+  if (!named(there.groupBy, wanted.groupBy)) out.push(`it's grouped by ${there.groupBy ?? 'nothing'}, wow's by ${wanted.groupBy ?? 'nothing'}`);
+  if (!named(there.columns, wanted.columns)) out.push(`its columns are ${there.columns ?? 'none'}, wow's ${wanted.columns ?? 'none'}`);
+  if (there.sort.length) out.push(`it's sorted by ${there.sort.map(([field]) => field).join(', ')}, wow's by nothing, which keeps the order by hand`);
+  return out;
+}
+
+/** The views to make on a Project, each with the body GitHub's REST views endpoint takes, and a line for
+ * each of wow's that's there and differs, or can't be made: a view there is never changed (AC.8.1.4) */
+export function viewSteps(project: Project, views = VIEWS): { make: { name: string; body: Record<string, unknown> }[]; lines: string[] } {
+  const field = (name: string) => project.fields.find((f) => same(f.name, name));
+  const make: { name: string; body: Record<string, unknown> }[] = [];
+  const lines: string[] = [];
+  for (const view of views) {
+    const there = project.views.find((v) => same(v.name, view.name));
+    if (there) {
+      const differs = differences(there, view);
+      if (differs.length) lines.push(`View "${view.name}" differs from wow's: ${differs.join('; ')}; change it in the Project's page (issues, project.md)`);
+      continue;
+    }
+    const missing = [...new Set([...(view.fields ?? []), view.groupBy, view.columns].filter((name): name is string => !!name && !field(name)))];
+    if (missing.length) {
+      lines.push(`View "${view.name}" not made: the Project has no ${missing.join(', ')} field${missing.length > 1 ? 's' : ''}`);
+      continue;
+    }
+    const id = (name: string) => field(name)!.databaseId;
+    make.push({ name: view.name, body: {
+      name: view.name, layout: view.layout, filter: view.filter,
+      // A Roadmap's visible fields don't apply (GitHub's REST reference)
+      ...(view.fields && view.layout !== 'roadmap' ? { visible_fields: view.fields.map(id) } : {}),
+      ...(view.groupBy ? { group_by: [id(view.groupBy)] } : {}),
+      ...(view.columns ? { vertical_group_by: [id(view.columns)] } : {}),
+    } });
+  }
+  if (!make.length && !lines.length) lines.push("The Project's views are wow's");
+  return { make, lines };
+}
+
+const COLORS: Record<string, string> = { Backlog: 'GRAY', Ready: 'BLUE', 'In progress': 'YELLOW', 'In review': 'ORANGE', Done: 'PURPLE' };
+/** A new Project's Status options, as GitHub makes them, and wow's they become */
+const DEFAULTS = ['Todo', 'In Progress', 'Done'];
+
+/** Status's options made wow's, or undefined where wow's five are there in any case (AC.2.1.7): each
+ * option there kept as it is, with its id, so its items keep their Status; a new Project's three
+ * defaults renamed to Backlog, In progress and Done; wow's missing ones added in order, a project's own after */
+export function statusOptions(options: Option[]): Option[] | undefined {
+  if (options.length === DEFAULTS.length && options.every((o, i) => o.name === DEFAULTS[i])) {
+    options = options.map((o, i) => ({ ...o, name: ['Backlog', 'In progress', 'Done'][i], color: COLORS[['Backlog', 'In progress', 'Done'][i]] }));
+  } else if (!lacks(options.map((o) => o.name)).length) return undefined;
+  const wows = ORDER.map((name) => options.find((o) => same(o.name, name)) ?? { name, color: COLORS[name], description: '' });
+  return [...wows, ...options.filter((o) => !ORDER.some((name) => same(o.name, name)))];
+}
+
+const WORKFLOWS = "(the Project's ⋯ → Workflows; issues, project.md)";
+/** A line for each workflow wow needs that's off, or that GitHub's API doesn't read yet (it reads one only
+ * once it's been set up in the page), and for Auto-archive on; no API turns one on or off (AC.8.1.6) */
+export function workflowLines(workflows: { name: string; enabled: boolean }[]): string[] {
+  const lines: string[] = [];
+  for (const [name, what] of NEEDED) {
+    const there = workflows.find((w) => same(w.name, name));
+    if (!there) lines.push(`Workflow ${name}: turn it on, ${what} ${WORKFLOWS}`);
+    else if (!there.enabled) lines.push(`Workflow ${name} is off: turn it on, ${what} ${WORKFLOWS}`);
+  }
+  if (workflows.some((w) => same(w.name, OFF) && w.enabled)) lines.push(`Workflow ${OFF} is on: turn it off, since Insights doesn't count archived items ${WORKFLOWS}`);
+  return lines.length ? lines : ["The Project's workflows wow needs are on"];
+}
+
+/** The Project's setup, a line said as each step is done: its Priority, Status's options, Iteration field,
+ * views and workflows, read before anything is made. A refused read stops it; a refused change is said
+ * with the permission it needs and the rest still done, and it answers false at its end (AC.8.1.9) */
+function setupProject(where: { owner: string; number: string }, sprint: ReturnType<typeof sprintOf>, say: (line: string) => void, warn: (line: string) => void): boolean {
+  let done = true;
+  const step = (change: () => void) => { try { change(); } catch (error) { warn((error as Error).message); done = false; } };
+  const name = `${where.owner}/${where.number}`;
+  const mutate = (query: string, variables: Record<string, unknown>) =>
+    JSON.parse(projectGh(['api', 'graphql', '--input', '-'], name, true, undefined, JSON.stringify({ query, variables }))).data;
+  const project = readProject(projectGh(['api', 'graphql', '-f', `query=${PROJECT}`, '-f', `owner=${where.owner}`, '-F', `number=${where.number}`], name));
+
+  // The organisation's Priority, which plan.ts orders by (#126)
+  if (project.fields.some((f) => same(f.name, 'Priority'))) say("The Project's Priority: there");
+  else step(() => {
+    const issueFieldId = orgFieldId(where.owner, 'Priority');
+    if (issueFieldId) {
+      const made = mutate('mutation($projectId:ID!,$issueFieldId:ID!){createProjectV2IssueField(input:{projectId:$projectId,issueFieldId:$issueFieldId}){projectV2Field{... on ProjectV2FieldCommon{databaseId name}}}}', { projectId: project.id, issueFieldId });
+      project.fields.push({ id: '', databaseId: made.createProjectV2IssueField.projectV2Field.databaseId, name: 'Priority', dataType: 'SINGLE_SELECT' });
+      say("The Project's Priority added, the organisation's issue field");
+    } else say(`The Project's Priority: not added, since ${where.owner} has no Priority issue field (a personal account has none)`);
+  });
+
+  // Status's options, each one there keeping its id (AC.2.1.7)
+  const status = project.fields.find((f) => same(f.name, 'Status') && f.options);
+  const options = status && statusOptions(status.options!);
+  if (!status) say("The Project has no Status field: its options are skipped");
+  else if (!options) say("The Project's Status has wow's options");
+  else step(() => {
+    mutate('mutation($fieldId:ID!,$options:[ProjectV2SingleSelectFieldOptionInput!]){updateProjectV2Field(input:{fieldId:$fieldId,singleSelectOptions:$options}){projectV2Field{... on ProjectV2FieldCommon{name}}}}', { fieldId: status.id, options });
+    say(`The Project's Status options made wow's: ${options.map((o) => o.name).join(', ')}; check the Item closed and Pull request merged workflows still set Done (the Project's ⋯ → Workflows)`);
+  });
+
+  // The Iteration field, the sprints (issues, project.md, The iteration)
+  if (project.fields.some((f) => f.dataType === 'ITERATION')) say("The Project's Iteration field exists");
+  else step(() => {
+    const sprints = iterations(sprint);
+    mutate('mutation($projectId:ID!,$config:ProjectV2IterationFieldConfigurationInput!){createProjectV2Field(input:{projectId:$projectId,dataType:ITERATION,name:"Iteration",iterationConfiguration:$config}){projectV2Field{... on ProjectV2IterationField{databaseId name}}}}',
+      { projectId: project.id, config: { startDate: sprints[0].startDate, duration: sprint.days, iterations: sprints } });
+    say(`The Project's Iteration field created: four sprints of ${sprint.days / 7} week${sprint.days > 7 ? 's' : ''} from ${sprints[0].startDate}; add more in the Project's settings before they run out`);
+  });
+
+  // The views, made by REST, the only API that sets a view's grouping and columns (#141)
+  const { make, lines } = viewSteps(project);
+  const views = project.userId ? `users/${project.userId}` : `orgs/${where.owner}`;
+  for (const { name: view, body } of make) step(() => {
+    projectGh(['api', '-X', 'POST', `${views}/projectsV2/${where.number}/views`, '--input', '-'], name, true, undefined, JSON.stringify(body));
+    say(`View "${view}" made`);
+  });
+  for (const line of lines) say(line);
+  for (const line of workflowLines(project.workflows)) say(line);
+  say("By hand (GitHub's API can't): Auto-add to project for each repository whose issues go on the Project, a Roadmap's dates, markers and zoom, and Insights' chart, as the adoption skill's github.md says");
+  return done;
+}
+
 /** The WOW.md on the repository's default branch: '' only where GitHub answers there's none (404: an
  * adoption not merged yet); any other failure is an error, never taken for a WOW.md without settings */
 export function repoWowMd(repo: string): string {
@@ -294,24 +473,11 @@ function main(): number | undefined {
   }
 
   if (!project) {
-    console.log("No Project: its Iteration field is skipped (no number given, and no project: in the WOW.md), as for a project planning by milestone");
+    console.log("No Project: its step is skipped (no number given, and no project: in the WOW.md), as for a project planning by milestone");
     return;
   }
-  const projectId = gh('project', 'view', project.number, '--owner', project.owner, '--format', 'json', '--jq', '.id');
-  const projectFields = gh('project', 'field-list', project.number, '--owner', project.owner, '--format', 'json', '--jq', '.fields[].name').split('\n');
-  // wow's Status options, named where the Project lacks any, never made: GitHub's API can't (#159)
-  const statuses = gh('project', 'field-list', project.number, '--owner', project.owner, '--format', 'json', '--jq', '.fields[] | select(.name=="Status") | .options[].name');
-  const missing = lacks(statuses.split('\n').filter(Boolean));
-  console.log(missing.length ? `The Project's Status has no ${missing.map((n) => `"${n}"`).join(', ')}: rename its options to wow's, by hand (adoption, github.md)` : "The Project's Status has wow's options");
-  if (projectFields.includes('Iteration')) {
-    console.log("The Project's Iteration field exists");
-    return;
+  try { if (!setupProject(project, sprint, (line) => console.log(line), (line) => console.error(line))) process.exitCode = 1; } catch (error) {
+    console.error((error as Error).message);
+    process.exitCode = 1;
   }
-  const sprints = iterations(sprint);
-  const listed = sprints.map((it) => `{title:"${it.title}",startDate:"${it.startDate}",duration:${it.duration}}`).join(',');
-  gh('api', 'graphql', '-f', `query=mutation{createProjectV2Field(input:{projectId:"${projectId}",dataType:ITERATION,name:"Iteration",
-  iterationConfiguration:{startDate:"${sprints[0].startDate}",duration:${sprint.days},iterations:[${listed}]}}){projectV2Field{... on ProjectV2IterationField{name}}}}`,
-  '--jq', '.data.createProjectV2Field.projectV2Field.name');
-  console.log(`The Project's Iteration field created: four sprints of ${sprint.days / 7} week${sprint.days > 7 ? 's' : ''} from ${sprints[0].startDate}; add more in the Project's settings before they run out`);
-  console.log("By hand (GitHub's API can't): the Status options, the views' grouping and sort, and the workflows, as the adoption skill's github.md says");
 }

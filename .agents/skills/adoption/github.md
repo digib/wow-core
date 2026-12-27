@@ -7,26 +7,32 @@ its adoption, by script where GitHub's API allows and by hand where it doesn't.
       ([Types and fields](../issues/SKILL.md#types-and-fields)), in Organization settings →
       Planning. GitHub gives new organisations these; an organisation's admin turns them on where
       they're missing.
+- [ ] The Project, made by an organisation admin before the setup, where the team has none: in the
+      organisation's Projects page (New project, from a blank table), or
+      `gh project create --owner <org> --title "<product>"`. Its number goes in `WOW.md`'s
+      `project: <org>/<number>`, in each repository whose issues go on it. The setup makes the rest.
 - [ ] `node scripts/setup-github.ts <owner>/<repo> [project number] ../<project>/WOW.md`: checks the types and fields, the
       labels (`milestone: none` and `milestone: no goal yet` among them; type labels only where the organisation has no types),
       `epic` on the open issues that have sub-issues, a `team:` label for each role `WOW.md`'s `roles` agreed (run again after a
-      role is added), the ruleset requiring `wow check` where `WOW.md` says `ci: on`, and the `Iteration` field from `WOW.md`'s `sprint` where there's a Project (the
-      number, or `WOW.md`'s `project:`). The file is the checkout's `WOW.md`: without it the script
+      role is added), and the ruleset requiring `wow check` where `WOW.md` says `ci: on`. Where there's a Project (the number,
+      or `WOW.md`'s `project:`), it adds the organisation's Priority to it, makes wow's Status options and the `Iteration`
+      field from `WOW.md`'s `sprint`, makes each of [`issues`' views](../issues/project.md#its-views) it hasn't (`.wow/scripts/project.ts`), and names a
+      view that differs and a workflow that's off. The file is the checkout's `WOW.md`: without it the script
       reads the default branch's, which has none until the adoption's PR merges, so no `team:` labels or Project.
+      Its user stories are wow-core's Stories 7 and 8 (`docs/user-stories/setup.md`).
 - [ ] The `role:` labels for the project's kinds of user, by hand.
 - [ ] Two milestones open, the current stage and the next, each with its goal in one sentence in its
       description, prepared by the product owner and the technical lead and agreed by the sponsor
       (`issues`, Milestone).
-- [ ] The Project's `Status` options (Project → Settings → Status), in order: Backlog, Ready, In
-      progress, In review, Done, GitHub's defaults renamed to them; a column of the project's own may
-      be added beside them. `setup-github.ts` names any it lacks, and so does `status.ts`, which
-      guards only these. And its views, as [`issues`](../issues/project.md) lists them, their
-      filters included, by hand until `setup-github.ts` sets them (#141; the API's
-      `updateProjectV2View` can). GitHub's API can't set the Status options, nor a view's grouping
-      and sort.
-- [ ] The workflows (Project → ⋯ → Workflows): Auto-add to project, Item closed, Pull request merged,
-      Item reopened. Auto-archive items stays off ([`issues`' project.md](../issues/project.md) says
-      why).
+- [ ] The Project's `Status` options, in order: Backlog, Ready, In progress, In review, Done.
+      `setup-github.ts` makes them, keeping each option there with its id and renaming GitHub's
+      defaults; a column of the project's own stays beside them. `status.ts` guards only these.
+- [ ] What `setup-github.ts` leaves by hand, as it names at its end, since no API sets them
+      ([`issues`' project.md](../issues/project.md#what-githubs-apis-make-of-it)): the workflows
+      (Project → ⋯ → Workflows) Auto-add to project for each repository whose issues go on the Project, Item added to
+      project, Item closed, Pull request merged and Item reopened on (Auto-archive items stays off:
+      [`issues`' project.md](../issues/project.md) says why); the Roadmap's dates and zoom; and
+      Insights' chart.
 - [ ] The default branch's ruleset, made by an organisation's owner (agents' Write can't make one).
       An organisation on GitHub Team or Enterprise makes it once for all its repositories
       (Organization settings → Rules → Rulesets, by custom property where it sets them); a personal

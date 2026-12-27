@@ -13,16 +13,15 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { parse, projectOf } from './front-matter.ts';
+import { ORDER } from './project.ts';
 import { tokenRefused } from './issue-field.ts';
 
 const USAGE = 'Usage: status.ts <issue> <status> [--iteration <title> | --no-iteration] [--repo <owner>/<name>]';
-/** The order Status moves in; Done is the Project's workflows' (issues, project.md) */
-const ORDER = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
 
 export class Refused extends Error {}
 
 /** wow's Status options a Project's lacks, by name in any case: unguarded where they're missing
- * (setup-github.ts names them at setup) */
+ * (setup-github.ts makes them at setup) */
 export const lacks = (options: string[]) => ORDER.filter((name) => !options.some((o) => o.toLowerCase() === name.toLowerCase()));
 
 interface Field {
@@ -46,11 +45,12 @@ export const projectsRefused = (project: string, write: boolean) => write
 /** An issue read, so its refusals name the issue and the permission on its repository */
 interface Read { repo: string; n: string }
 
-/** gh, run for a Project, its refusals said with the permission they need (plan.ts reads through it
- * too); with issue, an issue's read, refused for the repository's Issues rather than Projects */
-export function gh(args: string[], project: string, write = false, issue?: Read): string {
+/** gh, run for a Project, its refusals said with the permission they need (plan.ts and setup-github.ts
+ * go through it too); with issue, an issue's read, refused for the repository's Issues rather than
+ * Projects; with input, what gh reads (--input -) */
+export function gh(args: string[], project: string, write = false, issue?: Read, input?: string): string {
   try {
-    return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    return execFileSync('gh', args, { encoding: 'utf8', input, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] });
   } catch (error) {
     const err = String((error as { stderr?: string }).stderr ?? '').trim();
     if (/Could not resolve to a ProjectV2/.test(err)) throw new Refused(`${project}: GitHub has no such Project, or this account can't see it.\n${err}`);

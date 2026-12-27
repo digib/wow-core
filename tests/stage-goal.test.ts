@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { VIEWS } from '../.wow/scripts/project.ts';
 import { wow } from './helpers.ts';
 
 const file = (path: string) => readFileSync(join(wow, path), 'utf8');
@@ -18,7 +19,8 @@ const milestone = () =>
   flat(skill('issues/SKILL.md').match(/^- \*\*Milestone:\*\*[\s\S]*?(?=^- \*\*|^#)/m)?.[0] ?? '');
 const sprint = () => flat(skill('sprint/SKILL.md'));
 const end = () => sprint().match(/\*\*A milestone's end:\*\*.*?(?=- \*\*Monthly)/)?.[0] ?? '';
-const roadmap = () => skill('issues/project.md').match(/^\| Roadmap \|.*$/m)?.[0] ?? '';
+// The Roadmap's filter, from project.ts, the views' one home (#141)
+const roadmap = () => VIEWS.find((v) => v.name === 'Roadmap')?.filter ?? '';
 
 test("AC.6.1.1: a milestone's description holds its goal in one sentence, a goal the sponsor commits to", () => {
   const rule = milestone();
@@ -80,8 +82,8 @@ test("AC.6.3.2: project.md links the Roadmap by Parent issue, with the Roadmap's
   const link = skill('issues/project.md').match(/\?groupedBy%5BcolumnId%5D=Parent\+issue&filterQuery=(\S+?)[)>\s`]/)?.[1] ?? '';
   const query = decodeURIComponent(link.replace(/\+/g, ' '));
   assert.match(query, /has:parent-issue/);
-  const filter = roadmap().split('|')[3]?.match(/`([^`]*)`/)?.[1] ?? '';
-  assert.ok(filter, 'the Roadmap row gives its filter');
+  const filter = roadmap();
+  assert.ok(filter, "project.ts gives the Roadmap's filter");
   for (const term of filter.match(/(?:[^\s"]|"[^"]*")+/g) ?? []) {
     assert.ok(query.includes(term), `the link carries ${term}`);
   }

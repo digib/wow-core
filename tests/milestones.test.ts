@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { VIEWS } from '../.wow/scripts/project.ts';
 import { wow } from './helpers.ts';
 
 const read = (file: string) => readFileSync(join(wow, '.agents/skills', file), 'utf8');
@@ -42,6 +43,6 @@ test("grooming's search lists what's unplaced, leaving out the label, epics and 
 });
 
 test('the Roadmap view leaves out the label, epics and the sprint\'s issues', () => {
-  const roadmap = read('issues/project.md').match(/^\| Roadmap \|.*$/m)?.[0] ?? '';
+  const roadmap = VIEWS.find((v) => v.name === 'Roadmap')?.filter ?? '';
   for (const filter of left) assert.ok(roadmap.includes(filter), `the Roadmap leaves out ${filter}`);
 });
