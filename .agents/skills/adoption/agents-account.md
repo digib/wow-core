@@ -21,7 +21,8 @@ the command.
     Commit statuses, Actions and Dependabot alerts read only. Actions and Commit statuses let agents
     read a pull request's CI; Dependabot alerts, grooming's security advisories where `WOW.md` names
     them (`sprint`).
-  - **On the organisation:** Projects read and write; Issue fields and Issue types read only. Without
+  - **On the organisation:** Projects read and write, for a session to move its issue's Status
+    (`status.ts`); Issue fields and Issue types read only. Without
     Issue fields an agent can't look up Priority to set it (`issue-field.ts`); without either,
     `setup-github.ts` couldn't tell the organisation's types and fields from none.
   - **Never:** Administration; Secrets, Variables, Workflows and Environments; Members; write on Issue

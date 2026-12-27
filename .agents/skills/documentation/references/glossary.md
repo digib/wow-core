@@ -86,7 +86,7 @@ neighbours. A skill named in backticks (`session`) is the skill of that name.
 | analysis round | A round reading an analysis's options before they reach the decider | |
 | second opinion | An analysis round a person asks for | |
 | constraint | What an analysis takes as given, confirmed by the decider before options are compared | An option |
-| review | A person reading a PR and approving it or asking for changes | The sprint's review; a review round |
+| review | A person reading a PR and approving it or asking for changes; that person is its reviewer, anyone but its author whom the project's review asks for, whatever their role, and merges it once approved (`git`, Review) | The sprint's review; a review round, whose reader isn't a reviewer |
 | look back | A session's last pass over itself for what's wow's, before its handoff | The retro |
 
 ## Checks and refusals

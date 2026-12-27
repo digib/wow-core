@@ -91,7 +91,9 @@ and `sonnet`, as `/model` lists them; the names change.
    person whose call it is (who holds the role: `WOW.md`'s `roles`), with options and a recommendation
    (a draft assessment to confirm or correct, a decision to make); their answer goes on the issue and
    its label comes off. What they can't answer now stays a question on the issue, with the `needs:`
-   label of whose answer it waits on, and that person assigned (`issues`, Labels).
+   label of whose answer it waits on, and that person assigned (`issues`, Labels). Once it's ready,
+   its Status is Ready (`node .wow/scripts/status.ts <n> Ready`), where `WOW.md` names a `project:`, as
+   are the moves below (`issues`, project.md).
 4. **Look at what the checkout already holds,** before branching, and name each finding to the person
    in the first message: `git status`, commits not pushed on any branch
    (`git log --branches --not --remotes --oneline`), and what's running from the checkout that
@@ -107,7 +109,8 @@ and `sonnet`, as `/model` lists them; the names change.
    how an issue is taken from the sprint's plan, asking first when someone else has it for its work; and
    branch from `main` as the `git` skill says:
    `git switch main && git pull && git switch -c GH-<n>-short-description`; an analysis branches
-   only once it changes a file (`analysis`).
+   only once it changes a file (`analysis`). Then its Status is In progress
+   (`status.ts <n> "In progress"`): the board shows what's taken.
 6. Read the code the issue names before planning: a second use of something it has is shared, not
    copied (`principles` skill).
 7. **Before building something that keeps data or adds a role,** weigh what it costs once it runs
@@ -183,28 +186,9 @@ and `sonnet`, as `/model` lists them; the names change.
    - **It's on the test environment,** where the sprint's review shows it; where there's none, the real check
      `WOW.md` names has run, changing nothing (`testing` skill, Where there's no test environment), and
      the PR says what it showed.
-2. **Review the diff against `main`** before proposing the PR, a review round (Building). It's given the issue, its acceptance criteria, the diff (`git diff main...HEAD`) and the list
-   below with the skills it names, and the long session stays on the cheaper model. It looks for:
-   - **Correctness, always:** logic errors, missed cases (empty lists, another user's row), wrong units,
-     races between two requests, code that doesn't do what its name says.
-   - **Security, when it touches access, input or an outside service:** the `security` skill's review,
-     and privacy's below where it holds personal data.
-   - **Privacy, when it keeps, shows or sends** personal data: the `privacy` skill's checklist, and
-     security's above for the access checks that guard it.
-   - **Performance, when it adds** a query, a page, a dependency or a client script: one query rather
-     than one per row; what runs on every request.
-   - **Architecture, when it adds or changes an interface others call, a part, a job or an outside
-     service:** the
-     layers kept, no rule of the product left in a page or a form's action, and
-     the project's architecture skill with its diagrams in step.
-   - **Legal statements, when it states or relies on law,** in code, a message, a doc or a skill: each
-     with its source, read in this session or said to be carried over, including a sentence stating
-     law with no section.
-   - **Consistency, when it adds or changes a page:** the `design` skill's Finishing a change, each
-     piece that recurs the project's shared component or pattern, not the page's own.
-   - **Simplicity, always:** code repeating what exists, dead code, more layers than one use needs,
-     a second way to do the same thing, in the code or in what people are offered (`principles`); a
-     flow told in prose that a diagram would show (`documentation`, Diagrams).
+2. **Review the diff against `main`** before proposing the PR, a review round (Building), briefed
+   and looking for what [review.md](review.md) says: correctness and simplicity always; security,
+   privacy, performance, architecture, legal statements and consistency where the change touches them.
 
    Its findings come back to the session, which fixes each one that holds, as commits of their own,
    asks the person about one that's their call, and gives one that doesn't hold a line in the PR.
@@ -232,7 +216,8 @@ and `sonnet`, as `/model` lists them; the names change.
    `git branch -u origin/<branch>` runs outside it, or the editor offers to publish a branch already
    pushed), and open the PR with its body from `.github/pull_request_template.md`, saying what was run and
    seen, which reviews ran and what they found, and how to try it. The body is written to a file with
-   the file tool and passed to `--body-file` by its literal path (`git`, Pull requests). Where
+   the file tool and passed to `--body-file` by its literal path (`git`, Pull requests); then its Status
+   is In review (`status.ts <n> "In review"`). Where
    `WOW.md` names `agents:`, the PR is the agents' account's: where `gh api user` names anyone else,
    stop and ask. The person who approves it reads every line before approving and merging it; without
    it, the person who opens it has, before asking for a review. The review asks the same questions

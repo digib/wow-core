@@ -15,9 +15,11 @@ its adoption, by script where GitHub's API allows and by hand where it doesn't.
       reads the default branch's, which has none until the adoption's PR merges, so no `team:` labels or Project.
 - [ ] The `role:` labels for the project's kinds of user, by hand.
 - [ ] Milestones for the next two stages, each with a goal in its description.
-- [ ] The Project's `Status` options (Project → Settings → Status) and its views, as
-      [`issues`](../issues/project.md) lists them. GitHub's API can't make
-      either, so this is by hand.
+- [ ] The Project's `Status` options (Project → Settings → Status), in order: Backlog, Ready, In
+      progress, In review, Done, GitHub's defaults renamed to them; a column of the project's own may
+      be added beside them. `setup-github.ts` names any it lacks, and so does `status.ts`, which
+      guards only these. And its views, as [`issues`](../issues/project.md) lists them.
+      GitHub's API can't make either, so this is by hand.
 - [ ] The workflows (Project → ⋯ → Workflows): Auto-add to project, Item closed, Pull request merged,
       Item reopened.
 - [ ] The default branch's ruleset, made by an organisation's owner (agents' Write can't make one).

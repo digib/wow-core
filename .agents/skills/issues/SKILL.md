@@ -183,7 +183,8 @@ site: those are the writer's to get right.
 One GitHub Project for the team, across its repositories. Its fields:
 
 - **Status:** `Backlog`, `Ready` (meets the Definition of Ready, `session`), `In progress`,
-  `In review`, `Done`.
+  `In review`, `Done`, each set by `status.ts` or the Project's workflows as
+  [project.md](project.md) says (Who moves an issue's Status).
 - **Iteration:** a sprint, as `WOW.md`'s `sprint` sets it, titled by ISO week (`Week 45`) or number
   (`Sprint 12`), set at the sprint's planning (`sprint` skill) and nowhere else, unless the team puts
   an issue in this sprint. Milestones are stages, iterations sprints: an issue carries both ("Beta,

@@ -55,6 +55,11 @@ Docs, templates, skills, issues and commits are in English.
   request to start it.
 - **Lessons go into the skills and docs,** in the branch where they came up, never only into one
   agent's private memory.
+- **The story first.** A change to what wow-core ships for a project's people, its documentation as
+  much as its code (a skill, a template, a doc, a script, a gate), starts from its user story in
+  [`docs/user-stories/`](docs/user-stories/README.md), then its test, tagged with the story's criteria
+  and failing where a test can check it, then the change (`testing`, Writing tests; `ux`, User
+  stories). Its roles are the stories' index's.
 - **Checked, not only described.** `pnpm run check` passes before a PR, and a PR says which checks
   ran. Git's hooks hold the line first, the gate under a coding agent with an adapter, and `wow check`
   on GitHub (the README's What holds where, `adoption`'s `gate.md`). What ships is linted as the

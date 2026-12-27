@@ -21,6 +21,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { keysOf } from '../.wow/scripts/check-message.ts';
 import { ciOn, parse, projectOf } from '../.wow/scripts/front-matter.ts';
 import { tokenLacks, tokenRefused } from '../.wow/scripts/issue-field.ts';
+import { lacks } from '../.wow/scripts/status.ts';
 
 const gh = (...args: string[]) => execFileSync('gh', args, { encoding: 'utf8' }).trim();
 
@@ -296,6 +297,10 @@ function main(): number | undefined {
   }
   const projectId = gh('project', 'view', project.number, '--owner', project.owner, '--format', 'json', '--jq', '.id');
   const projectFields = gh('project', 'field-list', project.number, '--owner', project.owner, '--format', 'json', '--jq', '.fields[].name').split('\n');
+  // wow's Status options, named where the Project lacks any, never made: GitHub's API can't (#159)
+  const statuses = gh('project', 'field-list', project.number, '--owner', project.owner, '--format', 'json', '--jq', '.fields[] | select(.name=="Status") | .options[].name');
+  const missing = lacks(statuses.split('\n').filter(Boolean));
+  console.log(missing.length ? `The Project's Status has no ${missing.map((n) => `"${n}"`).join(', ')}: rename its options to wow's, by hand (adoption, github.md)` : "The Project's Status has wow's options");
   if (projectFields.includes('Iteration')) {
     console.log("The Project's Iteration field exists");
     return;
