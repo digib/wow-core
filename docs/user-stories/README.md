@@ -7,6 +7,8 @@ them, by area (`ux` skill, User stories). Their criteria are checked by the test
 
 - **A product owner:** owns what's built and in which order, and what the project's repository shows.
 - **A developer:** takes an issue from the sprint's plan and builds it, with a coding agent's session.
+- **A reviewer:** approves and merges a PR: anyone but its author whom the project's review asks
+  for, whatever their role, a code owner among them (`git`, Review).
 
 ## Stories
 

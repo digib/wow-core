@@ -3,7 +3,7 @@
 | Journey | Who | Tests |
 | --- | --- | --- |
 | [Work across two repositories](#work-across-two-repositories) | a product owner | `issues-gate` |
-| [A sprint on the board](#a-sprint-on-the-board) | a product owner, a developer | `status`, `plan` |
+| [A sprint on the board](#a-sprint-on-the-board) | a product owner, a developer, a reviewer | `status`, `plan` |
 
 ## Work across two repositories
 
@@ -39,7 +39,7 @@ the sprint goes back to Ready, and one brought in by hand and left in Backlog is
 | 2 | A developer | Starts a session on it; once it's taken, the board shows it In progress | `AC.2.1.1` |
 | 3 | A developer | Opens its PR; the board shows it In review, or GitHub's refusal names the permission the account needs | `AC.2.1.1`, `AC.2.1.5` |
 | 4 | A developer | Resumes it in a fresh session; it stays In review, not moved back to Ready | `AC.2.1.2` |
-| 5 | A product owner | Merges the PR; the Project's workflow moves it to Done, which no session sets | `AC.2.1.3` |
+| 5 | A reviewer | Approves and merges the PR; the Project's workflow moves it to Done, which no session sets | `AC.2.1.3` |
 | 6 | A product owner | Agrees a grooming that takes another issue out; it's Ready again, in no iteration | `AC.2.2.2` |
 | 7 | A developer | Lists the plan; an issue still in Backlog is named with the command that sets it Ready | `AC.2.2.3` |
 | 8 | A developer | In a project whose `WOW.md` names no Project, the session's steps set nothing and ask GitHub nothing | `AC.2.1.4` |
