@@ -69,12 +69,22 @@ needs so the product owner doesn't face a blank page, or this structure, leaving
   and listed in order in the epic's checklist, ticked as they close. An epic carries the `epic` label,
   so the search finds it before it has sub-issues: its form sets it, `gh issue create --label epic`
   otherwise.
-- **Milestone:** the stage it belongs to, named for its goal ("Beta", "Open to the public"). An issue
-  goes into a milestone only if it serves that milestone's goal, as its description says, an issue
-  opened in a session too. What the product runs on serves one (its deploy, release, monitoring,
-  security headers, upgrades); how the repository itself is worked serves none (its test harness, local
-  setup, the agents' setup, a sync of wow), and carries `milestone: none`. Shipped work no open
-  milestone's goal fits carries `milestone: no goal yet`: the list the next milestones are proposed
+- **Milestone:** the stage it belongs to, named for its goal ("Beta", "Open to the public"). Its
+  description holds its stage's goal in one sentence, what has to be true when it closes, and the
+  Roadmap view is where it's read. Its basis is a goal the sponsor commits to: the
+  `milestone: no goal yet` list, a roadmap, a date or a version are inputs to it, never its basis. The
+  product owner proposes the goal and the sponsor agrees it (`sprint`, A milestone's end), and two
+  milestones are open, the current stage and the next (#167).
+
+  An issue goes into a milestone only if it serves that milestone's goal, as its description says, an
+  issue opened in a session too. **Upkeep of what ships** (a shipped feature's bug, upgrades, security
+  fixes, the deploy and monitoring it runs on) goes into the **current milestone**, the earlier of the
+  two open (by due date, else the first made): keeping what ships working is part of every stage's
+  goal. No field tells upkeep from the goal's work, a `Task` being either, so that's judgement, and a
+  milestone's counts include it; a share of the sprint is set aside for it only once it crowds out the
+  goal (#167). How the repository itself is worked serves none (its test harness, local setup, the
+  agents' setup, a sync of wow), and carries `milestone: none`. New work that ships, which no open
+  milestone's goal fits, carries `milestone: no goal yet`: the list the next milestones are proposed
   from, raised with the sponsor (`sprint`). No milestone and neither label means not placed yet: the
   next grooming places it. An epic has no milestone, as it has no Priority: its sub-issues are placed.
   Nor has the sprint's issue: its `sprint` label keeps it off grooming's search and the Roadmap.
@@ -124,8 +134,8 @@ Few, each meaning one thing. No priority or type labels where the organisation h
 status labels but the `needs:` ones: status is the Project's `Status` field.
 
 - **Placed in no milestone:** `milestone: none` (how the repository is worked) or
-  `milestone: no goal yet` (shipped work no open goal fits), placements, not statuses: set when it's
-  placed, usually at grooming (Issues, Milestone). The second is read again at each milestone's end.
+  `milestone: no goal yet` (new work that ships, which no open goal fits), placements, not
+  statuses: set when it's placed, usually at grooming (Issues, Milestone). The second is read again at each milestone's end.
 - **For whom:** `role:<name>`, one per kind of user (`role:visitor`, `role:editor`, `role:admin`).
 - **Which of the team it involves:** `team: <role>`, one per role it needs beyond the developer, from
   the roles `WOW.md`'s `roles` lists only (`team: designer`, `team: quality assurance`), set at grooming

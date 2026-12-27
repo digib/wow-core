@@ -20,13 +20,14 @@ steps, and the technical lead checks it.
    **Every open issue placed,** where the project has milestones: the first of the last two searches
    lists those not placed yet, and the product owner puts each in the milestone whose goal it serves,
    or labels it `milestone: none` or `milestone: no goal yet` (`issues`, Milestone). The second lists
-   the shipped work no open goal fits, for the sponsor when it grows.
+   the new work that ships, which no open goal fits, for the sponsor when it grows.
 
    Look for: epics' checklists behind their sub-issues; issues with no label or type, and a
    Priority the product owner gave in a comment but not set (`node .wow/scripts/issue-field.ts <n>`
    reads it, `<n> Priority <option>` sets it, saying who decided and when; `issues`, Types and
    fields);
-   an issue in a milestone its description doesn't fit; duplicates; an issue too big for a sprint, or
+   an issue in a milestone its description doesn't fit (upkeep aside, which goes into the current
+   one: `issues`, Milestone); duplicates; an issue too big for a sprint, or
    half done (split it); an issue missing a `team:` label for a role it needs beyond the developer
    (`team: designer` on one changing the interface), from the roles `WOW.md`'s `roles` lists only,
    proposed by whoever grooms and confirmed by the technical lead. An issue for what grooming finds is searched for before it's opened

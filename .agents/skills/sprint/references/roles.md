@@ -27,12 +27,14 @@ when asked what a role does beyond its line there.
   page or pattern (`design`), and reviews the PRs that change the interface. A project that skips both
   `design` and `ux` has none.
 - **Product owner:** owns what's built and in which order: the priorities, the milestones' scope,
-  what's good enough to ship. Writes needs with the feature form, in their own words: the problem and
+  what's good enough to ship. The product owner proposes each milestone's goal, in one sentence, for
+  the sponsor to agree (`SKILL.md`, A milestone's end). Writes needs with the feature form, in their own words: the problem and
   who has it, not the solution. Decides each issue's Priority (`issues`, Types and fields) and orders
   the Backlog and the Ready view; chooses at planning what the sprint takes, and accepts at the
   review. No code or branches: GitHub's web and mobile apps, and its emails, are enough.
 - **Sponsor:** whoever the team answers to, outside it, and who pays for its work: the head of a unit,
-  a client, a funder's representative. Sets the goals the milestones serve, and the constraints:
+  a client, a funder's representative. The sponsor agrees the goals the milestones serve, as the
+  product owner proposes them, and sets the constraints:
   deadlines (as Target dates, on the issues they apply to), the budget, the organisation's rules. Comes
   to the review when they want, and sees the rest without asking, in the Project's Roadmap view. Is
   asked for the decisions that cross the team's boundary (`needs: sponsor`): another team,
