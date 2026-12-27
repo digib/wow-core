@@ -44,6 +44,7 @@ neighbours. A skill named in backticks (`session`) is the skill of that name.
 | type | What kind of work an issue is: the organisation's issue types (Bug, Feature, Task) | A label |
 | Priority | An issue field the product owner sets: Urgent, High, Medium, Low | |
 | milestone | A stage of the product, with a goal: what has to be true when it closes | An iteration |
+| `milestone: none` | The label of an issue placed in no milestone, its reason in a comment; with no milestone and no label, an issue isn't placed yet | A status |
 | the Project | GitHub's board across issues, with its `Status` and `Iteration` fields and views | A project ([wow and a project](#wow-and-a-project)) |
 | iteration | A sprint, as the Project's `Iteration` field holds it | |
 | `needs:` label | That an issue waits on someone's answer (`needs: product owner`) or on wow's change (`needs: wow`); whoever it waits on is assigned | A status: status is the Project's `Status` |

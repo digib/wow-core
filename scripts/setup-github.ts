@@ -267,6 +267,7 @@ function main(): number | undefined {
   label('retro', 'c5def5', 'Decided at a retro: a lesson made into a rule, template, check or work');
   label('area:security', 'b60205', 'A security issue: its Priority from the advisory (the security skill, Dependencies)');
   label('epic', '5319e7', 'A goal bigger than a sprint, its work as sub-issues');
+  label('milestone: none', 'ededed', 'Placed in no milestone, its reason in a comment (the issues skill, Milestone)');
   // The roles the team agreed, from the given WOW.md or the repository's (the issues skill, Labels)
   const team = teamLabels(wowMd);
   if (!team.length) console.log("No roles in the WOW.md: run again once they're there (or give the file), for the team: labels");
@@ -311,5 +312,5 @@ function main(): number | undefined {
   iterationConfiguration:{startDate:"${sprints[0].startDate}",duration:${sprint.days},iterations:[${listed}]}}){projectV2Field{... on ProjectV2IterationField{name}}}}`,
   '--jq', '.data.createProjectV2Field.projectV2Field.name');
   console.log(`The Project's Iteration field created: four sprints of ${sprint.days / 7} week${sprint.days > 7 ? 's' : ''} from ${sprints[0].startDate}; add more in the Project's settings before they run out`);
-  console.log("By hand (GitHub's API can't): the Status options, the views and the workflows, as the adoption skill's github.md says");
+  console.log("By hand (GitHub's API can't): the Status options, the views' grouping and sort, and the workflows, as the adoption skill's github.md says");
 }

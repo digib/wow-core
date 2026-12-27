@@ -8,8 +8,8 @@ its adoption, by script where GitHub's API allows and by hand where it doesn't.
       Planning. GitHub gives new organisations these; an organisation's admin turns them on where
       they're missing.
 - [ ] `node scripts/setup-github.ts <owner>/<repo> [project number] ../<project>/WOW.md`: checks the types and fields, the
-      labels (type labels only where the organisation has no types), `epic` on the open issues that
-      have sub-issues, a `team:` label for each role `WOW.md`'s `roles` agreed (run again after a
+      labels (`milestone: none` among them; type labels only where the organisation has no types),
+      `epic` on the open issues that have sub-issues, a `team:` label for each role `WOW.md`'s `roles` agreed (run again after a
       role is added), the ruleset requiring `wow check` where `WOW.md` says `ci: on`, and the `Iteration` field from `WOW.md`'s `sprint` where there's a Project (the
       number, or `WOW.md`'s `project:`). The file is the checkout's `WOW.md`: without it the script
       reads the default branch's, which has none until the adoption's PR merges, so no `team:` labels or Project.
@@ -18,8 +18,10 @@ its adoption, by script where GitHub's API allows and by hand where it doesn't.
 - [ ] The Project's `Status` options (Project → Settings → Status), in order: Backlog, Ready, In
       progress, In review, Done, GitHub's defaults renamed to them; a column of the project's own may
       be added beside them. `setup-github.ts` names any it lacks, and so does `status.ts`, which
-      guards only these. And its views, as [`issues`](../issues/project.md) lists them.
-      GitHub's API can't make either, so this is by hand.
+      guards only these. And its views, as [`issues`](../issues/project.md) lists them, their
+      filters included, by hand until `setup-github.ts` sets them (#141; the API's
+      `updateProjectV2View` can). GitHub's API can't set the Status options, nor a view's grouping
+      and sort.
 - [ ] The workflows (Project → ⋯ → Workflows): Auto-add to project, Item closed, Pull request merged,
       Item reopened.
 - [ ] The default branch's ruleset, made by an organisation's owner (agents' Write can't make one).
