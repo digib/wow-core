@@ -53,5 +53,9 @@ learn.chatgpt.com that month. A session under Codex trying each refusal is still
   and the like, to confirm under Codex.
 - **Attribution:** no setting for a line naming Codex in a commit was found; the commit-msg hook's
   vendor check refuses one, as for any agent (`git`).
+- **Its memories** (`principles`, 9): Codex's own, kept under `~/.codex`, are off by default and
+  turned on by each person (`[features]`'s `memories`, or the app's settings), and wow leaves them
+  off ([memories](https://learn.chatgpt.com/docs/customization/memories.md), read 27 December 2026).
+  The sync writes no `.codex/config.toml`, so one a person turns on isn't covered.
 - **Choosing a model for a step and subagents** are Codex's own (`.codex/agents/`, a model per agent),
   not set by wow ([subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)).

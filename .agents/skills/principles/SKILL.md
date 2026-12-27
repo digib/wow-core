@@ -49,8 +49,9 @@ names the skill that says how.
    no one needs is removed at the next retro. What it means for what's built: the rest of this skill.
 9. **A rule lives in a skill, once.** People and agents follow the same rules, and agents read them as
    skills: every rule anyone follows is in a skill that projects get, said in one place and named from
-   the others (`documentation`). Nothing an agent learned lives only in its private memory, and it
-   leaves the same record on issues as a person. The person who commits or opens the PR answers for
+   the others (`documentation`). Nothing an agent learned lives only in its own memory, which wow
+   turns off where it can: what it would have saved is proposed for the repository or an issue
+   (`documentation`, A rule's home). An agent leaves the same record on issues as a person. The person who commits or opens the PR answers for
    it, whoever typed it.
 10. **Spend no more than the work needs.** Each step uses the cheapest tool that does it well: a
    cheaper model for mechanical work, the most capable one for judgement (readiness, decisions, design,
