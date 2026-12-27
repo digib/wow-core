@@ -24,7 +24,7 @@ its adoption, by script where GitHub's API allows and by hand where it doesn't.
       `updateProjectV2View` can). GitHub's API can't set the Status options, nor a view's grouping
       and sort.
 - [ ] The workflows (Project → ⋯ → Workflows): Auto-add to project, Item closed, Pull request merged,
-      Item reopened.
+      Item reopened. Auto-archive items stays off, as [`issues`](../issues/project.md) says why.
 - [ ] The default branch's ruleset, made by an organisation's owner (agents' Write can't make one).
       An organisation on GitHub Team or Enterprise makes it once for all its repositories
       (Organization settings → Rules → Rulesets, by custom property where it sets them); a personal
