@@ -1,14 +1,15 @@
 /**
- * @userStory Story 2: The board shows where each issue is
- * @covers AC.2.1.7
  * @userStory Story 5: Every open issue is placed
  * @covers AC.5.1.1
+ * @userStory Story 7: The repository is set up by one script
+ * @covers AC.7.1.1 AC.7.1.2 AC.7.1.3 AC.7.1.4 AC.7.1.5 AC.7.1.6 AC.7.1.7 AC.7.1.8 AC.7.1.9 AC.7.1.10
  */
 // setup-github.ts's reading of the organisation's issue types and fields against a fake gh: the names
 // where there are some, none only where GitHub answers there are none (a personal account), and a stop,
 // before anything is made, on any other failure, the token refused among them, which would otherwise
-// be taken for none (type labels made, fields reported missing). And its Project: the number given, or
-// WOW.md's, or none, where its step is skipped and the setup still passes (digib/wow#387).
+// be taken for none (type labels made, fields reported missing). Its labels, autolinks and ruleset, and
+// which Project it sets up: the number given, or WOW.md's, or none (digib/wow#387). What it does to the
+// Project is setup-project.test.ts's.
 import assert from 'node:assert/strict';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,12 +25,10 @@ case "$(cat "$answer")" in
   forbidden) echo "gh: Resource not accessible by personal access token (HTTP 403)" >&2; exit 1 ;;
   limited) echo "gh: API rate limit exceeded for user ID 1. (HTTP 403)" >&2; exit 1 ;;
   setup) case "$1 $2" in
-    "api orgs/"*) printf 'Task\\nBug\\n' ;;
+    "api orgs/"*) [ -f "${fake}/no-types" ] && case "$*" in *issue-types*) exit 0 ;; esac; printf 'Task\\nBug\\n' ;;
     "api repos/"*/autolinks) [ -f "${fake}/no-admin" ] && { echo "gh: Not Found (HTTP 404)" >&2; exit 1; } ;;
-    "project view") echo "PVT_1" ;;
-    "project field-list") case "$*" in
-      *Status*) if [ -f "${fake}/statuses" ]; then cat "${fake}/statuses"; else printf 'Backlog\\nReady\\nIn progress\\nIn review\\nDone\\n'; fi ;;
-      *) echo "Iteration" ;; esac ;;
+    "label list") if [ -f "${fake}/labels" ]; then cat "${fake}/labels"; fi ;;
+    "api graphql") case "$*" in *subIssuesSummary*) if [ -f "${fake}/epics" ]; then cat "${fake}/epics"; fi ;; *repositoryOwner*) echo '{"data":{"repositoryOwner":null}}' ;; esac ;;
   esac ;;
   links-none) ;;
   links-same) case "$*" in *POST*) ;; *) echo "APP- https://example.atlassian.net/browse/APP-<num> false" ;; esac ;;
@@ -159,43 +158,17 @@ test("a project: that names no Project stops the setup before anything is made",
 test('without a Project the labels are made, its step is said to be skipped, and the setup passes', () => {
   answering('setup', () => {
     const wowMd = join(gh.dir, 'WOW.md');
-    writeFileSync(wowMd, '---\nrepo: example/events\nroles:\n  designer: "@ann"\n---\n');
+    writeFileSync(wowMd, '---\nrepo: example/events\nroles:\n  designer: "@ann"\n  developer: "@bo"\n---\n');
     const r = node(gh.dir, 'scripts/setup-github.ts', ['example/events', wowMd], undefined, gh.env);
     assert.equal(r.status, 0, r.err);
-    assert.match(r.out, /No Project: its Iteration field is skipped/);
+    assert.match(r.out, /No Project: its step is skipped/);
     assert.match(gh.calls(), /^label create needs: assessment /m);
     assert.match(gh.calls(), /^label create team: designer /m);
+    assert.match(gh.calls(), /^label create needs: designer /m);
+    assert.doesNotMatch(gh.calls(), /^label create team: developer /m);
     assert.match(gh.calls(), /^label create milestone: none /m);
     assert.match(gh.calls(), /^label create milestone: no goal yet /m);
     assert.doesNotMatch(gh.calls(), /^project /m);
-  });
-});
-
-test("with WOW.md's project and no number, the Project read is the one it names", () => {
-  answering('setup', () => {
-    const wowMd = join(gh.dir, 'WOW.md');
-    writeFileSync(wowMd, '---\nrepo: example/events\nproject: other/7\n---\n');
-    const r = node(gh.dir, 'scripts/setup-github.ts', ['example/events', wowMd], undefined, gh.env);
-    assert.equal(r.status, 0, r.err);
-    assert.match(gh.calls(), /^project view 7 --owner other /m);
-    assert.match(r.out, /The Project's Iteration field exists/);
-    assert.match(r.out, /The Project's Status has wow's options/);
-  });
-});
-
-test("names the Status options wow needs that the Project lacks, and creates none", () => {
-  answering('setup', () => {
-    const wowMd = join(gh.dir, 'WOW.md');
-    writeFileSync(wowMd, '---\nrepo: example/events\nproject: example/7\n---\n');
-    writeFileSync(join(gh.dir, 'statuses'), 'Todo\nIn Progress\nDone\n');
-    try {
-      const r = node(gh.dir, 'scripts/setup-github.ts', ['example/events', wowMd], undefined, gh.env);
-      assert.equal(r.status, 0, r.err);
-      assert.match(r.out, /^The Project's Status has no "Backlog", "Ready", "In review": rename its options to wow's, by hand \(adoption, github\.md\)$/m);
-      assert.doesNotMatch(gh.calls(), /mutation|field-create|createProjectV2Field\b.*Status/);
-    } finally {
-      rmSync(join(gh.dir, 'statuses'));
-    }
   });
 });
 
@@ -267,13 +240,13 @@ test("a key that can't be one stops the setup before anything is made", () => {
 test('a refused autolink is said, the rest of the setup made, and the setup fails at its end', () => {
   answering('setup', () => {
     const wowMd = join(gh.dir, 'WOW.md');
-    writeFileSync(wowMd, '---\nrepo: example/events\nproject: example/7\nkeys:\n  APP: https://example.atlassian.net/browse/APP-<num>\n---\n');
+    writeFileSync(wowMd, '---\nrepo: example/events\nkeys:\n  APP: https://example.atlassian.net/browse/APP-<num>\n---\n');
     writeFileSync(join(gh.dir, 'no-admin'), '');
     try {
       const r = node(gh.dir, 'scripts/setup-github.ts', ['example/events', wowMd], undefined, gh.env);
       assert.equal(r.status, 1);
       assert.match(r.err, /Administration permission/);
-      assert.match(r.out, /The Project's Iteration field exists/);
+      assert.match(gh.calls(), /^label create sprint /m);
     } finally {
       rmSync(join(gh.dir, 'no-admin'));
     }
@@ -308,5 +281,58 @@ test("where WOW.md's ci is on, a ruleset requires wow check on the default branc
   answering('rules-none', () => {
     assert.match(requireCheck('example/events', '---\nci: off\n---\n'), /^CI: off in WOW\.md/);
     assert.equal(gh.calls(), '', 'asked GitHub, though ci is off');
+  });
+});
+
+/** The setup run with files beside the fake gh, removed after it */
+function setupWith(files: Record<string, string>, wowMdText = '---\nrepo: example/events\n---\n') {
+  const wowMd = join(gh.dir, 'WOW.md');
+  writeFileSync(wowMd, wowMdText);
+  for (const [file, text] of Object.entries(files)) writeFileSync(join(gh.dir, file), text);
+  try { return node(gh.dir, 'scripts/setup-github.ts', ['example/events', wowMd], undefined, gh.env); }
+  finally { for (const file of Object.keys(files)) rmSync(join(gh.dir, file)); }
+}
+
+test("type labels are made only where the organisation has no issue types", () => {
+  answering('setup', () => {
+    const r = setupWith({});
+    assert.match(r.out, /^Issue types: Task,Bug$/m);
+    assert.doesNotMatch(gh.calls(), /^label create bug /m);
+  });
+  answering('setup', () => {
+    const r = setupWith({ 'no-types': '' });
+    assert.equal(r.status, 0, r.err);
+    assert.match(r.out, /^No issue types for example: type labels stand in$/m);
+    assert.match(gh.calls(), /^label create bug /m);
+    assert.match(gh.calls(), /^label create technical-debt /m);
+  });
+});
+
+test("a missing Priority or Target date issue field is named, with where an organisation admin adds it", () => {
+  answering('setup', () => {
+    const r = setupWith({});
+    assert.match(r.out, /^Issue field Priority: missing; an organisation admin adds it in Organization settings → Planning$/m);
+    assert.match(r.out, /^Issue field Target date: missing; /m);
+  });
+});
+
+test("a label that exists is left as it is; a week label is renamed sprint, the issues it's on keeping it", () => {
+  answering('setup', () => {
+    const r = setupWith({ labels: 'needs: assessment\nweek\n' });
+    assert.equal(r.status, 0, r.err);
+    assert.match(r.out, /^Label needs: assessment exists$/m);
+    assert.doesNotMatch(gh.calls(), /^label create needs: assessment /m);
+    assert.match(gh.calls(), /^label edit week -R example\/events --name sprint /m);
+    assert.doesNotMatch(gh.calls(), /^label create sprint /m);
+  });
+});
+
+test("the open issues with sub-issues are labelled epic", () => {
+  answering('setup', () => {
+    const r = setupWith({ epics: '12\n40\n' });
+    assert.equal(r.status, 0, r.err);
+    assert.match(gh.calls(), /^issue edit 12 -R example\/events --add-label epic$/m);
+    assert.match(gh.calls(), /^issue edit 40 -R example\/events --add-label epic$/m);
+    assert.match(r.out, /^Issue #12 has sub-issues: labelled epic$/m);
   });
 });

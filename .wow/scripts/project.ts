@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+// wow's Project, as data: its views, Status's options in order and the workflows it needs (issues,
+// project.md, which says what each view is for). setup-github.ts makes the views and options from it,
+// status.ts guards the order. Printed as a table:
+//   node .wow/scripts/project.ts
+
+/** A view: its layout, filter, the fields it shows, the field it's grouped by and a board's columns.
+ * None has a sort, so a table keeps the order its items are dragged into (issues, project.md) */
+export interface View { name: string; layout: 'table' | 'board' | 'roadmap'; filter: string; fields?: string[]; groupBy?: string; columns?: string }
+
+/** The order Status moves in; Done is the Project's workflows' */
+export const ORDER = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
+
+const TABLE = ['Title', 'Assignees', 'Status', 'Labels', 'Milestone', 'Priority'];
+
+/** wow's views, made by setup-github.ts where a Project has none of the name */
+export const VIEWS: View[] = [
+  { name: 'This sprint', layout: 'board', filter: 'iteration:@current', columns: 'Status', fields: ['Title', 'Assignees', 'Status', 'Linked pull requests', 'Sub-issues progress'] },
+  { name: 'Ready', layout: 'table', filter: 'status:Ready no:iteration -label:sprint', groupBy: 'Priority', fields: TABLE },
+  { name: 'Backlog', layout: 'table', filter: 'status:Backlog no:iteration -label:sprint', groupBy: 'Priority', fields: TABLE },
+  { name: 'To assess', layout: 'table', filter: 'label:"needs: assessment"', fields: TABLE },
+  { name: 'Waiting on me', layout: 'table', filter: 'label:"needs: product owner","needs: designer","needs: sponsor"', fields: TABLE },
+  // What closed over two weeks ago leaves it; Auto-archive stays off, so Insights still counts it (digib/wow-core#167)
+  { name: 'Roadmap', layout: 'roadmap', filter: '-closed:<@today-14d -label:sprint -label:epic -label:"milestone: none" -label:"milestone: no goal yet"', groupBy: 'Milestone' },
+  { name: 'Epics', layout: 'table', filter: 'has:sub-issues-progress', fields: ['Title', 'Assignees', 'Status', 'Milestone', 'Sub-issues progress', 'Priority'] },
+];
+
+/** The workflows wow needs on, and what each does; no API turns one on */
+export const WORKFLOWS: [name: string, what: string][] = [
+  ['Auto-add to project', "for each repository whose issues go on the Project"], ['Item added to project', 'setting Backlog'],
+  ['Item closed', 'setting Done'], ['Pull request merged', 'setting Done'], ['Item reopened', 'setting In progress'],
+];
+
+/** The workflow that stays off: Insights doesn't count archived items */
+export const OFF = 'Auto-archive items';
+
+if (import.meta.main) {
+  console.log('| View | Layout | Grouped by | Filter |\n| --- | --- | --- | --- |');
+  for (const v of VIEWS) console.log(`| ${v.name} | ${v.layout} | ${v.columns ? `${v.columns} (columns)` : v.groupBy ?? ''} | \`${v.filter}\` |`);
+  console.log(`\nStatus: ${ORDER.join(', ')}\nWorkflows on: ${WORKFLOWS.map(([name]) => name).join(', ')}; ${OFF} off`);
+}
