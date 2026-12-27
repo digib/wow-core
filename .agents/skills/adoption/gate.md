@@ -11,7 +11,11 @@ each coding agent's hooks run before its command and its edit, through its adapt
 `Refs #<issue>` where `gh` says that issue is open, `Follows #<issue>` where it's closed) and the
 sections of the project's PR template. It refuses a PR created without `--title`, and one created or
 edited (`gh pr create`, `gh pr edit`) with a title that isn't `<key>-<issue>: Description` or has a
-commit's type (digib/wow#529). A PR to another repository than `WOW.md`'s `repo` is that one's.
+commit's type (digib/wow#529). Where `WOW.md` names `agents:`, it refuses `gh pr create`, a draft's
+too, unless `gh api user` answers that account: a PR opened as a person's own login is one the default
+branch's ruleset won't let them approve, and an answer `gh` can't give is refused, not taken for the
+right one ([agents-account.md](agents-account.md)). A PR to another repository than `WOW.md`'s
+`repo` is that one's.
 It refuses a push deleting a branch that an open PR has as its head (`git push <remote> --delete
 <branch>` or `:<branch>`), naming the PR, and one `gh` can't check, so a branch goes only once its PR
 has merged. The default branch (the remote's `HEAD`, `main` where the checkout doesn't know it) is

@@ -112,6 +112,8 @@ A pull request is the change that closes an issue, or one of several on it.
   the lead answering every question asked. An agent never approves; the default branch's ruleset
   doesn't count its approval (`adoption`'s `github.md`).
   With `WOW.md`'s `agents:`, that account opens agents' PRs; a person approves each, reading every line.
+  The gate refuses an agent's `gh pr create` while `gh` is signed in as anyone else (`adoption`'s
+  `gate.md`).
 - **Merge** when the checks pass and the review approves. The default
   branch is protected by a ruleset: no pushes, PRs only, an approval by someone other than the last
   pusher, its checks required (`adoption`'s `github.md`).
