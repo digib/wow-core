@@ -29,7 +29,8 @@ test("AC.6.1.1: a milestone's description holds its goal in one sentence, a goal
 });
 
 test('AC.6.1.2: the product owner proposes a goal and the sponsor agrees it, in both places', () => {
-  for (const text of [sprint(), flat(skill('sprint/references/roles.md'))]) {
+  const roles = sprint().match(/## Roles .*?## The sprint's issue/)?.[0] ?? '';
+  for (const text of [roles, flat(skill('sprint/references/roles.md'))]) {
     assert.match(text, /product owner proposes/);
     assert.match(text, /sponsor agrees/);
     assert.doesNotMatch(text, /[Ss]ets the (milestones' )?goals/);
@@ -78,9 +79,9 @@ test("AC.6.3.2: project.md links the Roadmap by Parent issue, with the Roadmap's
   const link = skill('issues/project.md').match(/\?groupedBy%5BcolumnId%5D=Parent\+issue&filterQuery=(\S+?)[)>\s`]/)?.[1] ?? '';
   const query = decodeURIComponent(link.replace(/\+/g, ' '));
   assert.match(query, /has:parent-issue/);
-  const filter = roadmap().match(/`(-\w+:[^`]*)`/)?.[1] ?? '';
+  const filter = roadmap().split('|')[3]?.match(/`([^`]*)`/)?.[1] ?? '';
   assert.ok(filter, 'the Roadmap row gives its filter');
-  for (const term of filter.match(/-\w+:(?:"[^"]*"|\S+)/g) ?? []) {
+  for (const term of filter.match(/(?:[^\s"]|"[^"]*")+/g) ?? []) {
     assert.ok(query.includes(term), `the link carries ${term}`);
   }
 });
