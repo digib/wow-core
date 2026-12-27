@@ -11,6 +11,8 @@ of them can be. A new one comes with the story that needs it.
 - **A product owner:** owns what's built and in which order, and what the project's repository shows.
 - **A developer:** takes an issue from the sprint's plan and builds it, with a coding agent's session.
 - **A sponsor:** whom the team answers to, outside it: agrees each stage's goal and reads the Roadmap.
+- **An organisation admin:** sets up GitHub for a project once, and again after a sync: the
+  organisation's issue types and fields, the repository's labels, autolinks and ruleset, and the Project.
 - **A reviewer:** approves and merges a PR: anyone but its author whom the project's review asks
   for, whatever their role, a code owner among them (`git`, Review).
 
@@ -19,8 +21,10 @@ of them can be. A new one comes with the story that needs it.
 | Story | File | Journeys |
 | --- | --- | --- |
 | 1: No private issue cited from a public repository | [records.md](records.md) | [Work across two repositories](journeys.md#work-across-two-repositories) |
-| 2: The board shows where each issue is | [board.md](board.md) | [A sprint on the board](journeys.md#a-sprint-on-the-board) |
+| 2: The board shows where each issue is | [board.md](board.md) | [A sprint on the board](journeys.md#a-sprint-on-the-board), [A project set up on GitHub](journeys.md#a-project-set-up-on-github) |
 | 3: Work for a later session is on an issue | [sessions.md](sessions.md) | |
 | 4: What the project needs is in its record, not on one computer | [records.md](records.md) | |
 | 5: Every open issue is placed | [milestones.md](milestones.md) | |
 | 6: A stage's goal is written once | [milestones.md](milestones.md) | [A stage ends](journeys.md#a-stage-ends) |
+| 7: The repository is set up by one script | [setup.md](setup.md) | [A project set up on GitHub](journeys.md#a-project-set-up-on-github) |
+| 8: The Project is set up by API | [setup.md](setup.md) | [A project set up on GitHub](journeys.md#a-project-set-up-on-github) |

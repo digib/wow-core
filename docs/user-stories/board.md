@@ -28,8 +28,10 @@ backlog
 - [x] `AC.2.1.6` Where the Project's Status lacks any of wow's five options, setting an issue's Status
   says which, that they aren't guarded, and to rename the Project's options; the Status asked for is
   still set
-- [x] `AC.2.1.7` Setting up GitHub for a project names any of wow's five Status options its Project
-  lacks, and creates none
+- [x] `AC.2.1.7` Setting up GitHub for a project makes any of wow's five Status options its Project
+  lacks: each option there keeps its id, so its items keep their Status, a new Project's three defaults
+  are renamed to wow's, and it says to check the Item closed and Pull request merged workflows
+  afterwards
 - [x] `AC.2.2.1` An issue brought into a sprint is set to Ready and given the iteration by its title in
   one step; an unknown title is refused, listing those there are
 - [x] `AC.2.2.2` An issue taken out of a sprint goes back to Ready with no iteration
