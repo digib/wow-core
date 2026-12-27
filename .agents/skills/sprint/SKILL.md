@@ -83,9 +83,9 @@ Each role in detail, read when setting up `WOW.md`'s `roles`: [references/roles.
 answers for why and within what, over milestones (months), and accepts a milestone against its goal;
 the product owner steers what and in which order inside it, over sprints and issues, and accepts each
 issue at the review. The product owner proposes a milestone's goal and the sponsor agrees it, before
-it starts (A milestone's end). When the product owner's order would miss it,
-or need more than its budget, it goes back to the sponsor rather than being settled in the team. One
-person may be both; `WOW.md` says so.
+it starts (A milestone's end). When the product owner's order would miss it, or need more than its
+budget, it goes back to the sponsor rather than being settled in the team. One person may be both;
+`WOW.md` says so.
 
 **No project manager:** that work is already the roles'. Planning and running the meetings is the
 technical lead's; scope and order, the product owner's; deadlines and the budget, the sponsor's.
@@ -255,12 +255,11 @@ Never only on the sprint's issue, which no one reads next month.
   contested. In the same step every copy of its goal (a roadmap file, a site) is rewritten from the
   milestone's sentence, the source the others tell at more length or in another language. A goal
   changes only here, or by the sponsor's decision recorded on the sprint's issue: never at a retro
-  alone. The project's architecture skill is read again (#167).
+  alone. The project's architecture skill is read again (digib/wow-core#167).
 - **Monthly:** the technical lead reviews the codebase as a whole (duplication, dead code, slow
   queries, outdated dependencies, secrets in the files and the history by `security`'s scan), its
-  findings as issues for the planning, placed as upkeep into the current milestone (`issues`,
-  Milestone). Outdated dependencies from
-  `pnpm outdated`: the patch and minor upgrades as one issue, each major version as its own, linking
-  its migration guide and naming what holds it back, an open one updated
+  findings as issues for the planning. Outdated dependencies from `pnpm outdated`, as upkeep into the
+  current milestone (`issues`, Milestone): the patch and minor upgrades as one issue, each major
+  version as its own, linking its migration guide and naming what holds it back, an open one updated
   rather than another opened; and each package held back, whether what it waits on is out. Each of
   the project's own skills is asked where it belongs again (`documentation` skill, A rule's home).

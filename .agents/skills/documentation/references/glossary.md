@@ -43,7 +43,7 @@ neighbours. A skill named in backticks (`session`) is the skill of that name.
 | analysis | An issue whose result is decisions, not a diff (`analysis` skill) | |
 | type | What kind of work an issue is: the organisation's issue types (Bug, Feature, Task) | A label |
 | Priority | An issue field the product owner sets: Urgent, High, Medium, Low | |
-| milestone | A stage of the product, with a goal: what has to be true when it closes, in one sentence in its description, proposed by the product owner and agreed by the sponsor. It holds the work its goal needs and the upkeep done while it's current | An iteration |
+| milestone | A stage of the product, with a goal: what has to be true when it closes, in one sentence in its description. It holds the work its goal needs and the upkeep done while it's current | An iteration |
 | current milestone | The earlier of the two open milestones (by due date, else the first made): the stage the team works toward now, and where upkeep goes | The next milestone, whose goal is agreed but not yet worked |
 | upkeep | Keeping what already ships working: a shipped feature's bug, upgrades, security fixes, what the product runs on. It goes into the current milestone (`issues`, Milestone) | How the repository is worked (`milestone: none`); new work (a goal's) |
 | `milestone: none` | The label of an issue about how the repository is worked, serving no milestone; with no milestone and neither label, an issue isn't placed yet | A status |

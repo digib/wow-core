@@ -74,20 +74,21 @@ needs so the product owner doesn't face a blank page, or this structure, leaving
   Roadmap view is where it's read. Its basis is a goal the sponsor commits to: the
   `milestone: no goal yet` list, a roadmap, a date or a version are inputs to it, never its basis. The
   product owner proposes the goal and the sponsor agrees it (`sprint`, A milestone's end), and two
-  milestones are open, the current stage and the next (#167).
+  milestones are open, the current stage and the next (digib/wow-core#167).
 
   An issue goes into a milestone only if it serves that milestone's goal, as its description says, an
   issue opened in a session too. **Upkeep of what ships** (a shipped feature's bug, upgrades, security
   fixes, the deploy and monitoring it runs on) goes into the **current milestone**, the earlier of the
   two open (by due date, else the first made): keeping what ships working is part of every stage's
   goal. No field tells upkeep from the goal's work, a `Task` being either, so that's judgement, and a
-  milestone's counts include it; a share of the sprint is set aside for it only once it crowds out the
-  goal (#167). How the repository itself is worked serves none (its test harness, local setup, the
-  agents' setup, a sync of wow), and carries `milestone: none`. New work that ships, which no open
-  milestone's goal fits, carries `milestone: no goal yet`: the list the next milestones are proposed
-  from, raised with the sponsor (`sprint`). No milestone and neither label means not placed yet: the
-  next grooming places it. An epic has no milestone, as it has no Priority: its sub-issues are placed.
-  Nor has the sprint's issue: its `sprint` label keeps it off grooming's search and the Roadmap.
+  milestone's counts include it; a share of the sprint is set aside for it only once it crowds out
+  the goal (digib/wow-core#167). How the repository itself is worked serves none (its test harness,
+  local setup, the agents' setup, a sync of wow), and carries `milestone: none`. New work that ships,
+  which no open milestone's goal fits, carries `milestone: no goal yet`: the list the next milestones
+  are proposed from, raised with the sponsor (`sprint`). No milestone and neither label means not
+  placed yet: the next grooming places it. An epic has no milestone, as it has no Priority: its
+  sub-issues are placed. Nor has the sprint's issue: its `sprint` label keeps it off grooming's
+  search and the Roadmap.
   Before `1.0.0` a stage may be named `1.0.0`, the one version tagged by hand (`git`, Versions), its
   goal in its description. After it every version is the workflow's (the first `feat` is `1.1.0`, the
   first breaking change `2.0.0`), so no milestone is named for one: it would be a milestone per issue,
