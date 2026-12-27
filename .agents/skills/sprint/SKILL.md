@@ -97,7 +97,8 @@ when preparing; fill it in as each part happens, not at the end.
 
 **The plan is the Project's iteration:** each chosen issue's `Iteration`, in `issues`' order.
 [plan.ts](plan.ts) lists it in that order (`node .agents/skills/sprint/plan.ts`): what's open, taken
-or waiting, and the next to take. The This sprint view, which the issue links, shows each one's
+or waiting, any still in Backlog or No Status with the command that sets it Ready, and the next to
+take. The This sprint view, which the issue links, shows each one's
 status. A closed issue goes to Done on its own, so nothing is ticked. At planning, `plan.ts --snapshot`
 prints the plan as agreed, posted as a comment on the issue as it prints and never edited after: what
 comes in or leaves is a grooming's comment. Where `WOW.md` names no Project, the plan is the issue's
@@ -127,8 +128,10 @@ sprint's issue.
    (decisions, review, check by hand), less when someone is away, with room for the unplanned
    (bugs, the sponsor's question). An unfinished issue isn't carried over by default: it competes
    with the rest.
-4. **Each chosen issue** gets this sprint's `Iteration` in the Project, and the Priority the product
-   owner gave it (`issues` skill, Setting Priority), in the meeting or recorded the same day;
+4. **Each chosen issue** gets this sprint's `Iteration` in the Project and Ready in the same step
+   (`node .wow/scripts/status.ts <n> Ready --iteration "<title>"`), so none shows as backlog while
+   it's planned, and the Priority the product owner gave it (`issues` skill, Setting Priority), in the
+   meeting or recorded the same day;
    the sprint's issue gets the plan's snapshot as a comment (The sprint's issue;
    `plan.ts --iteration <title>` before its first day). No assignee yet: an issue is taken by assigning it when its
    work starts (`session`, Starting). The plan names a person only where the issue needs them
@@ -183,8 +186,10 @@ developer's sprint doesn't churn:
 
 Written, not a meeting: the technical lead drafts it on the sprint's issue as "Grooming (date)": what set
 it off, what comes in (each Ready), and, unless the plan was done, which planned issue leaves to make room. The
-product owner agrees it there. What comes in gets this sprint's `Iteration`, taken from
-the pool like the rest; what leaves goes back to Ready. Where the plan is a checklist, it's added or
+product owner agrees it there. What comes in gets this sprint's `Iteration` and Ready in one step
+(`status.ts <n> Ready --iteration "<title>"`), taken from the pool like the rest; what leaves goes back
+to Ready, in no iteration (`status.ts <n> Ready --no-iteration`). An issue that isn't ready doesn't
+come in. Where the plan is a checklist, it's added or
 struck there. The developer reads it, not pulled in. Several
 in one sprint are a topic for the retro.
 

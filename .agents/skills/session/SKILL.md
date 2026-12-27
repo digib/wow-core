@@ -91,7 +91,9 @@ and `sonnet`, as `/model` lists them; the names change.
    person whose call it is (who holds the role: `WOW.md`'s `roles`), with options and a recommendation
    (a draft assessment to confirm or correct, a decision to make); their answer goes on the issue and
    its label comes off. What they can't answer now stays a question on the issue, with the `needs:`
-   label of whose answer it waits on, and that person assigned (`issues`, Labels).
+   label of whose answer it waits on, and that person assigned (`issues`, Labels). Once it's ready,
+   its Status is Ready (`node .wow/scripts/status.ts <n> Ready`), where `WOW.md` names a `project:`, as
+   are the moves below (`issues`, project.md).
 4. **Look at what the checkout already holds,** before branching, and name each finding to the person
    in the first message: `git status`, commits not pushed on any branch
    (`git log --branches --not --remotes --oneline`), and what's running from the checkout that
@@ -107,7 +109,8 @@ and `sonnet`, as `/model` lists them; the names change.
    how an issue is taken from the sprint's plan, asking first when someone else has it for its work; and
    branch from `main` as the `git` skill says:
    `git switch main && git pull && git switch -c GH-<n>-short-description`; an analysis branches
-   only once it changes a file (`analysis`).
+   only once it changes a file (`analysis`). Then its Status is In progress
+   (`status.ts <n> "In progress"`): the board shows what's taken.
 6. Read the code the issue names before planning: a second use of something it has is shared, not
    copied (`principles` skill).
 7. **Before building something that keeps data or adds a role,** weigh what it costs once it runs
@@ -213,7 +216,8 @@ and `sonnet`, as `/model` lists them; the names change.
    `git branch -u origin/<branch>` runs outside it, or the editor offers to publish a branch already
    pushed), and open the PR with its body from `.github/pull_request_template.md`, saying what was run and
    seen, which reviews ran and what they found, and how to try it. The body is written to a file with
-   the file tool and passed to `--body-file` by its literal path (`git`, Pull requests). Where
+   the file tool and passed to `--body-file` by its literal path (`git`, Pull requests); then its Status
+   is In review (`status.ts <n> "In review"`). Where
    `WOW.md` names `agents:`, the PR is the agents' account's: where `gh api user` names anyone else,
    stop and ask. The person who approves it reads every line before approving and merging it; without
    it, the person who opens it has, before asking for a review. The review asks the same questions
