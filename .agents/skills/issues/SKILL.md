@@ -185,6 +185,13 @@ GitHub links a bare `#n` to whatever has that number where it's written, so one 
 repository doesn't fail: it reads as right and leads to the wrong issue. Work that spans two
 repositories (a project and wow's, a client's and a supplier's) cites across them in every record.
 
+**A file wow ships cites the core's issue behind a rule written whole,** as `digib/wow-core#167`:
+the same in every copy, a fork's or an organisation's own wow repository's, where a bare `#n` would
+be that repository's issue. The core's repository is public, so anyone can open it, and an issue
+cited there is never deleted. That's the only way it's named in a shipped file: a command or a
+search reads wow's repository from `WOW.md`'s `wow:`, so a team on its own copy of wow runs it
+against that.
+
 **A public repository's records cite no private repository's issues,** unless `WOW.md`'s
 `cite-private` is on. Its readers can't open them, and the citation itself publishes the private
 repository's name. The record says what was decided, in general words ("one project found …"); the

@@ -146,9 +146,11 @@ test('no file a project gets or a release publishes names the repository it came
   assert.match(owner, /^[\w.-]+$/);
   assert.match(start, /^[\w.-]+\/[\w.-]+$/);
   const named = new RegExp(`(?<![\\w-])${owner}(?![\\w-])|github\\.com/[\\w.-]+/wow(?![\\w-])|${start.replace('/', '\\/')}`, 'i');
-  // An issue of wow's first repository, written whole, is a reference to why, not where a copy came
-  // from: a bare #n would read as an issue of whichever repository holds the file (digib/wow#497)
-  const reference = new RegExp(`(?<![\\w-])${owner}/wow#\\d+`, 'g');
+  // An issue of wow's first repository or of the public core, written whole, is a reference to why, not
+  // where a copy came from: a bare #n would read as an issue of whichever repository holds the file
+  // (digib/wow#497). The core's is the literal one, so the citation holds in a fork or an organisation's
+  // own wow repository, whatever its `repo:` (digib/wow-core#167)
+  const reference = new RegExp(`(?<![\\w-])(?:${owner}/wow|digib/wow-core)#\\d+`, 'g');
   const found = files.flatMap((f) => readFileSync(join(clone, f), 'utf8').split('\n')
     .map((line, i) => (named.test(line.replace(reference, '')) && !(f === 'templates/WOW.md' && line.startsWith('wow: ')) ? `${f}:${i + 1}: ${line.trim()}` : '')).filter(Boolean));
   assert.deepEqual(found, [], "wow's repository is WOW.md's `wow:`, never written into a file");
