@@ -26,7 +26,7 @@ the page named, read on 13 December 2026.
   ([permissions](https://code.claude.com/docs/en/permissions)); and its `attribution`, which names no
   agent, its commit line the agents' own account where `WOW.md`'s `agents:` names one
   ([settings](https://code.claude.com/docs/en/settings-reference)); and its memory off
-  (`principles`, 9): `"autoMemoryEnabled": false`, so `MEMORY.md` is neither loaded nor written, and
+  (`principles`, 1): `"autoMemoryEnabled": false`, so `MEMORY.md` is neither loaded nor written, and
   the deny rule `Edit(~/.claude/projects/**/memory/**)`, meant to refuse a write the prompt may still
   ask for: whether it does with the memory off, and whether a deny rule outranks the memory's exemption
   from asking, aren't documented ([memory](https://code.claude.com/docs/en/memory),

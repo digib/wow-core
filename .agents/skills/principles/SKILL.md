@@ -1,6 +1,6 @@
 ---
 name: principles
-description: The principles every change follows, before the other skills say how - how the team works (the issue as the record, what the record shows nobody reports, the sprint as the rhythm, the order the product owner's, small finished pieces, lessons into rules, verifying, a rule in a skill once, spending no more than the work needs (models, subagents, long output)), keeping it simple (KISS, YAGNI, no abstraction before a second use, reuse before writing, DRY in the code and in what people are offered, what a tool can find it finds, no lock-in), weighing what a feature costs once it runs (who keeps it right, what lands on admins, what the product answers for) before building it, and honest trade-offs over work already done. Use when planning an issue, choosing between approaches, adding an abstraction, a dependency, a provider, a role or an admin page, a second way to do something, or when a concept is doubted.
+description: The principles every change follows, before the other skills say how - how the team works (the issue and the repository as the record, never one computer or session, what the record shows nobody reports, the sprint as the rhythm, the order the product owner's, small finished pieces, lessons into rules, verifying, a rule in a skill once, spending no more than the work needs (models, subagents, long output)), keeping it simple (KISS, YAGNI, no abstraction before a second use, reuse before writing, DRY in the code and in what people are offered, what a tool can find it finds, no lock-in), weighing what a feature costs once it runs (who keeps it right, what lands on admins, what the product answers for) before building it, and honest trade-offs over work already done. Use when planning an issue, choosing between approaches, adding an abstraction, a dependency, a provider, a role or an admin page, a second way to do something, or when a concept is doubted.
 ---
 
 # Core principles
@@ -25,9 +25,17 @@ organizers, venues and tickets).
 When a rule gets in the way, change the rule, in writing, rather than working around it. Each principle
 names the skill that says how.
 
-1. **The issue is the record.** Chats, meetings and sessions end; the issue doesn't. Its description
-   says the problem and the decision, its checklist what's left, its comments what changed and why; a
-   decision made in a meeting is written on it the same day (`session`, `issues`).
+1. **The project's record: the issue and the repository.** Chats, meetings and sessions end, and a
+   computer is one person's; the record outlasts them all. What the project needs (decisions, findings,
+   sources, settings the work depends on, what's left) lives in the issue tracker and the repository,
+   or a place `WOW.md` names, never only on one computer, in one session or in an agent's memory. An
+   issue's description says the problem and the decision, its checklist what's left, its comments what
+   changed and why; a decision made in a meeting is written on it the same day (`session`, `issues`).
+   An agent's own memory, which wow turns off where it can, keeps nothing: what it would have saved is
+   proposed for the repository or an issue (`documentation`, A rule's home). What stays local is what
+   the project mayn't or needn't keep: secrets, personal data that isn't the project's, scratch output,
+   personal tooling, and a source the project may use but mayn't publish, which the record cites by a
+   description and the role that holds it (`documentation`, Where things go).
 2. **What the record shows, nobody reports.** What a machine can read from the record (PRs merged,
    opened or waiting, issues closed, the plan's order) is read, never asked of people; people say what
    it can't know: what's stopping them, what they've decided, what they doubt. A meeting spent
@@ -49,10 +57,8 @@ names the skill that says how.
    no one needs is removed at the next retro. What it means for what's built: the rest of this skill.
 9. **A rule lives in a skill, once.** People and agents follow the same rules, and agents read them as
    skills: every rule anyone follows is in a skill that projects get, said in one place and named from
-   the others (`documentation`). Nothing an agent learned lives only in its own memory, which wow
-   turns off where it can: what it would have saved is proposed for the repository or an issue
-   (`documentation`, A rule's home). An agent leaves the same record on issues as a person. The person who commits or opens the PR answers for
-   it, whoever typed it.
+   the others (`documentation`). An agent leaves the same record as a person (1). The person who
+   commits or opens the PR answers for it, whoever typed it.
 10. **Spend no more than the work needs.** Each step uses the cheapest tool that does it well: a
    cheaper model for mechanical work, the most capable one for judgement (readiness, decisions, design,
    review), with the session's model switched once at most, since after a switch the new model reads
