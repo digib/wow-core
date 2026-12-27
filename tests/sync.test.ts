@@ -151,8 +151,17 @@ test('no file a project gets or a release publishes names the repository it came
   // (digib/wow#497). The core's is the literal one, so the citation holds in a fork or an organisation's
   // own wow repository, whatever its `repo:` (digib/wow-core#167)
   const reference = new RegExp(`(?<![\\w-])(?:${owner}/wow|digib/wow-core)#\\d+`, 'g');
+  const names = (line: string) => named.test(line.replace(reference, ''));
+  // A citation passes; a source, where a copy came from, fails (digib/wow-core#58)
+  for (const citation of ['the reason is digib/wow-core#167', '(digib/wow-core#104, Decision 3)', 'as digib/wow#497 decided']) {
+    assert.ok(!names(citation), `a citation passes: ${citation}`);
+  }
+  for (const source of ['gh issue list -R digib/wow-core', 'https://github.com/digib/wow-core/blob/main/README.md',
+    'synced from digib/wow-core', 'see digib/wow-core#n', 'gh search issues --owner digib']) {
+    assert.ok(names(source), `a source fails: ${source}`);
+  }
   const found = files.flatMap((f) => readFileSync(join(clone, f), 'utf8').split('\n')
-    .map((line, i) => (named.test(line.replace(reference, '')) && !(f === 'templates/WOW.md' && line.startsWith('wow: ')) ? `${f}:${i + 1}: ${line.trim()}` : '')).filter(Boolean));
+    .map((line, i) => (names(line) && !(f === 'templates/WOW.md' && line.startsWith('wow: ')) ? `${f}:${i + 1}: ${line.trim()}` : '')).filter(Boolean));
   assert.deepEqual(found, [], "wow's repository is WOW.md's `wow:`, never written into a file");
 });
 
