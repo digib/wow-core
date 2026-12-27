@@ -25,7 +25,15 @@ the page named, read on 13 December 2026.
   can allow back where managed settings hold them
   ([permissions](https://code.claude.com/docs/en/permissions)); and its `attribution`, which names no
   agent, its commit line the agents' own account where `WOW.md`'s `agents:` names one
-  ([settings](https://code.claude.com/docs/en/settings-reference)). The project's own settings stay beside wow's entries.
+  ([settings](https://code.claude.com/docs/en/settings-reference)); and its memory off
+  (`principles`, 9): `"autoMemoryEnabled": false`, so `MEMORY.md` is neither loaded nor written, and
+  the deny rule `Edit(~/.claude/projects/**/memory/**)`, meant to refuse a write the prompt may still
+  ask for: whether it does with the memory off, and whether a deny rule outranks the memory's exemption
+  from asking, aren't documented ([memory](https://code.claude.com/docs/en/memory),
+  [permissions](https://code.claude.com/docs/en/permissions), read 26 and 27 December 2026). The rule
+  also keeps the agent from editing what a person's memory already holds: they read it and move what
+  the project needs to its records themselves. The project's own
+  settings stay beside wow's entries.
 - **`.claude/skills`,** a link to `.agents/skills`, where Claude Code reads skills.
 - **`.wow/coding-agents/claude-code/`:** this adapter, from which the gate reads Claude Code's input.
 
@@ -43,5 +51,12 @@ the page named, read on 13 December 2026.
 - **Its sandbox** covers Bash commands and what they start, not the file tools or the hooks, and "isn't
   a security boundary" ([sandboxing](https://code.claude.com/docs/en/sandboxing)); wow leaves it off
   (`security` skill).
+- **Memory a person turns back on** in `.claude/settings.local.json`, which outranks the project's
+  ([settings](https://code.claude.com/docs/en/settings)): it's loaded again, and only the deny rule
+  stands before a write.
+- **A moved memory folder:** `autoMemoryDirectory`, `CLAUDE_CONFIG_DIR` or
+  `CLAUDE_CODE_PROJECT_DIR_NAME` puts the memory where the deny rule doesn't match
+  ([memory](https://code.claude.com/docs/en/memory)); the setting still keeps it off, and the gate
+  doesn't refuse writes there (simple first).
 - **Settings the project skips** (`skip: [.claude/settings.json]`) are its own: the gate runs only
   if they call it.

@@ -58,7 +58,7 @@ wow's first, the project's own deny rules after them, a `!` exception among them
 also keep out the `gh` commands that delete for good or change who can reach a repository, the
 account or its secrets (digib/wow#219): deleting an issue, a release, a Project or a label, a repository's
 deletion, archiving, renaming or visibility, rulesets, secrets, `gh auth login` and `refresh`, SSH
-and deploy keys (listed in Claude Code's adapter, `coding-agents/claude-code/project/.claude/settings.json` in wow; for Codex, its command rules,
+and deploy keys, and Claude Code's memory folder (listed in Claude Code's adapter, `coding-agents/claude-code/project/.claude/settings.json` in wow; for Codex, its command rules,
 `.codex/rules/wow.rules`). The person runs these in their own
 terminal. A rule matches the command's text: it stops a slip, not a way round it (`gh api -X PATCH`, a
 flag before the subcommand, a script); [agents' own account](agents-account.md) is what holds, with the
@@ -66,7 +66,8 @@ same rules in the organisation's [managed settings](agents-account.md#managed-se
 project or agent can edit away. wow's `attribution` is merged the same
 way: empty, keeping Claude Code from adding a line naming itself to a commit or a PR
 (`git`, Commits), its commit line `Co-authored-by:` the agents' own account
-where `WOW.md`'s `agents:` names one. `--check` shows
+where `WOW.md`'s `agents:` names one. So are wow's other top-level settings, each a single value set to wow's
+and removed once wow drops it: Claude Code's `autoMemoryEnabled`, off (`principles`, 9). `--check` shows
 them current, behind or edited there, as it shows a skill; `skip: [.claude/settings.json]` leaves them
 out, and so does skipping any agent's settings file. A rule the project adds (end-to-end tests when pages changed) goes in its own
 `scripts/gate.local.ts`, never in an edited copy: its default export is given the command, the PR
