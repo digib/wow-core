@@ -32,12 +32,15 @@ the command.
     `gh pr view`'s `statusCheckRollup`, are refused. Agents read CI run by GitHub Actions with
     `gh run list --branch <branch>` and `gh run view <id> --log-failed`, and outside CI that reports
     a commit status from that status. CI that reports only check runs is read in its own interface.
-- **Agents' `gh` from a config of its own:** `GH_CONFIG_DIR` set to an absolute path in Claude Code's
-  user settings (`env`). A person signs it in, in their own terminal, since the deny rules keep
-  `gh auth login` from agents: `GH_CONFIG_DIR=<path> gh auth login --with-token`, then, with the same
-  `GH_CONFIG_DIR`, `gh config set git_protocol https` and `gh auth setup-git`. Without the variable
-  it signs the person's own config in instead. The token goes into the system keyring like the
-  person's, told apart only by the account; the folder holds which account is signed in.
+- **Agents' `gh` from a config of its own,** a folder at an absolute path. A person signs it in first,
+  in their own terminal, since the deny rules keep `gh auth login` from agents:
+  `GH_CONFIG_DIR=<path> gh auth login --with-token`, then, with the same `GH_CONFIG_DIR`,
+  `gh config set git_protocol https` and `gh auth setup-git`. Without the variable it signs the
+  person's own config in instead. Only then is `GH_CONFIG_DIR` set to that path in Claude Code's user
+  settings (`env`): Claude Code takes it at once, and a session's `gh` with the variable but no login
+  in the folder can't act. The token goes into the system keyring like the person's, told apart only
+  by the account; the folder holds which account is signed in. Where `gh` answers another account,
+  or none, the gate refuses an agent's PR, naming the account it needs ([gate.md](gate.md)).
 - **Named in `WOW.md`** as `agents: <login> <<id>+<login>@users.noreply.github.com>` (its id from
   `gh api users/<login> --jq .id`). The sync makes it co-author of agents' commits, and the skills
   read it to know that the account opens agents' PRs and a person approves and merges them

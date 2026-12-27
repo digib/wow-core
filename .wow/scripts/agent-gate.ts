@@ -5,7 +5,8 @@
 // see. It refuses a commit or push that turns git's hooks off, and a PR, or a draft marked ready, unless
 // WOW.md's `check` passed on its branch's last commit (check.ts records it) and its body passes
 // check-message.ts with the sections and reviews of the project's PR template. It refuses a PR created
-// without a title, and a title on gh pr create or edit that check-message.ts refuses. A PR to another repository than
+// without a title, and a title on gh pr create or edit that check-message.ts refuses. Where WOW.md names
+// `agents:`, it refuses a PR created while gh is signed in as any other account. A PR to another repository than
 // WOW.md's `repo` is that one's to check. It refuses a body for GitHub (gh issue or pr create, edit,
 // comment or review) that a taken skill's gate refuses (its gate.ts, gates.ts). It refuses an edit of a file the sync wrote, which the next
 // sync would overwrite or report as drift, where the project has a record of the sync (.wow/version). It
@@ -109,6 +110,16 @@ async function main(): Promise<number> {
       const problem = titleProblem(title.value, keys);
       if (problem) problems.push(problem);
     }
+  }
+
+  // An agent's PR is the agents' account's where WOW.md names one, for a person to approve (`git`, Pull
+  // requests): never opened as the person's own login, whose approval the default branch's ruleset then
+  // refuses. gh is asked who it is, as the command would sign it in, and only for a PR.
+  const agents = setting('agents', '', wowFile).split(/\s+/)[0];
+  for (const { args: at, env, unread } of agents ? ghCommands(command, masked, 'pr', 'create') : []) {
+    if (!ours(at, wowFile)) continue;
+    if (unread.length) problems.push(`${unread.join(', ')} can't be read before the command runs, so the account gh signs in as can't be checked: write the literal path`);
+    else problems.push(...notAgents(agents, env));
   }
 
   // A body for GitHub (an issue's, a PR's, a comment's) is held to the taken skills' gates as a file is
@@ -395,13 +406,31 @@ function ours(args: { text: string; masked: string }, wowFile: string): boolean 
 }
 
 /** Each `gh <group> <verb>` the shell runs in the command (at the start, after &&, ||, ;, | or a new line,
- * past variables it sets), with its arguments to the end of that command, read from the command's own
- * text at the mask's offsets */
-function* ghCommands(command: string, masked: string, group: string, verbs: string): Generator<{ verb: string; args: { text: string; masked: string } }> {
+ * past variables it sets, which `env` holds, those only the shell can expand in `unread`), with its arguments to the end of that command, read from
+ * the command's own text at the mask's offsets */
+function* ghCommands(command: string, masked: string, group: string, verbs: string): Generator<{ verb: string; args: { text: string; masked: string }; env: Record<string, string>; unread: string[] }> {
   for (const found of masked.matchAll(new RegExp(`(?:^|&&|\\|\\|?|;|\\n)\\s*(?:\\w+=\\S*\\s+)*gh\\s+(?:${group})\\s+(${verbs})\\b`, 'g'))) {
     const from = found.index + found[0].length;
     const to = from + (/&&|\|\|?|;|\n/.exec(masked.slice(from))?.index ?? masked.length - from);
-    yield { verb: found[1], args: { text: command.slice(from, to), masked: masked.slice(from, to) } };
+    const sets = words(command.slice(found.index, from).replace(/^(?:&&|\|\|?|;|\n)/, ''))
+      .map((word) => ({ word, set: /^(\w+)=(.*)$/s.exec(word.value) })).filter(({ set }) => set !== null);
+    const env = Object.fromEntries(sets.map(({ set }) => [set![1], set![2]]));
+    const unread = sets.filter(({ word }) => word.expands || /^\w+=~/.test(word.value)).map(({ set }) => set![1]);
+    yield { verb: found[1], args: { text: command.slice(from, to), masked: masked.slice(from, to) }, env, unread };
+  }
+}
+
+/** The problem where gh, as the command's own variables sign it in, isn't the agents' account: a
+ * person's login, or one gh can't name, which is never taken for the right one */
+function notAgents(agents: string, env: Record<string, string>): string[] {
+  const fix = "Stop and ask the person to sign the agents' gh in (`adoption`'s `agents-account.md`)";
+  try {
+    const login = execFileSync('gh', ['api', 'user', '--jq', '.login'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env } }).trim();
+    if (login.toLowerCase() === agents.toLowerCase()) return [];
+    return [`gh is signed in as ${login || 'no one'}, not ${agents}, the agents' account WOW.md names: an agent's PR is that account's, for a person to approve. ${fix}`];
+  } catch (error) {
+    const said = String((error as { stderr?: string }).stderr || (error as Error).message).trim().split('\n')[0];
+    return [`Couldn't tell which account gh is signed in as (gh: ${said}): an agent's PR is the agents' account's, ${agents}. ${fix}`];
   }
 }
 

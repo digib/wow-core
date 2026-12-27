@@ -231,11 +231,12 @@ and `sonnet`, as `/model` lists them; the names change.
    `git`), push with `-u` (where a sandbox refuses writing the upstream to `.git/config`,
    `git branch -u origin/<branch>` runs outside it, or the editor offers to publish a branch already
    pushed), and open the PR with its body from `.github/pull_request_template.md`, saying what was run and
-   seen, which reviews ran and what they found, and how to try it. The body is written to a file first,
-   with the file tool, and passed to `--body-file` by its literal path (`git`, Pull requests). Where `WOW.md` names `agents:`, the
-   PR is the agents' account's, and the person who approves it reads and understands every line before
-   approving and merging it; without it, the person who opens it has, before asking for a review. The
-   review asks the same questions either way (`principles`, whoever typed it).
+   seen, which reviews ran and what they found, and how to try it. The body is written to a file with
+   the file tool and passed to `--body-file` by its literal path (`git`, Pull requests). Where
+   `WOW.md` names `agents:`, the PR is the agents' account's: where `gh api user` names anyone else,
+   stop and ask. The person who approves it reads every line before approving and merging it; without
+   it, the person who opens it has, before asking for a review. The review asks the same questions
+   either way (`principles`, whoever typed it).
 5. **Leave a handoff comment** (`handoff-comment.md` beside this skill): done, decided, left, found, scope.
    What the start found in the checkout and is still there is named in it again, so it isn't forgotten
    across sessions. Tick the issue on its epic's checklist; give each issue opened in the session a type, a milestone only if

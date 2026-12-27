@@ -553,3 +553,63 @@ test("each coding agent's hook reaches the same gate through its adapter; an age
     assert.match(r.err, /No adapter for the coding agent/);
   }
 });
+
+test("an agent's PR is opened only as the agents' account WOW.md names, never as a person (digib/wow-core#160)", () => {
+  const project = scratch();
+  git(project, 'init', '-q', '-b', 'main');
+  writeFileSync(join(project, 'WOW.md'), '---\nrepo: example/events\ncheck: pnpm test\nagents: events-agents <1+events-agents@users.noreply.github.com>\n---\n');
+  git(project, 'add', 'WOW.md');
+  git(project, 'commit', '-q', '-m', 'feat(GH-1): Start');
+  // A fake gh signed in as the login in `user`, or failing with the text in `fail`
+  const signed = fakeGh((dir) => `if [ -f "${dir}/fail" ]; then cat "${dir}/fail" >&2; exit 1; fi
+if [ "$1 $2" = "api user" ]; then if [ -n "$GH_CONFIG_DIR" ]; then cat "$GH_CONFIG_DIR/user"; else cat "${dir}/user"; fi; fi
+exit 0
+`);
+  const open = (command: string, env: NodeJS.ProcessEnv = {}) => node(project, '.wow/scripts/agent-gate.ts', [], JSON.stringify({ tool_input: { command }, cwd: project }), { ...signed.env, GH_CONFIG_DIR: '', ...env });
+  const as = (login: string) => writeFileSync(join(signed.dir, 'user'), `${login}\n`);
+  const person = /^- gh is signed in as a-person, not events-agents, the agents' account WOW\.md names: an agent's PR is that account's, for a person to approve\. Stop and ask the person to sign the agents' gh in \(`adoption`'s `agents-account\.md`\)$/m;
+
+  as('a-person');
+  for (const command of ["gh pr create --title 'GH-1: Add' --body-file pr.md", "gh pr create --draft --title 'GH-1: Add' --fill", "git push -u origin GH-1-add && gh pr create -t 'GH-1: Add' --body-file pr.md"]) {
+    const { status, err } = open(command);
+    assert.equal(status, 2, command);
+    assert.match(err, person, command);
+  }
+  // The account the command itself signs gh in with is the one asked
+  assert.match(signed.calls(), /^api user/m);
+  signed.forget();
+  const agentsConfig = scratch();
+  writeFileSync(join(agentsConfig, 'user'), 'events-agents\n');
+  assert.doesNotMatch(open(`GH_CONFIG_DIR=${agentsConfig} gh pr create --draft --title 'GH-1: Add'`).err, /signed in as/);
+  // One the shell expands can't be checked, and says so rather than asking gh with it unexpanded
+  for (const set of ['GH_CONFIG_DIR="$HOME/.config/gh-agents"', 'GH_CONFIG_DIR=~/.config/gh-agents', 'GH_TOKEN=$TOKEN']) {
+    const { status, err } = open(`${set} gh pr create --draft --title 'GH-1: Add'`);
+    assert.equal(status, 2, set);
+    assert.match(err, /^- GH_\w+ can't be read before the command runs, so the account gh signs in as can't be checked: write the literal path$/m, set);
+  }
+
+  // The agents' account, in any case, passes this rule; another repository's PR, a comment, a view aren't asked
+  for (const login of ['events-agents', 'Events-Agents']) {
+    as(login);
+    assert.doesNotMatch(open("gh pr create --draft --title 'GH-1: Add'").err, /signed in as/, login);
+  }
+  as('a-person');
+  signed.forget();
+  for (const command of ["gh pr create -R other/repo --draft --title 'GH-1: Add'", 'gh pr comment 12 --body "Looks done"', 'gh pr view 12', 'gh issue comment 12 --body "gh pr create next"']) {
+    assert.equal(open(command).status, 0, command);
+  }
+  assert.doesNotMatch(signed.calls(), /api user/);
+
+  // gh that can't say who it is: refused, saying gh's answer, never taken as the right account
+  writeFileSync(join(signed.dir, 'fail'), 'To get started with GitHub CLI, please run:  gh auth login\n');
+  const { status, err } = open("gh pr create --draft --title 'GH-1: Add'");
+  assert.equal(status, 2);
+  assert.match(err, /^- Couldn't tell which account gh is signed in as \(gh: To get started with GitHub CLI, please run:  gh auth login\): an agent's PR is the agents' account's, events-agents\. Stop and ask the person to sign the agents' gh in \(`adoption`'s `agents-account\.md`\)$/m);
+  rmSync(join(signed.dir, 'fail'));
+
+  // Where WOW.md names no agents' account, gh isn't asked
+  writeFileSync(join(project, 'WOW.md'), '---\nrepo: example/events\ncheck: pnpm test\n---\n');
+  signed.forget();
+  open("gh pr create --draft --title 'GH-1: Add'");
+  assert.doesNotMatch(signed.calls(), /api user/);
+});
