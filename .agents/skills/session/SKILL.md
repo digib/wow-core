@@ -236,4 +236,8 @@ and `sonnet`, as `/model` lists them; the names change.
    the checkout changes after the handoff.
 7. Suggest a fresh session for the next issue, naming the plan's next open item no one else has taken:
    "Next: #45; start a fresh session with 'work on #45'". With none left, the plan is done early
-   (`sprint`, Grooming in between).
+   (`sprint`, Grooming in between). **Work decided for a later session is on an issue first:** this
+   issue's handoff, where the work continues it, or an issue opened once the person agrees (`issues`,
+   Issues), with what was decided and found. An editor's or agent's tool that suggests a session isn't
+   used in its place: its text stays in the conversation, where the next session, the plan and the
+   retro don't read it (Claude Code's adapter denies Claude Code's own).
