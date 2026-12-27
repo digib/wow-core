@@ -69,10 +69,16 @@ needs so the product owner doesn't face a blank page, or this structure, leaving
   and listed in order in the epic's checklist, ticked as they close. An epic carries the `epic` label,
   so the search finds it before it has sub-issues: its form sets it, `gh issue create --label epic`
   otherwise.
-- **Milestone:** the stage it belongs to, named for its goal ("Beta", "Open to the public"); none
-  means not planned. An issue goes into a milestone only if it serves that milestone's goal, as its
-  description says, an issue opened in a session too; otherwise it has none, and the next grooming
-  places it (`sprint`). Before `1.0.0` a stage may be named `1.0.0`, the one version tagged by hand (`git`, Versions), its
+- **Milestone:** the stage it belongs to, named for its goal ("Beta", "Open to the public"). An issue
+  goes into a milestone only if it serves that milestone's goal, as its description says, an issue
+  opened in a session too. What the product runs on serves one (its deploy, release, monitoring,
+  security headers, upgrades); how the repository itself is worked serves none (its test harness, local
+  setup, the agents' setup, a sync of wow), and carries `milestone: none`. Shipped work no open
+  milestone's goal fits carries `milestone: no goal yet`: the list the next milestones are proposed
+  from, raised with the sponsor (`sprint`). No milestone and neither label means not placed yet: the
+  next grooming places it. An epic has no milestone, as it has no Priority: its sub-issues are placed.
+  Nor has the sprint's issue: its `sprint` label keeps it off grooming's search and the Roadmap.
+  Before `1.0.0` a stage may be named `1.0.0`, the one version tagged by hand (`git`, Versions), its
   goal in its description. After it every version is the workflow's (the first `feat` is `1.1.0`, the
   first breaking change `2.0.0`), so no milestone is named for one: it would be a milestone per issue,
   repeating its Release, and nothing could be planned into a version numbered only once it's tagged.
@@ -117,6 +123,9 @@ Searching: `type:Bug`, `field.priority:Urgent`, `no:field.priority` (not priorit
 Few, each meaning one thing. No priority or type labels where the organisation has the fields, and no
 status labels but the `needs:` ones: status is the Project's `Status` field.
 
+- **Placed in no milestone:** `milestone: none` (how the repository is worked) or
+  `milestone: no goal yet` (shipped work no open goal fits), placements, not statuses: set when it's
+  placed, usually at grooming (Issues, Milestone). The second is read again at each milestone's end.
 - **For whom:** `role:<name>`, one per kind of user (`role:visitor`, `role:editor`, `role:admin`).
 - **Which of the team it involves:** `team: <role>`, one per role it needs beyond the developer, from
   the roles `WOW.md`'s `roles` lists only (`team: designer`, `team: quality assurance`), set at grooming

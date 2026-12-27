@@ -1,6 +1,8 @@
 /**
  * @userStory Story 2: The board shows where each issue is
  * @covers AC.2.1.7
+ * @userStory Story 5: Every open issue is placed
+ * @covers AC.5.1.1
  */
 // setup-github.ts's reading of the organisation's issue types and fields against a fake gh: the names
 // where there are some, none only where GitHub answers there are none (a personal account), and a stop,
@@ -163,6 +165,8 @@ test('without a Project the labels are made, its step is said to be skipped, and
     assert.match(r.out, /No Project: its Iteration field is skipped/);
     assert.match(gh.calls(), /^label create needs: assessment /m);
     assert.match(gh.calls(), /^label create team: designer /m);
+    assert.match(gh.calls(), /^label create milestone: none /m);
+    assert.match(gh.calls(), /^label create milestone: no goal yet /m);
     assert.doesNotMatch(gh.calls(), /^project /m);
   });
 });

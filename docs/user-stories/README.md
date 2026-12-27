@@ -21,3 +21,4 @@ of them can be. A new one comes with the story that needs it.
 | 2: The board shows where each issue is | [board.md](board.md) | [A sprint on the board](journeys.md#a-sprint-on-the-board) |
 | 3: Work for a later session is on an issue | [sessions.md](sessions.md) | |
 | 4: What the project needs is in its record, not on one computer | [records.md](records.md) | |
+| 5: Every open issue is placed | [milestones.md](milestones.md) | |

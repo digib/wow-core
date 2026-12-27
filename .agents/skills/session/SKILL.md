@@ -84,8 +84,9 @@ and `sonnet`, as `/model` lists them; the names change.
    - **The decisions it needs are made,** written on it; or it's an analysis issue, whose result is
      those decisions.
    - **Nothing outside the team blocks it:** access, data, another unit's answer.
-   - **It has a type, a Priority and a milestone, and no `needs:` label is left.** A Priority missing
-     is asked for with one proposed and why (`issues`, Types and fields), never asked bare.
+   - **It has a type, a Priority and a milestone, `milestone: none` or
+     `milestone: no goal yet`, and no `needs:` label is left.** A Priority missing is asked for with one proposed and why (`issues`, Types and fields),
+     never asked bare; a milestone, with the one whose goal it serves proposed (`issues`, Milestone).
 
    What's missing is a question, not a guess, asked in the session first of the
    person whose call it is (who holds the role: `WOW.md`'s `roles`), with options and a recommendation
@@ -225,7 +226,7 @@ and `sonnet`, as `/model` lists them; the names change.
 5. **Leave a handoff comment** (`handoff-comment.md` beside this skill): done, decided, left, found, scope.
    What the start found in the checkout and is still there is named in it again, so it isn't forgotten
    across sessions. Tick the issue on its epic's checklist; give each issue opened in the session a type, a milestone only if
-   it serves that milestone's goal (`issues`, Milestone), labels, an assignee only if someone starts it now, and the Priority the product owner gave, asked for with one
+   it serves that milestone's goal, otherwise none for the grooming to place (`issues`, Milestone), labels, an assignee only if someone starts it now, and the Priority the product owner gave, asked for with one
    proposed when they haven't (`node .wow/scripts/issue-field.ts <n> Priority <option>`, who decided and when on the issue,
    `issues`, Types and fields); this sprint's iteration only if the team put it in this sprint.
 6. **Once the PR is merged,** delete its branch, locally and on GitHub (`git`, After the

@@ -92,7 +92,7 @@ technical lead's; scope and order, the product owner's; deadlines and the budget
 ## The sprint's issue
 
 One per sprint, from `.github/ISSUE_TEMPLATE/sprint.yml`, titled as `WOW.md`'s `sprint`'s `issue` says,
-in the current milestone, labelled as `issues` (Labels) says. It holds the plan as agreed, the review and the retro. Open it
+labelled as `issues` (Labels) says, with no milestone: a sprint isn't a stage. It holds the plan as agreed, the review and the retro. Open it
 when preparing; fill it in as each part happens, not at the end.
 
 **The plan is the Project's iteration:** each chosen issue's `Iteration`, in `issues`' order.
@@ -244,8 +244,9 @@ Never only on the sprint's issue, which no one reads next month.
 ## Beyond the sprint
 
 - **A milestone's end:** the review is longer, with the sponsor, and the milestone's goal is checked
-  against what was built. The next milestone's goal is agreed, and
-  the project's architecture skill is read again.
+  against what was built. The next milestone's goal is agreed, the issues labelled
+  `milestone: no goal yet` read for it (`issues`, Milestone), and the project's architecture skill
+  is read again.
 - **Monthly:** the technical lead reviews the codebase as a whole (duplication, dead code, slow
   queries, outdated dependencies, secrets in the files and the history by `security`'s scan), its
   findings as issues for the planning. Outdated dependencies from

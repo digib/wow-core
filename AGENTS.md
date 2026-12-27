@@ -29,7 +29,8 @@ Docs, templates, skills, issues and commits are in English.
      lead or quality assurance role.
 5. **The sprint** is a week, planned here in public as `sprint` says, on the core's public Project
    (`WOW.md`'s `project:`), with the trial's difference in `WOW.md`. Milestones stay the core's
-   stages. The board keeps no field of its own beside an issue's: Priority is the issue's field,
+   stages: a change to a skill, script or template that projects sync ships, and goes into the stage
+   whose goal it serves; how the core itself is worked serves none (`issues`, Milestone; #111). The board keeps no field of its own beside an issue's: Priority is the issue's field,
    shown there.
 
 ## Working agreements
