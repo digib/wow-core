@@ -12,12 +12,13 @@
 // with a `needs:` label is waiting, whoever is assigned (session, Starting). Another repository's issue
 // is named by its reference alone, so its title never reaches a public post, and where WOW.md's
 // `cite-private` is off, not even that (issues, Citing issues). PRs and draft items aren't the plan's. A
-// Project that doesn't show Priority is said, its order then the cards' position alone.
+// Project that doesn't show Priority is said, its order then the cards' position alone. An open issue of
+// the plan still in Backlog or No Status is named with status.ts's command that sets it Ready, since a
+// planning or a grooming sets Ready with the iteration (sprint, Planning).
 // It only reads: GitHub refusing is said with the permission it needs, never taken for an empty plan.
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { parse, projectOf } from '../../../.wow/scripts/front-matter.ts';
-import { tokenRefused } from '../../../.wow/scripts/issue-field.ts';
+import { gh, iterationField, Refused } from '../../../.wow/scripts/status.ts';
 
 const USAGE = 'Usage: plan.ts [--snapshot] [--iteration <title>]';
 /** The Priority's levels, first first (issues, Types and fields) */
@@ -26,30 +27,16 @@ const LEVELS = ['Urgent', 'High', 'Medium', 'Low'];
 interface Iteration { title: string; startDate: string; duration: number; field: { id: string; name: string } }
 interface Item {
   number: number; title: string; state: string; notPlanned: boolean; repo: string; assignees: string[];
-  labels: string[]; priority?: string; iteration?: Iteration;
+  labels: string[]; priority?: string; status?: string; iteration?: Iteration;
 }
 
 const QUERY = `query($owner:String!,$number:Int!,$after:String){repositoryOwner(login:$owner){... on ProjectV2Owner{projectV2(number:$number){
-  url fields(first:50){nodes{... on ProjectV2FieldCommon{name}}} items(first:100,after:$after,orderBy:{field:POSITION,direction:ASC}){pageInfo{hasNextPage endCursor} nodes{
+  url fields(first:50){nodes{__typename ... on ProjectV2FieldCommon{id name}}} items(first:100,after:$after,orderBy:{field:POSITION,direction:ASC}){pageInfo{hasNextPage endCursor} nodes{
     content{__typename ... on Issue{number title state stateReason repository{nameWithOwner} assignees(first:10){nodes{login}} labels(first:30){nodes{name}}}}
     fieldValues(first:30){nodes{__typename ... on ProjectV2ItemFieldIterationValue{title startDate duration field{... on ProjectV2IterationField{id name}}}}}
+    status:fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{name}}
     priority:fieldValueByName(name:"Priority"){__typename ... on ProjectV2ItemFieldSingleSelectValue{name}
       ... on ProjectV2ItemIssueFieldValue{issueFieldValue{... on IssueFieldSingleSelectValue{name}}}}}}}}}}`;
-
-class Refused extends Error {}
-
-function gh(args: string[], project: string): string {
-  try {
-    return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-  } catch (error) {
-    const err = String((error as { stderr?: string }).stderr ?? '').trim();
-    if (/Could not resolve to a ProjectV2/.test(err)) throw new Refused(`${project}: GitHub has no such Project, or this account can't see it.\n${err}`);
-    if (tokenRefused(err) || /required scopes|INSUFFICIENT_SCOPES|HTTP 40[13]/.test(err)) {
-      throw new Refused(`GitHub refused to read ${project}'s Project: the token needs read access to Projects (a classic token's read:project scope, gh auth refresh -s read:project; a fine-grained token's organisation Projects: Read).\n${err}`);
-    }
-    throw new Refused(`gh ${args.slice(0, 2).join(' ')} failed${err ? `: ${err}` : ''}`);
-  }
-}
 
 /** Every issue on the Project, in the cards' order, a page at a time */
 function items(owner: string, number: string): { url: string; priority: boolean; items: Item[] } {
@@ -63,23 +50,22 @@ function items(owner: string, number: string): { url: string; priority: boolean;
     if (!project) throw new Refused(`${owner}/${number}: GitHub has no such Project, or this account can't see it.`);
     url = project.url;
     priority ||= project.fields.nodes.some((f: { name?: string }) => f.name === 'Priority');
+    const field = iterationField(project.fields.nodes as { __typename?: string; id?: string; name?: string }[], `${owner}/${number}`);
     for (const node of project.items.nodes) {
       const c = node.content;
       if (c?.__typename !== 'Issue') continue;
-      const iterations = node.fieldValues.nodes.filter((v: { __typename: string }) => v.__typename === 'ProjectV2ItemFieldIterationValue');
-      if (iterations.length > 1) throw new Refused(`${owner}/${number} has more than one iteration field (${iterations.map((v: Iteration) => v.field.name).join(', ')}): which is the sprint can't be told; keep one (issues, project.md).`);
+      const iteration = node.fieldValues.nodes.find((v: Iteration & { __typename: string }) => v.__typename === 'ProjectV2ItemFieldIterationValue' && v.field?.id === field?.id);
       found.push({
         number: c.number, title: c.title, state: c.state, notPlanned: c.stateReason === 'NOT_PLANNED', repo: c.repository.nameWithOwner,
         assignees: c.assignees.nodes.map((a: { login: string }) => a.login),
         labels: c.labels.nodes.map((l: { name: string }) => l.name),
         priority: node.priority?.name ?? node.priority?.issueFieldValue?.name,
-        iteration: iterations[0],
+        status: node.status?.name,
+        iteration,
       });
     }
     after = project.items.pageInfo.hasNextPage ? project.items.pageInfo.endCursor : undefined;
   } while (after);
-  const fields = new Set(found.flatMap((item) => (item.iteration ? [item.iteration.field.id] : [])));
-  if (fields.size > 1) throw new Refused(`${owner}/${number} has more than one iteration field: which is the sprint can't be told; keep one (issues, project.md).`);
   return { url, priority, items: found };
 }
 
@@ -155,6 +141,16 @@ function main(): void {
   }
   const closed = plan.filter((item) => item.state !== 'OPEN');
   if (closed.length) console.log(`Closed: ${closed.map((item) => (item.notPlanned ? `${ref(item)} (not planned)` : ref(item))).join(', ')}`);
+  const behind = open.filter((item) => !item.status || item.status === 'Backlog');
+  if (behind.length) {
+    console.log("Not Ready on the board, though planned: set each Ready (sprint, Planning)");
+    const at = Math.max(...behind.map((item) => ref(item).length)) + 1;
+    for (const item of behind) {
+      const fix = item.repo === own ? `node .wow/scripts/status.ts ${item.number} Ready`
+        : citeOthers ? `node .wow/scripts/status.ts --repo ${item.repo} ${item.number} Ready` : 'set it Ready from its own repository';
+      console.log(`  ${ref(item).padEnd(at)} ${(item.status ?? 'no Status').padEnd(10)} ${fix}`);
+    }
+  }
   const next = open.find((item) => !taken(item) && !waiting(item).length);
   console.log(next ? `Next: ${ref(next)}` : 'Next: none open and untaken: the plan is done early (sprint, Grooming in between)');
 }

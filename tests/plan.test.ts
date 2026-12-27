@@ -1,3 +1,7 @@
+/**
+ * @userStory Story 2: The board shows where each issue is
+ * @covers AC.2.2.3
+ */
 // sprint's plan.ts against a fake gh: the Project's items are pages in the fake's directory, in the
 // cards' order, each call logged. The current iteration is the one holding today, so the fixtures' dates
 // are made from today.
@@ -26,25 +30,28 @@ const day = (offset: number) => {
 const FIELD = { id: 'F_IT', name: 'Sprint' };
 const THIS = { title: 'Week 7', startDate: day(-2), duration: 7, field: FIELD };
 const NEXT = { title: 'Week 8', startDate: day(5), duration: 7, field: FIELD };
+/** The Project's iteration fields, by name; any other field is a plain one */
+const ITERATIONS: Record<string, { id: string; name: string }> = { Sprint: FIELD, Quarter: { id: 'F_Q', name: 'Quarter' } };
 
 interface Card {
   n: number; title?: string; state?: string; reason?: string; repo?: string; assignees?: string[]; labels?: string[];
-  priority?: string; select?: boolean; sprint?: typeof THIS; also?: typeof THIS; type?: string;
+  priority?: string; select?: boolean; sprint?: typeof THIS; also?: typeof THIS; type?: string; status?: string | null;
 }
 
-/** An item as GitHub answers it: the iteration among its field values, named anything (found by its type) */
 /** An item as GitHub answers it: the iteration among its field values, named anything (found by its
- * type); Priority as the organisation's issue field, or with select as a Project's own single select */
-const item = ({ n, title = `Issue ${n}`, state = 'OPEN', reason, repo = 'example/events', assignees = [], labels = [], priority, select, sprint, also, type = 'Issue' }: Card) => ({
+ * type); Priority as the organisation's issue field, or with select as a Project's own single select; Status
+ * Ready unless given, null for none */
+const item = ({ n, title = `Issue ${n}`, state = 'OPEN', reason, repo = 'example/events', assignees = [], labels = [], priority, select, sprint, also, type = 'Issue', status = 'Ready' }: Card) => ({
   content: type === 'Issue'
     ? { __typename: 'Issue', number: n, title, state, stateReason: reason ?? (state === 'OPEN' ? null : 'COMPLETED'), repository: { nameWithOwner: repo }, assignees: { nodes: assignees.map((login) => ({ login })) }, labels: { nodes: labels.map((name) => ({ name })) } }
     : { __typename: type, number: n },
   fieldValues: { nodes: [{ __typename: 'ProjectV2ItemFieldTextValue' }, ...[sprint, also].filter(Boolean).map((it) => ({ __typename: 'ProjectV2ItemFieldIterationValue', ...it }))] },
+  status: status ? { __typename: 'ProjectV2ItemFieldSingleSelectValue', name: status } : null,
   priority: !priority ? null : select ? { __typename: 'ProjectV2ItemFieldSingleSelectValue', name: priority } : { __typename: 'ProjectV2ItemIssueFieldValue', issueFieldValue: { name: priority } },
 });
 
 const page = (cards: Card[], next?: string, fields = ['Title', 'Status', 'Priority', 'Sprint']) => ({ data: { repositoryOwner: { projectV2: {
-  title: 'Events', url: 'https://github.com/orgs/example/projects/3', fields: { nodes: [...fields.map((name) => ({ name })), {}] },
+  title: 'Events', url: 'https://github.com/orgs/example/projects/3', fields: { nodes: [...fields.map((name) => (ITERATIONS[name] ? { __typename: 'ProjectV2IterationField', ...ITERATIONS[name] } : { __typename: 'ProjectV2Field', id: `F_${name}`, name })), {}] },
   items: { pageInfo: { hasNextPage: Boolean(next), endCursor: next ?? null }, nodes: cards.map(item) },
 } } } });
 
@@ -129,11 +136,12 @@ test("names another repository's issue not even by its reference where WOW.md's 
 
 test('refuses a Project whose issues carry two iteration fields, since which is the sprint is unclear', () => {
   const QUARTER = { title: 'Q1', startDate: day(-30), duration: 90, field: { id: 'F_Q', name: 'Quarter' } };
-  project([{ n: 5, sprint: THIS, also: QUARTER }]);
+  const both = ['Title', 'Status', 'Priority', 'Sprint', 'Quarter'];
+  project([{ n: 5, sprint: THIS, also: QUARTER }], [], undefined, both);
   let r = plan();
   assert.equal(r.status, 1);
   assert.match(r.err, /more than one iteration field \(Sprint, Quarter\)/);
-  project([{ n: 5, sprint: THIS }, { n: 6, sprint: QUARTER }]);
+  project([{ n: 5, sprint: THIS }, { n: 6, sprint: QUARTER }], [], undefined, both);
   r = plan();
   assert.equal(r.status, 1);
   assert.match(r.err, /more than one iteration field/);
@@ -204,4 +212,35 @@ test("warns where the Project shows no Priority, its order then the cards' posit
   assert.match(r.out, /#5[\s\S]*#6/);
   project([{ n: 5, sprint: THIS }]);
   assert.doesNotMatch(plan().err, /no Priority field/);
+});
+
+test('names each open issue of the plan still in Backlog or No Status, with the command that sets it Ready', () => {
+  project([
+    { n: 5, priority: 'High', sprint: THIS, status: 'Backlog' },
+    { n: 6, priority: 'High', sprint: THIS, status: 'In progress', assignees: ['ana'] },
+    { n: 7, priority: 'Medium', sprint: THIS, status: null },
+    { n: 4, repo: 'example/internal', sprint: THIS, status: 'Backlog' },
+    { n: 9, sprint: THIS, status: 'Backlog', state: 'CLOSED' },
+    { n: 10, status: 'Backlog' },
+  ]);
+  const r = plan();
+  assert.equal(r.status, 0, r.err);
+  const after = r.out.slice(r.out.indexOf('Not Ready'));
+  assert.match(after, /^Not Ready on the board, though planned: set each Ready \(sprint, Planning\)$/m);
+  assert.match(after, /^ {2}#5 +Backlog +node \.wow\/scripts\/status\.ts 5 Ready$/m);
+  assert.match(after, /^ {2}#7 +no Status +node \.wow\/scripts\/status\.ts 7 Ready$/m);
+  assert.match(after, /^ {2}example\/internal#4 +Backlog +node \.wow\/scripts\/status\.ts --repo example\/internal 4 Ready$/m);
+  assert.doesNotMatch(after, /#6\b|#9\b|#10\b/);
+  project([{ n: 5, sprint: THIS }, { n: 6, sprint: THIS, status: 'In review' }]);
+  assert.doesNotMatch(plan().out, /Not Ready/);
+  project([{ n: 5, sprint: THIS, status: 'Backlog' }]);
+  assert.doesNotMatch(plan('--snapshot').out, /Not Ready|status\.ts/);
+});
+
+test("names another repository's issue left in Backlog without its reference where cite-private is off", () => {
+  project([{ n: 4, title: 'Something private', repo: 'example/internal', sprint: THIS, status: 'Backlog' }], [], '---\nrepo: example/events\nproject: example/3\n---\n');
+  const r = plan();
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, /^ {2}another repository's issue +Backlog +set it Ready from its own repository$/m);
+  assert.doesNotMatch(r.out, /internal|Something private/);
 });
