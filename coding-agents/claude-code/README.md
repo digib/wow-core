@@ -32,8 +32,14 @@ the page named, read on 13 December 2026.
   from asking, aren't documented ([memory](https://code.claude.com/docs/en/memory),
   [permissions](https://code.claude.com/docs/en/permissions), read 26 and 27 December 2026). The rule
   also keeps the agent from editing what a person's memory already holds: they read it and move what
-  the project needs to its records themselves. The project's own
-  settings stay beside wow's entries.
+  the project needs to its records themselves. And the deny rule `mcp__claude-vscode__suggestSession`,
+  for the editor's tool that offers the person a button starting a session with the agent's text: work
+  for a later session goes on an issue first (`session`, Finishing 7), and a bare tool name in a deny
+  rule takes the tool out of the agent's context
+  ([permissions](https://code.claude.com/docs/en/permissions), read 27 December 2026). The tool isn't
+  documented; its name is the one the VS Code extension's `claude-vscode` server gave a session that
+  day, and the rule took it out of that session once added. Renamed, it's offered again with no
+  warning. The project's own settings stay beside wow's entries.
 - **`.claude/skills`,** a link to `.agents/skills`, where Claude Code reads skills.
 - **`.wow/coding-agents/claude-code/`:** this adapter, from which the gate reads Claude Code's input.
 

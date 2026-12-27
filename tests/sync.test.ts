@@ -227,6 +227,9 @@ test("the gate arrives with its hooks, and runs there on the project's check, re
   for (const path of ['~/.aws/**', '~/.config/gh/**', '~/.config/gcloud/**', '~/.azure/**', '~/.ssh/**', '~/.git-credentials', '~/.netrc']) {
     for (const tool of ['Read', 'Edit']) assert.ok(settings.permissions.deny.includes(`${tool}(${path})`), `${tool}(${path}) not denied`);
   }
+  // Claude Code's editor's session-suggestion tool: work for a later session goes on an issue (#137)
+  // @covers AC.3.1.1
+  assert.ok(settings.permissions.deny.includes('mcp__claude-vscode__suggestSession'), 'the session-suggestion tool not denied');
   // The sandbox isn't a default: it stays out of a project's settings (digib/wow#253)
   assert.equal(settings.sandbox, undefined);
   assert.ok(settings.permissions.deny.indexOf('Read(!.env.example)') > settings.permissions.deny.indexOf('Read(.env.*)'), 'a ! rule carves out only what comes before it');
