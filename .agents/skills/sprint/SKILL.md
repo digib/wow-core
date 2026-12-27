@@ -74,17 +74,19 @@ issue gets a `team:` label for each agreed role it needs beyond the developer
 - **Product owner:** owns what's built and in which order, and accepts at the review; their
   Priorities and `needs: product owner` are `issues`' (Types and fields, Labels), answered within a
   working day or two.
-- **Sponsor:** whoever the team answers to, outside it, and who pays: sets the milestones' goals and
-  the constraints; `needs: sponsor` is `issues`' (Labels).
+- **Sponsor:** whoever the team answers to, outside it, and who pays, one person or a committee:
+  agrees the milestones' goals, and sets the constraints; `needs: sponsor` is `issues`' (Labels).
 
 Each role in detail, read when setting up `WOW.md`'s `roles`: [references/roles.md](references/roles.md).
 
-**The sponsor and the product owner** speak for what's built at different distances. The sponsor sets
-why and within what, over milestones (months), and accepts a milestone against its goal; the product
-owner steers what and in which order inside it, over sprints and issues, and accepts each issue at the
-review. They agree a milestone's goal before it starts. When the product owner's order would miss it,
-or need more than its budget, it goes back to the sponsor rather than being settled in the team. One
-person may be both; `WOW.md` says so.
+**The sponsor and the product owner** speak for what's built at different distances. The sponsor
+answers for why and within what, over milestones (months), and accepts a milestone against its goal;
+the product owner steers what and in which order inside it, over sprints and issues, and accepts each
+issue at the review. The product owner and the technical lead prepare each milestone's goal, keeping
+the roadmap's draft current, and the sponsor, one person or a committee, agrees it before it starts
+(A milestone's end). When the product owner's order would miss it, or need more than its
+budget, it goes back to the sponsor rather than being settled in the team. One person may be both;
+`WOW.md` says so.
 
 **No project manager:** that work is already the roles'. Planning and running the meetings is the
 technical lead's; scope and order, the product owner's; deadlines and the budget, the sponsor's.
@@ -201,7 +203,8 @@ in one sprint are a topic for the retro.
   slides: the real thing. Where there's no test environment, or nothing to see (docs, a refactor), its
   PR's Try it or the real check it ran (`testing`).
 - The product owner accepts it or says what's missing: a new issue, not a reopened one.
-- The milestone's progress in one sentence, from the Roadmap view.
+- The milestone's progress in one sentence, from its own open and closed counts (its page, or
+  `gh api repos/<owner>/<repo>/milestones`), upkeep included (`issues`, Milestone).
 - **A product owner who is the developer** accepts each issue by merging its PR: no meeting, the
   review written before the retro from the sprint's merged PRs.
 
@@ -244,13 +247,21 @@ Never only on the sprint's issue, which no one reads next month.
 ## Beyond the sprint
 
 - **A milestone's end:** the review is longer, with the sponsor, and the milestone's goal is checked
-  against what was built. The next milestone's goal is agreed, the issues labelled
-  `milestone: no goal yet` read for it (`issues`, Milestone), and the project's architecture skill
-  is read again.
+  against what was built. It closes on its goal, or by the sponsor's decision, and its open upkeep
+  moves to the next milestone, now the current one (`issues`, Milestone). Two milestones stay open,
+  the current stage and the next. The product owner and the technical lead keep the roadmap's draft
+  current as the work shows what comes next, and prepare the goal of the one after from it and the
+  issues labelled `milestone: no goal yet`, in one sentence; the sponsor agrees it, then or at a
+  grooming once that list grows. The milestone is made with that sentence as its
+  description and recorded on the sprint's issue; an analysis (`analysis`) only where the goal is
+  contested. In the same step every copy of its goal (a roadmap file, a site) is rewritten from the
+  milestone's sentence, the source the others tell at more length or in another language. A goal
+  changes only here, or by the sponsor's decision recorded on the sprint's issue: never at a retro
+  alone. The project's architecture skill is read again (digib/wow-core#167).
 - **Monthly:** the technical lead reviews the codebase as a whole (duplication, dead code, slow
   queries, outdated dependencies, secrets in the files and the history by `security`'s scan), its
-  findings as issues for the planning. Outdated dependencies from
-  `pnpm outdated`: the patch and minor upgrades as one issue, each major version as its own, linking
-  its migration guide and naming what holds it back, an open one updated
+  findings as issues for the planning. Outdated dependencies from `pnpm outdated`, as upkeep into the
+  current milestone (`issues`, Milestone): the patch and minor upgrades as one issue, each major
+  version as its own, linking its migration guide and naming what holds it back, an open one updated
   rather than another opened; and each package held back, whether what it waits on is out. Each of
   the project's own skills is asked where it belongs again (`documentation` skill, A rule's home).

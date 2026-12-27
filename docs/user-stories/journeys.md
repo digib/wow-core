@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | [Work across two repositories](#work-across-two-repositories) | a product owner | `issues-gate` |
 | [A sprint on the board](#a-sprint-on-the-board) | a product owner, a developer, a reviewer | `status`, `plan` |
+| [A stage ends](#a-stage-ends) | a sponsor, a product owner | `stage-goal` |
 
 ## Work across two repositories
 
@@ -59,3 +60,30 @@ In a repository that syncs wow, whose `WOW.md` names a Project with Status and a
    the Ready view.
 4. Set another issue of the sprint back to Backlog on the board, then
    `node .agents/skills/sprint/plan.ts`. It's named with the command that sets it Ready.
+
+## A stage ends
+
+The current milestone's goal is met. The sponsor accepts it, the next stage becomes current with the
+upkeep still open, and the stage after it is agreed, its goal written once and its copies rewritten.
+
+| Step | Who | What they do and see | Criteria |
+| --- | --- | --- | --- |
+| 1 | A sponsor | Reads each open stage's goal on the Roadmap, one sentence in its milestone, and the epics' spans from the link beside it | `AC.6.1.1`, `AC.6.3.2` |
+| 2 | A product owner | At the review, gives the milestone's progress from its own open and closed counts, upkeep included | `AC.6.3.3`, `AC.6.2.1` |
+| 3 | A sponsor | Accepts the stage against its goal; it closes, and its open upkeep moves to the next milestone, now the current one | `AC.6.1.3`, `AC.6.2.2` |
+| 4 | A product owner | With the technical lead, prepares the goal of the stage after, in one sentence, from the roadmap's draft and the `milestone: no goal yet` list | `AC.6.1.2`, `AC.6.2.3` |
+| 5 | A sponsor | Agrees it; the milestone is made with it as its description, two stay open, and the roadmap file is rewritten from it the same day | `AC.6.1.2`, `AC.6.1.3` |
+| 6 | A sponsor | Reads the Roadmap a week later: what closed in the last two weeks still shows, older closed issues don't, and Insights still counts them all | `AC.6.3.1` |
+
+**Tests** (walking it): `tests/stage-goal.test.ts`
+
+### Try it: a stage ends
+
+In a repository that syncs wow, with a Project whose Roadmap view is set up as `issues`' `project.md`
+says, two open milestones, and `gh` signed in.
+
+1. `gh api repos/<owner>/<repo>/milestones --jq '.[] | "\(.title): \(.open_issues) open, \(.closed_issues) closed | \(.description)"'`.
+   Each description is one sentence; the counts are the review's progress.
+2. Open the Roadmap view, then the epics' link from `project.md` with the view's number. The link
+   shows each epic as a group with its progress, and its filter box holds the Roadmap's whole filter.
+3. On the Project's Workflows page, Auto-archive items is Off.

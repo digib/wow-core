@@ -14,7 +14,9 @@ its adoption, by script where GitHub's API allows and by hand where it doesn't.
       number, or `WOW.md`'s `project:`). The file is the checkout's `WOW.md`: without it the script
       reads the default branch's, which has none until the adoption's PR merges, so no `team:` labels or Project.
 - [ ] The `role:` labels for the project's kinds of user, by hand.
-- [ ] Milestones for the next two stages, each with a goal in its description.
+- [ ] Two milestones open, the current stage and the next, each with its goal in one sentence in its
+      description, prepared by the product owner and the technical lead and agreed by the sponsor
+      (`issues`, Milestone).
 - [ ] The Project's `Status` options (Project → Settings → Status), in order: Backlog, Ready, In
       progress, In review, Done, GitHub's defaults renamed to them; a column of the project's own may
       be added beside them. `setup-github.ts` names any it lacks, and so does `status.ts`, which
@@ -23,7 +25,8 @@ its adoption, by script where GitHub's API allows and by hand where it doesn't.
       `updateProjectV2View` can). GitHub's API can't set the Status options, nor a view's grouping
       and sort.
 - [ ] The workflows (Project → ⋯ → Workflows): Auto-add to project, Item closed, Pull request merged,
-      Item reopened.
+      Item reopened. Auto-archive items stays off ([`issues`' project.md](../issues/project.md) says
+      why).
 - [ ] The default branch's ruleset, made by an organisation's owner (agents' Write can't make one).
       An organisation on GitHub Team or Enterprise makes it once for all its repositories
       (Organization settings → Rules → Rulesets, by custom property where it sets them); a personal
