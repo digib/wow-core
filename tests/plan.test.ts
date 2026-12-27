@@ -219,6 +219,7 @@ test('names each open issue of the plan still in Backlog or No Status, with the 
     { n: 5, priority: 'High', sprint: THIS, status: 'Backlog' },
     { n: 6, priority: 'High', sprint: THIS, status: 'In progress', assignees: ['ana'] },
     { n: 7, priority: 'Medium', sprint: THIS, status: null },
+    { n: 8, priority: 'Low', sprint: THIS, status: 'backlog' },
     { n: 4, repo: 'example/internal', sprint: THIS, status: 'Backlog' },
     { n: 9, sprint: THIS, status: 'Backlog', state: 'CLOSED' },
     { n: 10, status: 'Backlog' },
@@ -229,6 +230,7 @@ test('names each open issue of the plan still in Backlog or No Status, with the 
   assert.match(after, /^Not Ready on the board, though planned: set each Ready \(sprint, Planning\)$/m);
   assert.match(after, /^ {2}#5 +Backlog +node \.wow\/scripts\/status\.ts 5 Ready$/m);
   assert.match(after, /^ {2}#7 +no Status +node \.wow\/scripts\/status\.ts 7 Ready$/m);
+  assert.match(after, /^ {2}#8 +backlog +node \.wow\/scripts\/status\.ts 8 Ready$/m);
   assert.match(after, /^ {2}example\/internal#4 +Backlog +node \.wow\/scripts\/status\.ts --repo example\/internal 4 Ready$/m);
   assert.doesNotMatch(after, /#6\b|#9\b|#10\b/);
   project([{ n: 5, sprint: THIS }, { n: 6, sprint: THIS, status: 'In review' }]);

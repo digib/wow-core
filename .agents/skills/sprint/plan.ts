@@ -141,7 +141,7 @@ function main(): void {
   }
   const closed = plan.filter((item) => item.state !== 'OPEN');
   if (closed.length) console.log(`Closed: ${closed.map((item) => (item.notPlanned ? `${ref(item)} (not planned)` : ref(item))).join(', ')}`);
-  const behind = open.filter((item) => !item.status || item.status === 'Backlog');
+  const behind = open.filter((item) => !item.status || item.status.toLowerCase() === 'backlog');
   if (behind.length) {
     console.log("Not Ready on the board, though planned: set each Ready (sprint, Planning)");
     const at = Math.max(...behind.map((item) => ref(item).length)) + 1;

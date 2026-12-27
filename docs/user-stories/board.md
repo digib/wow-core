@@ -33,5 +33,5 @@ backlog
 - [x] `AC.2.2.1` An issue brought into a sprint is set to Ready and given the iteration by its title in
   one step; an unknown title is refused, listing those there are
 - [x] `AC.2.2.2` An issue taken out of a sprint goes back to Ready with no iteration
-- [x] `AC.2.2.3` The plan names each of its open issues still in Backlog or No Status, with the command
-  that sets it Ready
+- [x] `AC.2.2.3` The plan names each of its open issues still in Backlog (in any case) or No Status,
+  with the command that sets it Ready
