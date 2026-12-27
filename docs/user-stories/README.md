@@ -20,3 +20,4 @@ of them can be. A new one comes with the story that needs it.
 | 1: No private issue cited from a public repository | [records.md](records.md) | [Work across two repositories](journeys.md#work-across-two-repositories) |
 | 2: The board shows where each issue is | [board.md](board.md) | [A sprint on the board](journeys.md#a-sprint-on-the-board) |
 | 3: Work for a later session is on an issue | [sessions.md](sessions.md) | |
+| 4: What the project needs is in its record, not on one computer | [records.md](records.md) | |
