@@ -6,9 +6,11 @@ them, by area (`ux` skill, User stories). Their criteria are checked by the test
 ## Roles
 
 - **A product owner:** owns what's built and in which order, and what the project's repository shows.
+- **A developer:** takes an issue from the sprint's plan and builds it, with a coding agent's session.
 
 ## Stories
 
 | Story | File | Journeys |
 | --- | --- | --- |
 | 1: No private issue cited from a public repository | [records.md](records.md) | [Work across two repositories](journeys.md#work-across-two-repositories) |
+| 2: The board shows where each issue is | [board.md](board.md) | [A sprint on the board](journeys.md#a-sprint-on-the-board) |
