@@ -41,7 +41,8 @@ agreed
 - [x] `AC.6.1.1` `issues`' Milestone says a milestone's description holds its stage's goal in one
   sentence, read on the Roadmap view, and that its basis is a goal the sponsor commits to, never a
   list, a roadmap, a date or a version
-- [x] `AC.6.1.2` The product owner proposes a stage's goal and the sponsor agrees it: `sprint`'s Roles
+- [x] `AC.6.1.2` The product owner and the technical lead prepare each stage's goal, keeping the
+  roadmap's draft current, and the sponsor, one person or a committee, agrees it: `sprint`'s Roles
   and `roles.md` say so, and neither says the sponsor sets the goals
 - [x] `AC.6.1.3` A milestone's end rewrites every copy of its goal from the milestone's sentence, keeps
   two milestones open, as setting up GitHub does, and changes a goal only there or by the sponsor's

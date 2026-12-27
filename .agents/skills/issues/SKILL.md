@@ -73,8 +73,8 @@ needs so the product owner doesn't face a blank page, or this structure, leaving
   description holds its stage's goal in one sentence, what has to be true when it closes, and the
   Roadmap view is where it's read. Its basis is a goal the sponsor commits to: the
   `milestone: no goal yet` list, a roadmap, a date or a version are inputs to it, never its basis. The
-  product owner proposes the goal and the sponsor agrees it (`sprint`, A milestone's end), and two
-  milestones are open, the current stage and the next (digib/wow-core#167).
+  product owner and the technical lead prepare the goal and the sponsor agrees it (`sprint`, A
+  milestone's end), and two milestones are open, the current stage and the next (digib/wow-core#167).
 
   An issue goes into a milestone only if it serves that milestone's goal, as its description says, an
   issue opened in a session too. **Upkeep of what ships** (a shipped feature's bug, upgrades, security

@@ -2,8 +2,8 @@
  * @userStory Story 6: A stage's goal is written once
  * @covers AC.6.1.1 AC.6.1.2 AC.6.1.3 AC.6.2.1 AC.6.2.2 AC.6.2.3 AC.6.3.1 AC.6.3.2 AC.6.3.3
  */
-// A stage's goal is one sentence in its milestone, proposed by the product owner and agreed by the
-// sponsor; upkeep goes into the current milestone; the Roadmap shows open and recently closed issues
+// A stage's goal is one sentence in its milestone, prepared by the product owner and the technical
+// lead and agreed by the sponsor; upkeep goes into the current milestone; the Roadmap shows open and recently closed issues
 // by its filter, with Auto-archive off (#167, from #104's Decisions 1 to 3).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -28,11 +28,12 @@ test("AC.6.1.1: a milestone's description holds its goal in one sentence, a goal
   assert.match(rule, /never its basis/);
 });
 
-test('AC.6.1.2: the product owner proposes a goal and the sponsor agrees it, in both places', () => {
+test('AC.6.1.2: the product owner and the technical lead prepare a goal, and the sponsor agrees it', () => {
   const roles = sprint().match(/## Roles .*?## The sprint's issue/)?.[0] ?? '';
   for (const text of [roles, flat(skill('sprint/references/roles.md'))]) {
-    assert.match(text, /product owner proposes/);
-    assert.match(text, /sponsor agrees/);
+    assert.match(text, /product owner and the technical lead prepare/);
+    assert.match(text, /roadmap's draft/);
+    assert.match(text, /sponsor, one person or a committee, agrees/);
     assert.doesNotMatch(text, /[Ss]ets the (milestones' )?goals/);
     assert.doesNotMatch(text, /sponsor sets why/);
   }

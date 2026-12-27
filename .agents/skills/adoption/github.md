@@ -15,7 +15,8 @@ its adoption, by script where GitHub's API allows and by hand where it doesn't.
       reads the default branch's, which has none until the adoption's PR merges, so no `team:` labels or Project.
 - [ ] The `role:` labels for the project's kinds of user, by hand.
 - [ ] Two milestones open, the current stage and the next, each with its goal in one sentence in its
-      description, proposed by the product owner and agreed by the sponsor (`issues`, Milestone).
+      description, prepared by the product owner and the technical lead and agreed by the sponsor
+      (`issues`, Milestone).
 - [ ] The Project's `Status` options (Project → Settings → Status), in order: Backlog, Ready, In
       progress, In review, Done, GitHub's defaults renamed to them; a column of the project's own may
       be added beside them. `setup-github.ts` names any it lacks, and so does `status.ts`, which

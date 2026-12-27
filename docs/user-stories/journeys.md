@@ -71,7 +71,7 @@ upkeep still open, and the stage after it is agreed, its goal written once and i
 | 1 | A sponsor | Reads each open stage's goal on the Roadmap, one sentence in its milestone, and the epics' spans from the link beside it | `AC.6.1.1`, `AC.6.3.2` |
 | 2 | A product owner | At the review, gives the milestone's progress from its own open and closed counts, upkeep included | `AC.6.3.3`, `AC.6.2.1` |
 | 3 | A sponsor | Accepts the stage against its goal; it closes, and its open upkeep moves to the next milestone, now the current one | `AC.6.1.3`, `AC.6.2.2` |
-| 4 | A product owner | Proposes the goal of the stage after, in one sentence, from the `milestone: no goal yet` list and the roadmap | `AC.6.1.2`, `AC.6.2.3` |
+| 4 | A product owner | With the technical lead, prepares the goal of the stage after, in one sentence, from the roadmap's draft and the `milestone: no goal yet` list | `AC.6.1.2`, `AC.6.2.3` |
 | 5 | A sponsor | Agrees it; the milestone is made with it as its description, two stay open, and the roadmap file is rewritten from it the same day | `AC.6.1.2`, `AC.6.1.3` |
 | 6 | A sponsor | Reads the Roadmap a week later: what closed in the last two weeks still shows, older closed issues don't, and Insights still counts them all | `AC.6.3.1` |
 

@@ -74,16 +74,17 @@ issue gets a `team:` label for each agreed role it needs beyond the developer
 - **Product owner:** owns what's built and in which order, and accepts at the review; their
   Priorities and `needs: product owner` are `issues`' (Types and fields, Labels), answered within a
   working day or two.
-- **Sponsor:** whoever the team answers to, outside it, and who pays: agrees the milestones' goals the
-  product owner proposes, and sets the constraints; `needs: sponsor` is `issues`' (Labels).
+- **Sponsor:** whoever the team answers to, outside it, and who pays, one person or a committee:
+  agrees the milestones' goals, and sets the constraints; `needs: sponsor` is `issues`' (Labels).
 
 Each role in detail, read when setting up `WOW.md`'s `roles`: [references/roles.md](references/roles.md).
 
 **The sponsor and the product owner** speak for what's built at different distances. The sponsor
 answers for why and within what, over milestones (months), and accepts a milestone against its goal;
 the product owner steers what and in which order inside it, over sprints and issues, and accepts each
-issue at the review. The product owner proposes a milestone's goal and the sponsor agrees it, before
-it starts (A milestone's end). When the product owner's order would miss it, or need more than its
+issue at the review. The product owner and the technical lead prepare each milestone's goal, keeping
+the roadmap's draft current, and the sponsor, one person or a committee, agrees it before it starts
+(A milestone's end). When the product owner's order would miss it, or need more than its
 budget, it goes back to the sponsor rather than being settled in the team. One person may be both;
 `WOW.md` says so.
 
@@ -248,9 +249,10 @@ Never only on the sprint's issue, which no one reads next month.
 - **A milestone's end:** the review is longer, with the sponsor, and the milestone's goal is checked
   against what was built. It closes on its goal, or by the sponsor's decision, and its open upkeep
   moves to the next milestone, now the current one (`issues`, Milestone). Two milestones stay open,
-  the current stage and the next: the product owner proposes the goal of the one after, in one
-  sentence, from the issues labelled `milestone: no goal yet` and the roadmap, and the sponsor agrees
-  it, then or at a grooming once that list grows. The milestone is made with that sentence as its
+  the current stage and the next. The product owner and the technical lead keep the roadmap's draft
+  current as the work shows what comes next, and prepare the goal of the one after from it and the
+  issues labelled `milestone: no goal yet`, in one sentence; the sponsor agrees it, then or at a
+  grooming once that list grows. The milestone is made with that sentence as its
   description and recorded on the sprint's issue; an analysis (`analysis`) only where the goal is
   contested. In the same step every copy of its goal (a roadmap file, a site) is rewritten from the
   milestone's sentence, the source the others tell at more length or in another language. A goal
