@@ -232,7 +232,7 @@ test("the gate arrives with its hooks, and runs there on the project's check, re
   assert.ok(settings.permissions.deny.indexOf('Read(!.env.example)') > settings.permissions.deny.indexOf('Read(.env.*)'), 'a ! rule carves out only what comes before it');
   // Claude Code adds no line naming itself to a commit or a PR (digib/wow#198)
   assert.deepEqual(settings.attribution, { commit: '', pr: '' });
-  assert.match(sync(p, '--check').out, /^current {3}\.claude\/settings\.json \(the gate's hooks, wow's deny rules, Claude Code's attribution\)$/m);
+  assert.match(sync(p, '--check').out, /^current {3}\.claude\/settings\.json \(the gate's hooks, wow's deny rules, Claude Code's attribution, Claude Code's autoMemoryEnabled\)$/m);
 
   edit(join(p, 'WOW.md'), (text) => text.replace(/^repo: .*$/m, 'repo: example/events').replace(/^check: .*$/m, 'check: node -e "process.exit(Number(process.env.FAIL ?? 0))"'));
   const lefthook = readFileSync(join(p, 'lefthook.yml'), 'utf8');
@@ -306,7 +306,7 @@ test("the gate's hooks are merged into the project's settings, its own kept; edi
   assert.match(sync(p, '--check').out, /^edited {4}\.claude\/settings\.json/m);
   const refused = sync(p);
   assert.equal(refused.status, 1);
-  assert.match(refused.err, /^edited {4}\.claude\/settings\.json: the gate's hooks, wow's deny rules or its attribution changed in the project; add a rule in scripts\/gate\.local\.ts or a ! deny rule/m);
+  assert.match(refused.err, /^edited {4}\.claude\/settings\.json: the gate's hooks, wow's deny rules, its attribution or its settings changed in the project; add a rule in scripts\/gate\.local\.ts or a ! deny rule/m);
   edit(join(p, '.claude/settings.json'), (text) => text.replace('|| true', '|| exit 2'));
   assert.equal(sync(p, '--check').status, 0);
 
@@ -367,9 +367,10 @@ test("the gate's hooks are merged into the project's settings, its own kept; edi
   }
 
   // A project synced before wow had its attribution, its own setting an attribution of the project's:
-  // behind, not edited, and brought up to date with wow's keys, its other keys kept (digib/wow#198)
+  // behind, not edited, and brought up to date with wow's keys, its other keys kept (digib/wow#198).
+  // wow had no other settings then either (#152)
   edit(join(clone, 'coding-agents/claude-code/project/.claude/settings.json'), (text) => {
-    const { attribution: _, ...rest } = JSON.parse(text);
+    const { attribution: _, autoMemoryEnabled: __, ...rest } = JSON.parse(text);
     return JSON.stringify(rest, null, 2);
   });
   git(clone, 'commit', '-qam', 'chore: Before the attribution');
@@ -425,6 +426,61 @@ test("the gate's hooks are merged into the project's settings, its own kept; edi
   assert.equal(invalid.status, 1);
   assert.match(invalid.err, /^invalid {3}\.claude\/settings\.json: /m);
   assert.equal(readFileSync(join(broken, '.claude/settings.json'), 'utf8'), '{ "hooks": ');
+});
+
+test("wow's other settings, Claude Code's memory off among them, are merged as its attribution is: changed in the project, an edit; dropped by wow, removed; synced before them, behind (#152)", () => {
+  const source = join(clone, 'coding-agents/claude-code/project/.claude/settings.json');
+  const original = readFileSync(source, 'utf8');
+  const p = emptyProject();
+  assert.equal(sync(p).status, 0);
+  const path = join(p, '.claude/settings.json');
+  const settings = () => JSON.parse(readFileSync(path, 'utf8'));
+  // Its memory neither loaded nor written: a fact the project needs goes to its records
+  assert.equal(settings().autoMemoryEnabled, false);
+  assert.ok(settings().permissions.deny.includes('Edit(~/.claude/projects/**/memory/**)'), 'a write to the memory not denied');
+  assert.match(sync(p, '--check').out, /^current {3}\.claude\/settings\.json \(the gate's hooks, wow's deny rules, Claude Code's attribution, Claude Code's autoMemoryEnabled\)$/m);
+
+  // A setting of the project's own stays; wow's turned back on there is an edit
+  edit(path, (text) => JSON.stringify({ ...JSON.parse(text), model: 'example' }, null, 2));
+  assert.equal(sync(p, '--check').status, 0);
+  edit(path, (text) => text.replace('"autoMemoryEnabled": false', '"autoMemoryEnabled": true'));
+  assert.match(sync(p, '--check').out, /^edited {4}\.claude\/settings\.json/m);
+  assert.match(sync(p).err, /^edited {4}\.claude\/settings\.json: the gate's hooks, wow's deny rules, its attribution or its settings changed in the project/m);
+  assert.equal(sync(p, '--force').status, 0);
+  assert.equal(settings().autoMemoryEnabled, false);
+  assert.equal(settings().model, 'example');
+
+  // A project synced before wow had the setting, its own holding one: behind, not edited, then wow's
+  edit(source, (text) => { const { autoMemoryEnabled: _, ...rest } = JSON.parse(text); return JSON.stringify(rest, null, 2); });
+  git(clone, 'commit', '-qam', 'chore: Before the setting');
+  try {
+    const s = emptyProject();
+    assert.equal(sync(s).status, 0);
+    const at = join(s, '.claude/settings.json');
+    assert.equal(JSON.parse(readFileSync(at, 'utf8')).autoMemoryEnabled, undefined);
+    edit(at, (text) => JSON.stringify({ ...JSON.parse(text), autoMemoryEnabled: true, model: 'example' }, null, 2));
+    assert.equal(sync(s, '--check').status, 0, "a setting of the project's own, before wow had it, is the project's");
+    writeFileSync(source, original);
+    git(clone, 'commit', '-qam', 'feat(GH-9): The setting');
+    assert.match(sync(s, '--check').out, /^behind {4}\.claude\/settings\.json/m);
+    const caught = sync(s);
+    assert.equal(caught.status, 0, caught.err);
+    assert.equal(JSON.parse(readFileSync(at, 'utf8')).autoMemoryEnabled, false);
+    assert.equal(JSON.parse(readFileSync(at, 'utf8')).model, 'example');
+    assert.equal(sync(s, '--check').status, 0);
+
+    // A setting wow drops leaves the project too, the project's own kept
+    edit(source, (text) => { const { autoMemoryEnabled: _, ...rest } = JSON.parse(text); return JSON.stringify(rest, null, 2); });
+    git(clone, 'commit', '-qam', 'fix(GH-9): Drop the setting');
+    assert.match(sync(s, '--check').out, /^behind {4}\.claude\/settings\.json/m);
+    assert.equal(sync(s).status, 0);
+    assert.equal(JSON.parse(readFileSync(at, 'utf8')).autoMemoryEnabled, undefined);
+    assert.equal(JSON.parse(readFileSync(at, 'utf8')).model, 'example');
+    assert.equal(sync(s, '--check').status, 0);
+  } finally {
+    writeFileSync(source, original);
+    git(clone, 'commit', '-q', '--allow-empty', '-am', 'Restore the setting');
+  }
 });
 
 test("WOW.md's agents: the sync makes the agents' account co-author of Claude Code's commits; changed, behind; malformed, refused", () => {

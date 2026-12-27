@@ -17,9 +17,9 @@
 // its project/ folder holds, by the path it's written to (.wow/scripts/coding-agents.ts, digib/wow#402): its
 // settings (Claude Code's .claude/settings.json, Codex's .codex/hooks.json) are merged, its other files
 // copied. Merged are the hooks that call the gate (.wow/scripts/agent-gate.ts), wow's deny rules keeping secret
-// files, the commands printing a tool's token and the gh commands that can't be undone out of an agent's reach, and its attribution: no line naming an agent, the commit's a
-// `Co-authored-by:` of the agents' own account where WOW.md's `agents:` names one (digib/wow#211):
-// wow's entries, found by the gate's path, that rule or that key, added or updated, its other settings kept, its own deny rules after wow's. A project
+// files, the commands printing a tool's token, the gh commands that can't be undone and Claude Code's memory folder out of an agent's reach, and its attribution: no line naming an agent, the commit's a
+// `Co-authored-by:` of the agents' own account where WOW.md's `agents:` names one (digib/wow#211), and its
+// other top-level settings, Claude Code's memory off (#152): wow's entries, found by the gate's path, that rule or that key, added or updated, the project's other settings kept, its own deny rules after wow's. A project
 // whose WOW.md lists technologies under `stack:` also gets each one's skills, from stack/<technology>/,
 // beside wow's in .agents/skills/, and the places it lists under `places:` theirs, from places/<code>/, the
 // same way (#88); a technology or a place wow lacks, or two skills of one name, is refused. Each one's
@@ -166,6 +166,7 @@ interface Settings {
   permissions?: { deny?: unknown[] } & Record<string, unknown>;
   hooks?: { PreToolUse?: Group[] } & Record<string, unknown>;
   attribution?: Attribution;
+  [key: string]: unknown;
 }
 const isGate = (hook: Hook) => typeof hook?.command === 'string' && [GATE, OLD_GATE].some((path) => (hook.command as string).includes(path));
 
@@ -201,9 +202,7 @@ const attributionOf = ({ attribution: a }: Settings): Attribution => a && typeof
 
 /** The settings' attribution, only the keys in `keys`; none if it has none of them */
 export function attributed(settings: Settings, keys: string[]): Attribution | undefined {
-  const own = attributionOf(settings);
-  const found = keys.filter((key) => key in own);
-  return found.length ? Object.fromEntries(found.map((key) => [key, own[key]])) : undefined;
+  return keyed(attributionOf(settings), keys);
 }
 
 /** The settings with wow's attribution keys set to wow's values (empty: Claude Code adds no line naming
@@ -216,6 +215,23 @@ export function withAttribution(settings: Settings, wows: Attribution | undefine
   if (Object.keys(attribution).length) return { ...settings, attribution };
   const { attribution: _, ...rest } = settings;
   return rest;
+}
+
+/** wow's other settings' keys: each top-level one but the hooks, the deny rules' and the attribution's (#152).
+ * Each is replaced whole, so wow's are single values: an object (`env`) would take the project's own keys with it */
+const othersOf = (settings: Settings): string[] => Object.keys(settings).filter((key) => !['hooks', 'permissions', 'attribution'].includes(key));
+
+/** The settings' top-level values of `keys`, in their order; none if it has none of them */
+export function keyed(settings: Settings, keys: string[]): Record<string, unknown> | undefined {
+  const found = keys.filter((key) => key in settings);
+  return found.length ? Object.fromEntries(found.map((key) => [key, settings[key]])) : undefined;
+}
+
+/** The settings with wow's other settings set to wow's values, those wow had and no longer has (`gone`)
+ * removed, the project's own kept, as the attribution's keys are (#152) */
+export function withOthers(settings: Settings, wows: Record<string, unknown> | undefined, gone: string[] = []): Settings {
+  const kept = Object.fromEntries(Object.entries(settings).filter(([key]) => !gone.includes(key)));
+  return { ...kept, ...wows };
 }
 
 /** WOW.md's `agents:`, the agents' own account as `<login> <address>`; '' where it names none. One that
@@ -491,26 +507,29 @@ async function main(): Promise<number> {
     }
     newLock.push(`${want}  ${f}`);
   }
-  // Each agent's settings, its hooks for the gate, wow's deny rules and its attribution, merged into the
+  // Each agent's settings, its hooks for the gate, wow's deny rules, its attribution and its other settings, merged into the
   // project's: wow's entries, its adapter's, are the source. Each hash holds only what wow had when it was recorded
   // (the hooks alone before the deny rules, no attribution before digib/wow#198), so a project synced then is
   // behind, not edited, even where its own settings hold one of wow's. A rule or attribution key wow had
-  // at the last sync and has no longer is wow's to remove.
+  // at the last sync and has no longer, as a setting, is wow's to remove.
   for (const [name, one] of adapters) {
     for (const [SETTINGS, source] of agentSettings(name)) {
       if (isSkipped(SETTINGS, skips)) { console.log(`skipped   ${SETTINGS} (WOW.md)`); continue; }
       const wows = JSON.parse(readFileSync(join(wow, source), 'utf8')) as Settings;
       const deny = rules(wows).filter((rule): rule is string => typeof rule === 'string');
       const keys = Object.keys(attributionOf(wows));
-      const what = ["the gate's hooks", deny.length && "wow's deny rules", keys.length && `${one.name}'s attribution`].filter(Boolean).join(', ');
+      const others = othersOf(wows);
+      const what = ["the gate's hooks", deny.length && "wow's deny rules", keys.length && `${one.name}'s attribution`, others.length && `${one.name}'s ${others.join(', ')}`].filter(Boolean).join(', ');
       // The commit's line is the project's: its agents' account as co-author, where WOW.md names one (digib/wow#211)
       const attribution = coAuthored(attributed(wows, keys), agentsOf(target));
       const before = last && knows(last) ? settingsAt(last, source, SETTINGS) : {};
       const gone = rules(before).filter((rule): rule is string => typeof rule === 'string' && !deny.includes(rule));
       const goneKeys = Object.keys(attributionOf(before)).filter((key) => !keys.includes(key));
-      const hash = (groups: Group[], rules: string[], attribution?: Attribution) => {
-        if (!groups.length && !rules.length && !attribution) return '';
-        const held = attribution ? { hooks: groups, deny: rules, attribution } : rules.length ? { hooks: groups, deny: rules } : groups;
+      const goneOthers = othersOf(before).filter((key) => !others.includes(key));
+      const settled = keyed(wows, others);
+      const hash = (groups: Group[], rules: string[], attribution?: Attribution, set?: Record<string, unknown>) => {
+        if (!groups.length && !rules.length && !attribution && !set) return '';
+        const held = set ? { hooks: groups, deny: rules, attribution, settings: set } : attribution ? { hooks: groups, deny: rules, attribution } : rules.length ? { hooks: groups, deny: rules } : groups;
         return createHash('sha256').update(JSON.stringify(held)).digest('hex');
       };
       const groups = gateHooks(wows);
@@ -524,15 +543,16 @@ async function main(): Promise<number> {
         status = 1;
       }
       if (settings) {
-        const want = hash(groups, deny, attribution);
+        const want = hash(groups, deny, attribution, settled);
         const was = recorded.get(SETTINGS) ?? '';
         // What the project holds of wow's: the whole of it, unless an earlier shape of the hash (the hooks
-        // alone, no attribution) matches the last sync's. Only the whole is compared with wow's now, since
-        // an earlier shape is blind to what wow has since dropped (all its deny rules, its attribution)
+        // alone, no attribution, no other settings) matches the last sync's. Only the whole is compared with wow's now, since
+        // an earlier shape is blind to what wow has since dropped (all its deny rules, its attribution, its settings)
         const hooks = gateHooks(settings);
         const held = denied(settings, [...deny, ...gone]);
-        const whole = hash(hooks, held, attributed(settings, [...keys, ...goneKeys]));
-        const have = whole === want ? whole : [hash(hooks, []), hash(hooks, held)].find((h) => h === was) ?? whole;
+        const owned = attributed(settings, [...keys, ...goneKeys]);
+        const whole = hash(hooks, held, owned, keyed(settings, [...others, ...goneOthers]));
+        const have = whole === want ? whole : [hash(hooks, []), hash(hooks, held), hash(hooks, held, owned)].find((h) => h === was) ?? whole;
         const state = stateOf(SETTINGS, have, want, was);
         if (mode === '--check') {
           if (state !== 'current') status = 1;
@@ -540,13 +560,13 @@ async function main(): Promise<number> {
           console.log(`${state.padEnd(10)}${SETTINGS} (${what})`);
           newLock.push(`${was}  ${SETTINGS}`);
         } else if (state === 'edited' && mode !== '--force') {
-          console.error(`edited    ${SETTINGS}: the gate's hooks, wow's deny rules or its attribution changed in the project; add a rule in scripts/gate.local.ts or a ! deny rule of the project's own after wow's, skip the file in WOW.md, or run with --force`);
+          console.error(`edited    ${SETTINGS}: the gate's hooks, wow's deny rules, its attribution or its settings changed in the project; add a rule in scripts/gate.local.ts or a ! deny rule of the project's own after wow's, a setting of a person's own in .claude/settings.local.json, skip the file in WOW.md, or run with --force`);
           status = 1;
           newLock.push(`${was}  ${SETTINGS}`);
         } else {
           if (state !== 'current') {
             mkdirSync(dirname(path), { recursive: true });
-            const result = withAttribution(withDenied(withGateHooks(settings, groups), deny, gone), attribution, goneKeys);
+            const result = withOthers(withAttribution(withDenied(withGateHooks(settings, groups), deny, gone), attribution, goneKeys), settled, goneOthers);
             writeFileSync(path, `${JSON.stringify(result, null, 2)}\n`);
             console.log(`merged    ${SETTINGS} (${what})`);
           }

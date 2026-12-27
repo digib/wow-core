@@ -1,5 +1,6 @@
 {
   "attribution": { "commit": "Co-authored-by: digib-kratt <252793394+digib-kratt@users.noreply.github.com>", "pr": "" },
+  "autoMemoryEnabled": false,
   "permissions": {
     "deny": [
       "Read(.env)",
@@ -58,6 +59,7 @@
       "Edit(~/.ssh/**)",
       "Edit(~/.git-credentials)",
       "Edit(~/.netrc)",
+      "Edit(~/.claude/projects/**/memory/**)",
       "Bash(gh auth token*)",
       "Bash(gh auth status*--show-token*)",
       "Bash(gh auth status* -t)",
