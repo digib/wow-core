@@ -1,3 +1,7 @@
+/**
+ * @userStory Story 2: The board shows where each issue is
+ * @covers AC.2.1.7
+ */
 // setup-github.ts's reading of the organisation's issue types and fields against a fake gh: the names
 // where there are some, none only where GitHub answers there are none (a personal account), and a stop,
 // before anything is made, on any other failure, the token refused among them, which would otherwise
@@ -21,7 +25,9 @@ case "$(cat "$answer")" in
     "api orgs/"*) printf 'Task\\nBug\\n' ;;
     "api repos/"*/autolinks) [ -f "${fake}/no-admin" ] && { echo "gh: Not Found (HTTP 404)" >&2; exit 1; } ;;
     "project view") echo "PVT_1" ;;
-    "project field-list") echo "Iteration" ;;
+    "project field-list") case "$*" in
+      *Status*) if [ -f "${fake}/statuses" ]; then cat "${fake}/statuses"; else printf 'Backlog\\nReady\\nIn progress\\nIn review\\nDone\\n'; fi ;;
+      *) echo "Iteration" ;; esac ;;
   esac ;;
   links-none) ;;
   links-same) case "$*" in *POST*) ;; *) echo "APP- https://example.atlassian.net/browse/APP-<num> false" ;; esac ;;
@@ -169,6 +175,23 @@ test("with WOW.md's project and no number, the Project read is the one it names"
     assert.equal(r.status, 0, r.err);
     assert.match(gh.calls(), /^project view 7 --owner other /m);
     assert.match(r.out, /The Project's Iteration field exists/);
+    assert.match(r.out, /The Project's Status has wow's options/);
+  });
+});
+
+test("names the Status options wow needs that the Project lacks, and creates none", () => {
+  answering('setup', () => {
+    const wowMd = join(gh.dir, 'WOW.md');
+    writeFileSync(wowMd, '---\nrepo: example/events\nproject: example/7\n---\n');
+    writeFileSync(join(gh.dir, 'statuses'), 'Todo\nIn Progress\nDone\n');
+    try {
+      const r = node(gh.dir, 'scripts/setup-github.ts', ['example/events', wowMd], undefined, gh.env);
+      assert.equal(r.status, 0, r.err);
+      assert.match(r.out, /^The Project's Status has no "Backlog", "Ready", "In review": rename its options to wow's, by hand \(adoption, github\.md\)$/m);
+      assert.doesNotMatch(gh.calls(), /mutation|field-create|createProjectV2Field\b.*Status/);
+    } finally {
+      rmSync(join(gh.dir, 'statuses'));
+    }
   });
 });
 

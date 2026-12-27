@@ -1,6 +1,6 @@
 /**
  * @userStory Story 2: The board shows where each issue is
- * @covers AC.2.1.1 AC.2.1.2 AC.2.1.3 AC.2.1.4 AC.2.1.5
+ * @covers AC.2.1.1 AC.2.1.2 AC.2.1.3 AC.2.1.4 AC.2.1.5 AC.2.1.6
  * @covers AC.2.2.1 AC.2.2.2
  */
 // status.ts against a fake gh: the Project's fields and the issue's items are files in the fake's
@@ -55,6 +55,7 @@ test('moves an issue forward by the option\'s name, on the Project WOW.md names'
   const [m] = mutations();
   assert.match(m, /singleSelectOptionId:\$o.* -f p=P_3 -f i=ITEM_12 -f f=F_S -f o=O2$/);
   assert.equal(mutations().length, 1);
+  assert.equal(r.err, '');
 });
 
 test("adds an issue that isn't on the Project yet, then sets it", () => {
@@ -219,4 +220,14 @@ test("finds the Status field by its exact name, as plan.ts reads it", () => {
   const r = status('12', 'Ready');
   assert.equal(r.status, 1);
   assert.match(r.err, /example\/3 has no Status field/);
+});
+
+test("says which of wow's options the Project's Status lacks, unguarded, and still sets the one asked for", () => {
+  const github = { ...STATUS, options: ['Todo', 'In Progress', 'Done'].map((name, i) => ({ id: `G${i}`, name })) };
+  answers({ was: 'In Progress', fields: [github, SPRINT] });
+  const r = status('12', 'Todo');
+  assert.equal(r.status, 0, r.err);
+  assert.equal(r.out, '#12 Status: Todo (was In Progress)\n');
+  assert.match(r.err, /^example\/3's Status has no "Backlog", "Ready", "In review": they aren't guarded; rename the Project's options to wow's \(adoption, github\.md\)$/m);
+  assert.equal(mutations().length, 1);
 });

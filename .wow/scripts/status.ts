@@ -21,6 +21,10 @@ const ORDER = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
 
 export class Refused extends Error {}
 
+/** wow's Status options a Project's lacks, by name in any case: unguarded where they're missing
+ * (setup-github.ts names them at setup) */
+export const lacks = (options: string[]) => ORDER.filter((name) => !options.some((o) => o.toLowerCase() === name.toLowerCase()));
+
 interface Field {
   __typename?: string; id?: string; name?: string; options?: { id: string; name: string }[];
   configuration?: { iterations: { id: string; title: string }[] };
@@ -96,6 +100,8 @@ export function set(repo: string, issue: string, wowMd: string, wanted: Wanted):
   const options = statusField.options ?? [];
   const option = options.find((o) => same(o.name, wanted.status));
   if (!option) throw new Refused(`Status has no option "${wanted.status}". It has: ${quoted(options.map((o) => o.name))}.`);
+  const missing = lacks(options.map((o) => o.name));
+  if (missing.length) console.error(`${name}'s Status has no ${quoted(missing)}: they aren't guarded; rename the Project's options to wow's (adoption, github.md)`);
   if (same(option.name, 'Done')) throw new Refused(`Done is set by the Project's workflows, when the issue closes or its PR merges (issues, project.md).`);
 
   const itField = wanted.iteration === undefined ? undefined : iterationField(fields, name);
