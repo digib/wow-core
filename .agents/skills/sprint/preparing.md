@@ -13,13 +13,14 @@ steps, and the technical lead checks it.
    gh issue list --state open --limit 300 --json number,title,labels,milestone,assignees
    gh api 'repos/<owner>/<repo>/milestones?state=all' --jq '.[] | "\(.title): \(.open_issues) open, \(.closed_issues) closed"'
    gh api repos/<owner>/<repo>/issues/<epic>/sub_issues --jq '.[] | "#\(.number) \(.state) \(.title)"'
-   gh issue list --search 'no:milestone -label:"milestone: none" -label:sprint -label:epic' --state open --limit 1000
+   gh issue list --search 'no:milestone -label:"milestone: none" -label:"milestone: no goal yet" -label:sprint -label:epic' --state open --limit 1000
+   gh issue list --label 'milestone: no goal yet' --state open --limit 1000
    ```
 
-   **Every open issue placed,** where the project has milestones: the last search lists those not
-   placed yet, and the product owner puts each in the milestone whose goal it serves or labels it
-   `milestone: none` with its reason (`issues`, Milestone), shipped work no open goal fits listed for the
-   sponsor.
+   **Every open issue placed,** where the project has milestones: the first of the last two searches
+   lists those not placed yet, and the product owner puts each in the milestone whose goal it serves,
+   or labels it `milestone: none` or `milestone: no goal yet` (`issues`, Milestone). The second lists
+   the shipped work no open goal fits, for the sponsor when it grows.
 
    Look for: epics' checklists behind their sub-issues; issues with no label or type, and a
    Priority the product owner gave in a comment but not set (`node .wow/scripts/issue-field.ts <n>`

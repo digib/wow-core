@@ -166,6 +166,7 @@ test('without a Project the labels are made, its step is said to be skipped, and
     assert.match(gh.calls(), /^label create needs: assessment /m);
     assert.match(gh.calls(), /^label create team: designer /m);
     assert.match(gh.calls(), /^label create milestone: none /m);
+    assert.match(gh.calls(), /^label create milestone: no goal yet /m);
     assert.doesNotMatch(gh.calls(), /^project /m);
   });
 });

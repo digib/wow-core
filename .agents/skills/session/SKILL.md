@@ -84,8 +84,8 @@ and `sonnet`, as `/model` lists them; the names change.
    - **The decisions it needs are made,** written on it; or it's an analysis issue, whose result is
      those decisions.
    - **Nothing outside the team blocks it:** access, data, another unit's answer.
-   - **It has a type, a Priority and a milestone, or `milestone: none`, and no `needs:` label is
-     left.** A Priority missing is asked for with one proposed and why (`issues`, Types and fields),
+   - **It has a type, a Priority and a milestone, `milestone: none` or
+     `milestone: no goal yet`, and no `needs:` label is left.** A Priority missing is asked for with one proposed and why (`issues`, Types and fields),
      never asked bare; a milestone, with the one whose goal it serves proposed (`issues`, Milestone).
 
    What's missing is a question, not a guess, asked in the session first of the

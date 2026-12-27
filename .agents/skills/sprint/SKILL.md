@@ -245,7 +245,7 @@ Never only on the sprint's issue, which no one reads next month.
 
 - **A milestone's end:** the review is longer, with the sponsor, and the milestone's goal is checked
   against what was built. The next milestone's goal is agreed, the issues labelled
-  `milestone: none` are read again for it (`issues`, Milestone), and the project's architecture skill
+  `milestone: no goal yet` read for it (`issues`, Milestone), and the project's architecture skill
   is read again.
 - **Monthly:** the technical lead reviews the codebase as a whole (duplication, dead code, slow
   queries, outdated dependencies, secrets in the files and the history by `security`'s scan), its

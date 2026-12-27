@@ -267,7 +267,8 @@ function main(): number | undefined {
   label('retro', 'c5def5', 'Decided at a retro: a lesson made into a rule, template, check or work');
   label('area:security', 'b60205', 'A security issue: its Priority from the advisory (the security skill, Dependencies)');
   label('epic', '5319e7', 'A goal bigger than a sprint, its work as sub-issues');
-  label('milestone: none', 'ededed', 'Placed in no milestone, its reason in a comment (the issues skill, Milestone)');
+  label('milestone: none', 'ededed', 'How the repository is worked: serves no milestone (the issues skill, Milestone)');
+  label('milestone: no goal yet', 'fef2c0', "Ships, but no open milestone's goal fits it: for the next ones (the issues skill, Milestone)");
   // The roles the team agreed, from the given WOW.md or the repository's (the issues skill, Labels)
   const team = teamLabels(wowMd);
   if (!team.length) console.log("No roles in the WOW.md: run again once they're there (or give the file), for the team: labels");

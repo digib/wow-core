@@ -17,7 +17,7 @@ Their grouping and sort are set by hand, which GitHub's API can't; their layout 
 | Backlog | Table grouped by Priority, ordered by hand | Status = Backlog, no iteration, `-label:sprint` | The product owner |
 | To assess | Table | `label:"needs: assessment"` | The technical lead, before refinement |
 | Waiting on me | Table | `label:"needs: product owner"`, `"needs: designer"` or `"needs: sponsor"` | The product owner, the designer, the sponsor |
-| Roadmap | Roadmap by iteration, grouped by milestone, Target date as its marker | Open and recently closed, `-label:sprint -label:epic -label:"milestone: none"` | The sponsor |
+| Roadmap | Roadmap by iteration, grouped by milestone, Target date as its marker | Open and recently closed, `-label:sprint -label:epic -label:"milestone: none" -label:"milestone: no goal yet"` | The sponsor |
 | Epics | Table | Issues with sub-issues, their progress | The lead |
 
 **The order is Priority, then the cards' position.** The Ready and Backlog views are grouped by

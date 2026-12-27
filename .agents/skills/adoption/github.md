@@ -8,7 +8,7 @@ its adoption, by script where GitHub's API allows and by hand where it doesn't.
       Planning. GitHub gives new organisations these; an organisation's admin turns them on where
       they're missing.
 - [ ] `node scripts/setup-github.ts <owner>/<repo> [project number] ../<project>/WOW.md`: checks the types and fields, the
-      labels (`milestone: none` among them; type labels only where the organisation has no types),
+      labels (`milestone: none` and `milestone: no goal yet` among them; type labels only where the organisation has no types),
       `epic` on the open issues that have sub-issues, a `team:` label for each role `WOW.md`'s `roles` agreed (run again after a
       role is added), the ruleset requiring `wow check` where `WOW.md` says `ci: on`, and the `Iteration` field from `WOW.md`'s `sprint` where there's a Project (the
       number, or `WOW.md`'s `project:`). The file is the checkout's `WOW.md`: without it the script
