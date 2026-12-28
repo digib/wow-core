@@ -36,6 +36,10 @@ alone
   permission it needs, the rest is still made, and the setup fails at its end
 - [x] `AC.7.1.10` `WOW.md` is the file given, otherwise the default branch's; arguments or settings
   that can't be read stop the setup before anything is made
+- [x] `AC.7.1.11` Every label the setup makes or renames has a description GitHub takes, 100
+  characters or fewer, the `team:` labels' included
+- [x] `AC.7.1.12` A label GitHub refuses is named in one line with what GitHub said, never as a stack
+  trace; the rest is still made, and the setup fails at its end
 
 ## Story 8: The Project is set up by API
 
