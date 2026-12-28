@@ -2,6 +2,10 @@
 // left without a home and a check; SKILL.md saying each rule criteria.md gives it; and
 // check-accessibility.ts on a made-up record that passes (tests/fixtures/accessibility/), on copies each
 // breaking one rule, and on the template as a project copies it.
+/**
+ * @userStory Story 12: A page judged by the skill passes WCAG's criteria as the standard states them
+ * @covers AC.12.1.1
+ */
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
