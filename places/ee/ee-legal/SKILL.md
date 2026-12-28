@@ -1,6 +1,6 @@
 ---
 name: ee-legal
-description: Estonia's law and public registers as any project working there reads them, covering whose they are (its acts and the regulations under them, its authorities' guidance, the Riigikogu's bills), where each is read by a program (the reader's ee source over Riigi Teataja's API for an act's versions, its text, a section by its id and a version not yet in force; the regulations under an act; a regulation's annex; the Agriculture and Food Board's and the Data Protection Inspectorate's guidance; the Riigikogu's API for bills; the Patent Office's trade mark register and its free consultations), finding the API behind a JavaScript page before a browser, how a section is cited, and the abbreviations read so far. Use beside the legal skill and eu-legal when a decision, a rule or a text rests on an Estonian act, regulation, authority's guidance, bill or trade mark.
+description: Estonia's law and public registers as any project working there reads them, covering whose they are (its acts and the regulations under them, an authority's guidance, the Riigikogu's bills), where each is read by a program (the reader's ee source over Riigi Teataja's API for an act's versions, its text, a section by its id and a version not yet in force; the regulations under an act; a regulation's annex; the Data Protection Inspectorate's guidance; the Riigikogu's API for bills; the Patent Office's trade mark register and its free consultations), finding the API behind a JavaScript page before a browser, how a section is cited, and the abbreviations read so far. Use beside the legal skill and eu-legal when a decision, a rule or a text rests on an Estonian act, regulation, authority's guidance, bill or trade mark.
 ---
 
 # Estonia's law
@@ -18,15 +18,13 @@ rules rest on.
 
 ## Whose law
 
-Estonia's acts and the regulations made under them, the EU's law behind them (`eu-legal`), and its
-authorities' guidance: the Tax and Customs Board (EMTA), the Ministry of Finance, the Consumer
-Protection and Technical Regulatory Authority (TTJA), the Data Protection Inspectorate (AKI) and the
-Agriculture and Food Board (PTA). A bill in the Riigikogu is read as a bill, with its status and its
+Estonia's acts and the regulations made under them, the EU's law behind them (`eu-legal`), and an
+authority's guidance, cited as guidance (`legal`, Three kinds of statement). A bill in the Riigikogu is read as a bill, with its status and its
 day, never cited as law. A local government's regulations: none read by a program yet; the first
 reading adds its row.
 
-**A brief for a legal reading** (`legal`, Reading) may open `riigiteataja.ee`, `emta.ee`, `fin.ee`,
-`ttja.ee`, `aki.ee`, `pta.agri.ee`, `riigikogu.ee` and `epa.ee`, and `eu-legal`'s.
+**A brief for a legal reading** (`legal`, Reading) may open `riigiteataja.ee` and `riigikogu.ee`,
+the site of the authority whose guidance the reading needs, named in the brief, and `eu-legal`'s.
 
 ## Reading
 
@@ -59,7 +57,6 @@ node .agents/skills/legal/legal.ts ee VÕS --find 'kauplemiskoht' # every line h
 | A section of it, linked | The anchor in a version's address, the ids the XML gives: `#para10b1lg7p3` is `§ 10¹ lg 7 p 3` (`b` before a section's index, then `lg` and `p`); a subsection's and a point's index the same way, `#para56lg1b1` for `§ 56 lg 1¹`, `#para53lg4p4b1` for `§ 53 lg 4 p 4¹` | A reference opens at the sentence it rests on. Each anchor written is looked up in the XML read (`id="…"`), as a mistyped one opens the act's top |
 | A version not yet in force | Each later version from `/akt/<grupiId>/redaktsioonid` (the reader names them), its XML read and the sections cited compared with the one in force | An act may have several ahead at once, one of them changing a section a rule cites. A link inside the text carries its version's id, so the same wording differs by that alone: compare the text without it |
 | A regulation's annex | In the regulation's XML, as a PDF in base64 under `<fail>` (it starts `JVBERi0x`): decoded, then `pdftotext -layout` | A search of the XML's text finds nothing of an annex |
-| The Agriculture and Food Board's guidance | Its pages on `pta.agri.ee` (`/toidu-muuk`), plain HTML with "Viimati uuendatud" at the foot; its guides PDFs under `/media/<n>/download` | An authority's reading, not the law: say the page's day, a PDF's own (`pdfinfo`) |
 | The Data Protection Inspectorate's guidance | Its pages on `aki.ee` (`/isikuandmed/andmetootlejale/…`), plain HTML; its general guide a PDF linked from `/isikuandmed/juhendid-ja-abimaterjalid/isikuandmete-tootleja-uldjuhend` | A page has no version: say the day it was read. Its page on controllers repeats the European Data Protection Board's test and adds no view of its own |
 | A bill in the Riigikogu | Its API: `api.riigikogu.ee/api/volumes/drafts?mark=<number>` | Several bills share a number across the Riigikogu's memberships; it answered 429 after a few requests (29 November 2026). Its status and day, never as law |
 | Trade marks | The Patent Office's public database's own API: `https://andmebaas.epa.ee/avalik/api/trademarks/search/findBySearchParameters?verbalElement=<word>&size=100` (`/avalik/api/trademarks/search` lists every parameter: `applicantOwner`, `status`, `goodsAndServicesSpecificationsNum`, `exactMatch`…). Each mark has `currentStatus`, `markKind`, `disclaimer`, its numbers and dates; its classes are under its `goodsAndServicesSpecifications` link, whose `127.0.0.1:8080` host is replaced with the site's | `verbalElement` matches inside words: read the list, don't count it. The EU's and other countries' marks are TMview's, not read by a program yet |
