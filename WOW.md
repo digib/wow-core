@@ -18,6 +18,9 @@ agents: digib-kratt <252793394+digib-kratt@users.noreply.github.com>
                                         # the agents' own account: it opens their PRs, co-authors
                                         # their commits; .claude/settings.json says the same
 coding-agents: [claude-code]            # the coding agents that work here, each with its adapter
+places: [eu, ee]                        # whose law its sessions read with `legal`'s reader: the
+                                        # EU's acts (the GDPR), Estonia's (the Public Information
+                                        # Act) (#202)
 roles:                                  # who holds each role (`sprint`'s Roles), by GitHub
                                         # login, the full name in its comment
   technical-lead: tormi                 # Tormi Tabor
