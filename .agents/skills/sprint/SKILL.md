@@ -44,6 +44,9 @@ wow's words are defined in its [glossary](../documentation/references/glossary.m
   holds at any length: `first day`, `every Wednesday`, `last working day`, `after the review`, or a
   week of a longer sprint and its day (`week 2, Thursday`), or its own words. `none` drops one, with why under
   `WOW.md`'s Differences.
+- **`priorities`:** how many of the open issues with no Priority each planning puts to the product
+  owner, oldest first, `10` ([preparing.md](preparing.md), Priorities): fewer for a shorter
+  planning, more to empty the backlog sooner.
 
 **A longer sprint changes two rules,** and the rest hold as they're written:
 

@@ -19,6 +19,8 @@ sprint:                                 # its length and days (`sprint` skill): 
   refinement: every Wednesday           # last working day, a weekday, or week 2, Thursday in a
   review: last working day              # longer one; none drops it, with why under Differences
   retro: after the review
+  priorities: 10                        # the issues with no Priority groomed at each planning,
+                                        # oldest first (`sprint`'s preparing.md, Priorities)
 keys:                                   # the issues' keys in branches and commits (git, The issue's
                                         # key): GitHub's issues, and each other tracker's key
                                         # (capitals, digits and _) with its address, <num> a number,

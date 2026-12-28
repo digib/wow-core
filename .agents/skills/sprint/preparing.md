@@ -22,10 +22,8 @@ steps, and the technical lead checks it.
    or labels it `milestone: none` or `milestone: no goal yet` (`issues`, Milestone). The second lists
    the new work that ships, which no open goal fits, for the sponsor when it grows.
 
-   Look for: epics' checklists behind their sub-issues; issues with no label or type, and a
-   Priority the product owner gave in a comment but not set (`node .wow/scripts/issue-field.ts <n>`
-   reads it, `<n> Priority <option>` sets it, saying who decided and when; `issues`, Types and
-   fields);
+   Look for: epics' checklists behind their sub-issues; issues with no label or type (a Priority
+   missing is the last paragraph's, Priorities);
    an issue in a milestone its description doesn't fit (upkeep aside, which goes into the current
    one: `issues`, Milestone); duplicates; an issue too big for a sprint, or
    half done (split it); an issue missing a `team:` label for a role it needs beyond the developer
@@ -37,18 +35,13 @@ steps, and the technical lead checks it.
    issue); one that isn't is added there, linking where it was decided.
 
    **Seen again:** the issues sessions ran into again since the last grooming, counted from their
-   comments' opening (`session`'s `handoff-comment.md`), `<date>` the last grooming's:
-
-   ```bash
-   gh api 'repos/<owner>/<repo>/issues/comments?since=<date>T00:00:00Z' --paginate \
-     --jq '.[] | select(.body | test("^\\**Seen again")) | .issue_url | split("/") | last' \
-     | sort | uniq -c | sort -rn
-   ```
-
-   The count is by issue number: closed issues and PRs are dropped by hand, and a comment edited
-   since counts again. Each one still open is listed with how many sessions hit it and what each hit cost (a workaround,
+   comments' opening (`session`'s `handoff-comment.md`) by `priorities.ts` (Priorities, below), on
+   the open issues of every repository of the project's owner and of `wow:`'s: a lesson for wow is
+   hit in the projects that sync it, so a companion's count goes to the wow issue its `Waits on:` line
+   names, and each issue's total says the repositories it was seen in. A comment edited since counts
+   again. Each one is listed with how many sessions hit it and what each hit cost (a workaround,
    a lost record, a blocked step), and its Priority proposed, kept or raised, with why: the product
-   owner decides, recorded as any Priority is. One that waits on a decision, not on work, is said as
+   owner decides, in the Priorities table below. One that waits on a decision, not on work, is said as
    that and not proposed for a raise. No label: the comments are the record (digib/wow#296).
 
    **Issues that share a cause:** open issues with one suspected cause, one piece of code or one kind
@@ -73,6 +66,41 @@ steps, and the technical lead checks it.
    then the open ones (`label:area:security is:open`). One with no Priority, a lower one than the
    table's, or waiting longer than its level allows goes first in what's listed for the planning, with
    the table's recommendation; one with no fix yet is checked for whether a fix is out.
+
+   **Priorities:** last, so what the rest found is in it: every Priority waiting for the product
+   owner, read from the same sources at every planning, since the last one, so two preparations of
+   one planning propose the same:
+
+   - the handoffs and decisions on issues, with their **Found** lines and what they propose to the
+     product owner;
+   - comments naming a Priority that isn't set;
+   - the Seen again counts and the audit's advisories, above;
+   - every open issue with no Priority, oldest first, as many at each planning as `WOW.md`'s
+     `sprint:` `priorities:` says, 10 by default, so a planning keeps its length and the issues with
+     none are all decided in a known number of sprints. Epics and the sprint's issues have none
+     (`issues`, Milestone).
+
+   GitHub's part of it, `<date>` the last planning's, from midnight UTC (it only reads, and fails
+   naming each repository it couldn't read; a search shows only what the account can):
+
+   ```bash
+   node .agents/skills/sprint/priorities.ts --since <date>
+   ```
+
+   What's proposed reaches the product owner as one table, on the sprint's issue, its why a line
+   from the issue's own record:
+
+   | Issue | Priority now | Proposed | Why |
+   | --- | --- | --- | --- |
+   | #42 | none | `Medium` | Asked for by a user of the event search (its description); nothing waits on it |
+   | #57 | `Medium` | `High` | Three sessions hit it since the last planning, each a workaround (its Seen again comments) |
+
+   The product owner answers it row by row, at the planning or on the sprint's issue. Each answer is
+   set, `node .wow/scripts/issue-field.ts <n> Priority <option>`, and recorded on its issue as
+   ``**Priority `<option>`** (YYYY-MM-DD): set by @<login> (<role>), at <where>.``, where being the
+   planning or the sprint's issue, and "raised from" or "as proposed" said where it is. An `Urgent`
+   among them goes into the current iteration that day, as [Grooming in between](SKILL.md#grooming-in-between)
+   says, not into the next plan.
 3. **Candidates:** the Project's Ready view by Priority and in the product owner's order, and the top
    of the Backlog for refinement, with what has no Priority yet (`no:field.priority`). Where the order
    looks wrong (a bug below new work, an issue others wait on far down, too many `High`), recommend;
