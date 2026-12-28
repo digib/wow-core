@@ -37,6 +37,18 @@ wow-core is the core of the default way of working: the skills, scripts and temp
 receives. This file holds the settings its skills read, so they read wow-core as they read any
 project, and where it differs from what it ships.
 
+## A stage's goal and its copies
+
+Each open milestone's description is its stage's goal in one sentence, with a link to its section of
+[`ROADMAP.md`](ROADMAP.md). Whenever that sentence changes, at the milestone's end or by the
+sponsor's decision (`sprint`, A milestone's end), these copies are rewritten from it in the same step
+(#168):
+
+- [`ROADMAP.md`](ROADMAP.md)'s Now and Next, each naming and linking its milestone, its heading the
+  milestone's title;
+- wow-core's roadmap on [digib.ee](https://digib.ee), one sentence for each stage in Estonian and
+  English, kept in the site's own repository (digib/web#176).
+
 ## Differences
 
 ### `sprint` › The sprint's issue, in public: a trial, Week 53 to Week 2
