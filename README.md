@@ -198,7 +198,8 @@ How wow is developed is in [`AGENTS.md`](AGENTS.md), and where it's going is in
 [`ROADMAP.md`](ROADMAP.md). To send a change from outside, start with
 [`CONTRIBUTING.md`](CONTRIBUTING.md). What's being worked on now is on
 [the core's public Project](https://github.com/orgs/digib/projects/6), where the sprint is planned by
-iteration.
+iteration. Planning it there, in public, is a trial until Week 2 of 2027, whose retro decides whether
+it stays (#126).
 
 - **Run the check** before a PR, with `pnpm run check`.
   - One of the sync's tests needs the network when pnpm's store is empty.
