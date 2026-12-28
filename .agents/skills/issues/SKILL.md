@@ -237,3 +237,8 @@ node .wow/scripts/issue-field.ts <n> Priority --clear
 ```
 
 It runs REST's `issue-field-values` and GraphQL's `issueFields` and `setIssueFieldValue`.
+
+The Priorities waiting for the product owner are gathered before each planning, from the same
+sources every time, and put to them as one table, a fixed number of the issues with none among them
+([`sprint`'s preparing.md](../sprint/preparing.md), Priorities). Each answer is recorded on its issue
+in that step's form.
