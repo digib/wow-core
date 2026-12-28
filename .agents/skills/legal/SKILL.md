@@ -116,6 +116,10 @@ written is its `<code>-legal` skill's.
 - **Everywhere a legal statement lands:** code comments, the text a product shows, skills, docs,
   issues' bodies and comments, a contract's draft. A file that can't hold a source (a message file in
   JSON) has its sources in `docs/legal/sources.md`, which counts for every file.
+- **A body for GitHub** (an issue, a PR, a comment) has its sources beside its references or in
+  `docs/legal/sources.md`: a link in it isn't followed, since GitHub doesn't open a relative one.
+- **A range or a list in a source** (`Art. 44–49`, `§ 5 and 6`) claims each section in it, and each
+  is read.
 - **A glossary entry naming a legal concept** is a legal statement: its word is the act's, with the
   section that defines it (`documentation` skill, One word for one thing).
 - **The address opens at the section:** the version's address with the section's anchor,

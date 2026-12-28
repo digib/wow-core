@@ -166,10 +166,13 @@ const text = (lines: string[], more: Partial<Text> = {}): Text => ({ name: 'note
 test('a reference is a section sign with a number, or an article on a line naming an EU act', () => {
   assert.deepEqual(references('KMS § 10¹ lg 6 and § 44, § 20^22, § 7b2'), ['10b1', '44', '20b22', '7b2']);
   assert.deepEqual(references('GDPR Art. 6(1)(f) and Article 9 of Regulation (EU) 2016/679'), ['art6', 'art9']);
-  assert.deepEqual(references('GDPR Art 6, Articles 5 and 7 of Regulation 2016/679, §§ 3–5'), ['3', '5', 'art6', 'art5', 'art7']);
+  assert.deepEqual(references('GDPR Art 6, Articles 5 and 7 of Regulation 2016/679, §§ 3–5'), ['3', '4', '5', 'art6', 'art5', 'art7']);
   assert.deepEqual(references('Article 3 of the contract'), [], 'no act named');
   assert.deepEqual(references('See https://example.test/blog/2024/12/article-3 for Article 3'), [], "an address's numbers name no act");
   assert.deepEqual(references('Section 5 of the story'), []);
+  assert.deepEqual(references('GDPR Articles 44–49, §§ 3-5'), ['3', '4', '5', 'art44', 'art45', 'art46', 'art47', 'art48', 'art49'], 'a range is every section in it');
+  assert.deepEqual(references('// AvTS § 43⁶, 130062026010, read 2026-12-28: https://www.riigiteataja.ee/akt/130062026010#para43b6'), ['43b6'], "a version's id or a day after a comma is no section");
+  assert.deepEqual(references('KMS § 5 - 2026-12-28'), ['5']);
   assert.ok(isSource(SOURCE));
   assert.ok(!isSource('KMS § 10¹ <https://www.riigiteataja.ee/akt/130062026129#para10b1>'), 'no day, no mark');
 });
@@ -188,6 +191,11 @@ test('a source marked read needs a reading of that section, in that version, tha
   assert.match(check(text([SOURCE.replace('2026-12-08', '2026-12-07')]), READ)[0], /§ 10\^1 is marked read, but docs\/legal\/read\.jsonl has no reading of it in version 130062026129 on 2026-12-07/);
   assert.match(check(text([SOURCE.replaceAll('130062026129', '101122026002')]), READ)[0], /in version 101122026002/);
   assert.match(check(text([SOURCE.replace('§ 10¹', '§ 11')]), READ)[0], /§ 11 is marked read/);
+  const range = '| GDPR | Art. 44–46 | 02016R0679-20160504 | 2026-12-28 | <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02016R0679-20160504#art_44> | read |';
+  const gdpr = (n: number): Reading => ({ read: '2026-12-28', source: 'eu', act: '02016R0679-20160504', section: `art_${n}`, version: '02016R0679-20160504', url: '' });
+  assert.deepEqual(check(text(['Transfers follow GDPR Art. 45.', range]), [44, 45, 46].map(gdpr)), [], 'a range in a source sources each section in it');
+  assert.match(check(text([range]), [44, 46].map(gdpr)).join('\n'), /Art\. 45 is marked read/, 'each section of a range is read');
+  assert.deepEqual(check(text(['KMS § 10 p 3, read 2026-12-08: https://www.riigiteataja.ee/akt/130062026129#para10p3']), [{ ...READ[0], section: 'para10p3' }]), [], 'a point with no subsection is its section');
   assert.match(check(text(['KMS § 10¹ read 2026-12-08 at https://example.test/kms']), READ)[0], /names no version: link the version read \(riigiteataja\.ee\/akt\/<version>#<section>, or CELEX:<number>\), or mark it carried over/);
 });
 

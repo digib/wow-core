@@ -33,26 +33,43 @@ const SYNCED = '.wow/version';
 const ACT = /\b(Regulation|Directive|Treaty|GDPR|TFEU|TEU|määrus\w*|direktiiv\w*|ELTL|CELEX)\b|\b\d{4}\/\d{1,4}\b/i;
 /** Where sources for every file are kept: one that can't hold its own (a message file in JSON) */
 export const SOURCES = 'docs/legal/sources.md';
-/** Numbers in a list or a range after one sign: 5 and 6, 3–5, 5, 6 ja 7 */
-const LIST = String.raw`\d+(?:\s*(?:,|–|-|\band\b|\bja\b|\bor\b|\bvõi\b|\bto\b)\s*\d+)*`;
+/** A further number in a list or a range after one sign: a section's number, never a version's id or a
+ * day (§ 43⁶, 130062026010 or § 5 - 2026-12-28 name one section) */
+const ITEM = String.raw`\d{1,4}(?![\d.\-–])`;
+/** What joins the numbers of a list or a range: 5 and 6, 3–5, 5, 6 ja 7, 44 to 49 */
+const JOIN = String.raw`,|–|-|\band\b|\bja\b|\bor\b|\bvõi\b|\bto\b`;
+const RANGE = /^(–|-|to)$/;
+
+/** The numbers a list or a range names, a range's between its ends included: 44–46 is 44, 45 and 46 */
+function numbers(first: string, rest: string): string[] {
+  const found = [first];
+  for (const m of rest.matchAll(new RegExp(String.raw`(${JOIN})\s*(\d+)`, 'g'))) {
+    const [from, to] = [Number(found.at(-1)), Number(m[2])];
+    // A range is counted out only where it's ascending and short: anything else is its ends alone
+    if (RANGE.test(m[1].trim()) && to > from && to - from <= 100) for (let n = from + 1; n < to; n++) found.push(String(n));
+    found.push(m[2]);
+  }
+  return found;
+}
 
 /** The sections a line refers to, each as a key the record's sections share: 10b1, art6 */
 export function references(line: string): string[] {
-  const keys = [...line.matchAll(/§§?\s*-?\s*(\d+)\s*([⁰¹²³⁴⁵⁶⁷⁸⁹]+|\^\d+|b\d+)?((?:\s*(?:,|–|-|\band\b|\bja\b)\s*\d+(?![\d.]))*)/g)].flatMap((m) => {
+  const keys = [...line.matchAll(new RegExp(String.raw`§§?\s*-?\s*(\d+)\s*([⁰¹²³⁴⁵⁶⁷⁸⁹]+|\^\d+|b\d+)?((?:\s*(?:${JOIN})\s*${ITEM})*)`, 'g'))].flatMap((m) => {
     const index = m[2] ? unsuperscript(m[2]).replace(/^[\^b]/, '') : '';
-    return [`${m[1]}${index ? `b${index}` : ''}`, ...(m[3].match(/\d+/g) ?? [])];
+    const [, ...more] = numbers(m[1], m[3]);
+    return [`${m[1]}${index ? `b${index}` : ''}`, ...more];
   });
   // An act's number in an address (a blog's /2024/12/) names no act
   if (ACT.test(line.replace(/https?:\/\/\S+/g, ''))) {
-    for (const m of line.matchAll(new RegExp(String.raw`\b(?:Art\.?|Articles?|artikl?\w*)\s*(${LIST})`, 'gi'))) {
-      for (const n of m[1].match(/\d+/g) ?? []) keys.push(`art${n}`);
+    for (const m of line.matchAll(new RegExp(String.raw`\b(?:Art\.?|Articles?|artikl?\w*)\s*(\d+)((?:\s*(?:${JOIN})\s*${ITEM})*)`, 'gi'))) {
+      for (const n of numbers(m[1], m[2])) keys.push(`art${n}`);
     }
   }
   return [...new Set(keys)];
 }
 
-/** The key of a section as the record names it: para10b1lg7p3 is 10b1, art_14 is art14 */
-export const key = (section: string) => section.replace(/^para/, '').replace(/lg.*$/, '').replace(/^art_(\d+).*$/, 'art$1');
+/** The key of a section as the record names it: para10b1lg7p3 and para10b1p3 are 10b1, art_14 is art14 */
+export const key = (section: string) => section.replace(/^para/, '').replace(/(?:lg|p)\d.*$/, '').replace(/^art_(\d+).*$/, 'art$1');
 
 /** Whether a line is a source: a reference, an address, a day, and read or carried over */
 export function isSource(line: string): boolean {
