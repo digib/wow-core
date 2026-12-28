@@ -60,7 +60,7 @@ test('reads a section in force by its abbreviation, with the version, its days, 
   assert.match(r.out, /^\(3\) Käesoleva paragrahvi lõigetes 1 ja 2/m);
   assert.match(r.out, /^ {2}3\) käesolevas lõikes nimetatud tingimustele vastava kauba ja teenuse käive kokku ei ületanud eelmisel kalendriaastal/m);
   assert.doesNotMatch(r.out, /RT I|avaldamineKuupaev|2021-02-23/, 'amendment notes left out');
-  assert.equal(readFileSync(join(root, 'docs/legal/.gitattributes'), 'utf8'), 'read.jsonl merge=union\n');
+  assert.equal(readFileSync(join(root, 'docs/legal/.gitattributes'), 'utf8'), 'read.jsonl merge=union linguist-generated=true\n');
   assert.deepEqual(recorded(root), [{ read: '2026-12-08', source: 'ee', act: 'KMS', section: 'para10b1', version: '130062026129', from: '2026-10-01', to: '2026-12-31', url: 'https://www.riigiteataja.ee/akt/130062026129#para10b1' }]);
 });
 

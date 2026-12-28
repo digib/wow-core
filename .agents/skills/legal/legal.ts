@@ -119,9 +119,10 @@ function record(read: Reading[], root: string | null, warn: (line: string) => vo
   const fresh = read.filter((r) => !had.has(key(r)));
   if (!fresh.length) return;
   mkdirSync(dirname(file), { recursive: true });
-  // Each branch appends to its end: kept as a union when two merge, never a conflict
+  // Each branch appends to its end: kept as a union when two merge, never a conflict; and collapsed in a
+  // PR's diff on GitHub, as a record no reviewer reads line by line
   const attributes = join(dirname(file), '.gitattributes');
-  if (!existsSync(attributes)) writeFileSync(attributes, 'read.jsonl merge=union\n');
+  if (!existsSync(attributes)) writeFileSync(attributes, 'read.jsonl merge=union linguist-generated=true\n');
   appendFileSync(file, fresh.map((r) => `${JSON.stringify(r)}\n`).join(''));
   warn(`Recorded in ${RECORD} as read on ${[...new Set(fresh.map((r) => r.read))].join(', ')}, the day its source row gives: commit it with what cites it`);
 }

@@ -78,7 +78,8 @@ node .agents/skills/legal/legal.ts <place> <act> --find 'words' # every line hol
 
 - **Each section printed** comes with the act's title, the version's id and days in force, and the
   address that opens at it, and is appended to `docs/legal/read.jsonl`, committed with what cites it
-  (marked `merge=union` beside it, so two branches' readings merge). `--find` records nothing.
+  (marked `merge=union` beside it, so two branches' readings merge, and `linguist-generated`, so
+  GitHub collapses it in a PR's diff). `--find` records nothing.
 - **A later version is named** when one is published: a rule that outlives it is read in it too
   (`--on` its first day), and says which version holds from when.
 - **A reading is recorded on the place's day,** in its time zone, whatever the machine's.
