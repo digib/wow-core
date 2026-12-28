@@ -85,10 +85,16 @@ visitors).
 
 ### Pointer
 
-- **Every target is at least 24 by 24 CSS px,** or has space enough that 24 px circles centred on it
-  and its neighbours don't overlap. Aside: a link in a sentence, a control the browser draws, and
-  one whose action another control on the page gives at that size (2.5.8). This is the floor for
-  all of them: a larger size for main actions is the `design` skill's.
+- **Every target is at least 24 by 24 CSS px,** or, where it's narrower or shorter than that, a
+  circle 24 CSS px across centred on its bounding box overlaps no other target and no other such
+  target's circle; touching isn't overlapping (W3C's Understanding 2.5.8, its figures). A circle is
+  drawn only on such a target: a 16 px icon 2 px from a large button fails, since its circle reaches
+  2 px into the button, and 4 px away it passes. Aside: a target in a sentence or one the line
+  height of the text around it limits, a control whose size the browser sets and the page doesn't
+  change, one whose action another control on the page that meets this rule gives, and one whose
+  look is essential, or required by law, for what it conveys (2.5.8). What picks a value by where
+  it's pressed (a slider, a colour picker's gradient, a text area) is one target. This is the floor
+  for all of them: a larger size for main actions is the `design` skill's.
 - **One tap is enough:** what's done by several fingers, by a traced path or by dragging can also
   be done by single taps (2.5.1, 2.5.7). An action happens on release, not on press, so it can be
   called off (2.5.2). What shaking or tilting does a control does too, and the motion can be turned
