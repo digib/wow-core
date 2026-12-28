@@ -1,16 +1,26 @@
 # Roadmap
 
-Where wow-core is going, as Now, Next and Later. Now is what's being worked on, Next is what comes
-after it, and Later is the direction beyond. Dates aren't promised, and nothing here is tied to a
-version: every merge is tagged with the next version, so the version a piece of work ends at is known
-only when it ends. The work itself is in this repository's issues and milestones, and on [its public board](https://github.com/orgs/digib/projects/6), where the current sprint's issues are.
+Where wow-core is going, as Now, Next and Later. Now and Next are its two open milestones, each a
+stage whose goal is one sentence in the milestone's description: that sentence is the source, which
+this file tells at more length and [digib.ee](https://digib.ee) is to tell in Estonian and English
+(digib/web#176). How the copies are kept in step is in
+[`WOW.md`](WOW.md#a-stages-goal-and-its-copies). Later is the direction beyond.
+
+Dates aren't promised, and
+nothing here is tied to a version: every merge is tagged with the next version, so the version a piece
+of work ends at is known only when it ends. The work itself is in this repository's issues and
+milestones, and on [its public board](https://github.com/orgs/digib/projects/6), where the current
+sprint's issues are.
 
 wow-core `1.0.0` is the first public version: the core skills, the scripts a project receives, the
 templates, and the checks that hold them. It's in use in its author's own projects.
 
 ## Now
 
-**The core skills read as a set.** They were written one at a time, as lessons came:
+### The core skills as a set
+
+[Its milestone](https://github.com/digib/wow-core/milestone/1): the core skills read as one set. They
+were written one at a time, as lessons came:
 
 - each skill is shorter, in common English, and stands on its own without the modules;
 - the descriptions are led by the words people search for;
@@ -24,8 +34,13 @@ each one is rewritten once.
 
 ## Next
 
-**A second team.** A team outside the author's own organisation, four or five people on one project,
-adopts the core. wow then changes until nothing is left outstanding for them:
+### A second team
+
+[Its milestone](https://github.com/digib/wow-core/milestone/2): a team at an organisation other than
+Digib, four or five people, adopts the core through its own wow repository, and wow changes until
+nothing is left outstanding for them. That team's own product owner or sponsor says when nothing is,
+not wow-core's author. That team has adopted the core, so this stage is worked while Now is still
+open:
 
 - **Real team work:** the roles held by different people, so reviews are independent and planning is
   shared. Work runs in parallel without people and agents changing the same thing.
@@ -47,9 +62,8 @@ adopts the core. wow then changes until nothing is left outstanding for them:
   beside them.
 - **Requirements a project is checked against:** user stories indexed, and quality requirements as
   numbers.
-
-**The `architecture` module:** a project's architecture written as its own skill, with its diagrams
-and quality requirements as numbers.
+- **The `architecture` module:** a project's architecture written as its own skill, with its diagrams
+  and quality requirements as numbers.
 
 ## Later
 
