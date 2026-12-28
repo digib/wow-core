@@ -23,8 +23,8 @@ visitors).
 ## The level
 
 - **WCAG 2.2 at level AA** is what a product aims at: Web Content Accessibility Guidelines (WCAG) 2.2,
-  W3C Recommendation of 12 December 2024, <https://www.w3.org/TR/2024/REC-WCAG22-20241212/>, read
-  2026-12-13. A project needing another level (a contract's, its law's) writes it as a difference in
+  W3C Recommendation of 12 December 2024, <https://www.w3.org/TR/2024/REC-WCAG22-20241212/>,
+  carried over from a reading of 2026-12-13, since `legal`'s reader doesn't read standards yet. A project needing another level (a contract's, its law's) writes it as a difference in
   `WOW.md`, with why.
 - **"Aims at" and "checked against", never "conforms":** the standard counts a level as met in full
   or not at all, on every page, at each width and through each whole process. No check here shows that.
