@@ -2,7 +2,7 @@
  * @userStory Story 5: Every open issue is placed
  * @covers AC.5.1.1
  * @userStory Story 7: The repository is set up by one script
- * @covers AC.7.1.1 AC.7.1.2 AC.7.1.3 AC.7.1.4 AC.7.1.5 AC.7.1.6 AC.7.1.7 AC.7.1.8 AC.7.1.9 AC.7.1.10
+ * @covers AC.7.1.1 AC.7.1.2 AC.7.1.3 AC.7.1.4 AC.7.1.5 AC.7.1.6 AC.7.1.7 AC.7.1.8 AC.7.1.9 AC.7.1.10 AC.7.1.11 AC.7.1.12
  */
 // setup-github.ts's reading of the organisation's issue types and fields against a fake gh: the names
 // where there are some, none only where GitHub answers there are none (a personal account), and a stop,
@@ -28,6 +28,10 @@ case "$(cat "$answer")" in
     "api orgs/"*) [ -f "${fake}/no-types" ] && case "$*" in *issue-types*) exit 0 ;; esac; printf 'Task\\nBug\\n' ;;
     "api repos/"*/autolinks) [ -f "${fake}/no-admin" ] && { echo "gh: Not Found (HTTP 404)" >&2; exit 1; } ;;
     "label list") if [ -f "${fake}/labels" ]; then cat "${fake}/labels"; fi ;;
+    "label create"|"label edit") name="$3"; d=""; while [ $# -gt 0 ]; do [ "$1" = --description ] && d="$2"; shift; done
+      if [ "$name" = "$(cat "${fake}/refused" 2>/dev/null)" ] || [ \${#d} -gt 100 ]; then
+        printf 'HTTP 422: Validation Failed (https://api.github.com/repos/example/events/labels)\\ndescription is too long (maximum is 100 characters)\\n' >&2; exit 1
+      fi ;;
     "api graphql") case "$*" in *subIssuesSummary*) if [ -f "${fake}/epics" ]; then cat "${fake}/epics"; fi ;; *repositoryOwner*) echo '{"data":{"repositoryOwner":null}}' ;; esac ;;
   esac ;;
   links-none) ;;
@@ -323,6 +327,39 @@ test("a label that exists is left as it is; a week label is renamed sprint, the 
     assert.match(r.out, /^Label needs: assessment exists$/m);
     assert.doesNotMatch(gh.calls(), /^label create needs: assessment /m);
     assert.match(gh.calls(), /^label edit week -R example\/events --name sprint /m);
+    assert.doesNotMatch(gh.calls(), /^label create sprint /m);
+  });
+});
+
+// GitHub refuses a label's description over 100 characters (#186): the fake refuses it as GitHub does
+const everyRole = '---\nrepo: example/events\nroles:\n  technical-lead: a\n  quality-assurance: b\n  developer: c\n  designer: d\n  product-owner: e\n  sponsor: f\n---\n';
+
+test('every label the setup makes or renames has a description GitHub takes, the team: labels among them', () => {
+  answering('setup', () => {
+    const r = setupWith({ 'no-types': '', labels: 'week\n' }, everyRole);
+    assert.equal(r.status, 0, r.err);
+    assert.match(gh.calls(), /^label create milestone: no goal yet /m);
+    assert.match(gh.calls(), /^label create team: quality assurance /m);
+    assert.match(gh.calls(), /^label create bug /m);
+    assert.match(gh.calls(), /^label edit week /m);
+  });
+});
+
+test('a label GitHub refuses is named in one line with what it said, the rest is still made, and the setup fails', () => {
+  answering('setup', () => {
+    const r = setupWith({ refused: 'epic', epics: '12\n' }, everyRole);
+    assert.equal(r.status, 1);
+    assert.doesNotMatch(gh.calls(), /^issue edit 12 /m);
+    assert.match(r.err, /^Label epic not created: HTTP 422: Validation Failed .* description is too long \(maximum is 100 characters\)$/m);
+    assert.doesNotMatch(r.err, /\n\s+at /);
+    assert.match(gh.calls(), /^label create milestone: none /m);
+    assert.match(gh.calls(), /^label create team: sponsor /m);
+  });
+  answering('setup', () => {
+    const r = setupWith({ refused: 'week', labels: 'week\n' });
+    assert.equal(r.status, 1);
+    assert.match(r.err, /^Label week not renamed: HTTP 422: /m);
+    assert.doesNotMatch(r.out, /^Label sprint /m);
     assert.doesNotMatch(gh.calls(), /^label create sprint /m);
   });
 });

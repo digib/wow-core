@@ -407,9 +407,23 @@ function main(): number | undefined {
     return 2;
   }
   const labels = gh('label', 'list', '-R', repo, '--limit', '200', '--json', 'name', '--jq', '.[].name').split('\n');
+  // A label GitHub refuses (a description over its 100 characters, #186) is said in one line and the
+  // rest still made, the setup failing at its end
+  const labelGh = (name: string, ...args: string[]) => {
+    try {
+      execFileSync('gh', ['label', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      return true;
+    } catch (error) {
+      const err = String((error as { stderr?: string }).stderr ?? '').trim().replace(/\s*\n\s*/g, ' ');
+      console.error(`Label ${name} not ${args[0] === 'edit' ? 'renamed' : 'created'}: ${err || (error as Error).message}`);
+      process.exitCode = 1;
+      return false;
+    }
+  };
   const label = (name: string, color: string, description: string) => {
     if (labels.includes(name)) { console.log(`Label ${name} exists`); return; }
-    gh('label', 'create', name, '-R', repo, '--color', color, '--description', description);
+    if (!labelGh(name, 'create', name, '-R', repo, '--color', color, '--description', description)) return;
+    labels.push(name);
     console.log(`Label ${name} created`);
   };
 
@@ -436,24 +450,27 @@ function main(): number | undefined {
   // The sprint's issue's label was week before digib/wow#439: renamed, so the issues it's on keep it
   const sprintLabel = "The sprint's issue: its plan, check-ins, review and retro";
   if (labels.includes('week') && !labels.includes('sprint')) {
-    gh('label', 'edit', 'week', '-R', repo, '--name', 'sprint', '--description', sprintLabel);
-    labels.push('sprint');
-    console.log('Label week renamed sprint, the issues it was on with it');
-  } else if (labels.includes('week')) {
-    console.log("Labels week and sprint both exist: relabel week's issues sprint, then delete week (a session looks for sprint)");
+    // Refused, sprint isn't made beside week: the next run renames it
+    if (labelGh('week', 'edit', 'week', '-R', repo, '--name', 'sprint', '--description', sprintLabel)) {
+      labels.push('sprint');
+      console.log('Label week renamed sprint, the issues it was on with it');
+    }
+  } else {
+    if (labels.includes('week')) console.log("Labels week and sprint both exist: relabel week's issues sprint, then delete week (a session looks for sprint)");
+    label('sprint', 'bfd4f2', sprintLabel);
   }
-  label('sprint', 'bfd4f2', sprintLabel);
   label('retro', 'c5def5', 'Decided at a retro: a lesson made into a rule, template, check or work');
   label('area:security', 'b60205', 'A security issue: its Priority from the advisory (the security skill, Dependencies)');
   label('epic', '5319e7', 'A goal bigger than a sprint, its work as sub-issues');
   label('milestone: none', 'ededed', 'How the repository is worked: serves no milestone (the issues skill, Milestone)');
-  label('milestone: no goal yet', 'fef2c0', "New work that ships, no open milestone's goal fits it, not upkeep: for the next ones (the issues skill, Milestone)");
+  label('milestone: no goal yet', 'fef2c0', "New work that ships, not upkeep, which no open milestone's goal fits (the issues skill, Milestone)");
   // The roles the team agreed, from the given WOW.md or the repository's (the issues skill, Labels)
   const team = teamLabels(wowMd);
   if (!team.length) console.log("No roles in the WOW.md: run again once they're there (or give the file), for the team: labels");
   for (const [name, description] of team) label(name, name.startsWith('needs:') ? 'f9d0c4' : 'c2e0c6', description);
-  // Epics opened before the label: the open issues with sub-issues (the issues skill, Issues)
-  const epics = gh('api', 'graphql', '--paginate', '-f', `owner=${owner}`, '-f', `name=${repoName}`, '-f',
+  // Epics opened before the label: the open issues with sub-issues (the issues skill, Issues); not
+  // where the label was refused, said above
+  const epics = !labels.includes('epic') ? '' : gh('api', 'graphql', '--paginate', '-f', `owner=${owner}`, '-f', `name=${repoName}`, '-f',
     'query=query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner,name:$name){issues(states:OPEN,first:100,after:$endCursor){nodes{number subIssuesSummary{total}} pageInfo{hasNextPage endCursor}}}}',
     '--jq', '.data.repository.issues.nodes[] | select(.subIssuesSummary.total > 0) | .number');
   for (const epic of epics.split('\n').filter(Boolean)) {
