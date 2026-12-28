@@ -77,6 +77,6 @@ the same way.
 
 | Act | Section | Version | Read | Address | |
 | --- | --- | --- | --- | --- | --- |
-| AvTS | § 43⁶ lg 1 and 2 | 130062026010 (2026-12-01 to 2026-12-31) | 2026-12-12 | <https://www.riigiteataja.ee/akt/130062026010#para43b6> | read |
-| AvTS | § 43⁶ lg 1 and 2 | 109072026077 (2027-01-01 to 2030-04-23) | 2026-12-12 | <https://www.riigiteataja.ee/akt/109072026077#para43b6> | read |
-| AvTS | § 43⁶ lg 1 and 2 | 109072026078 (from 2030-04-24) | 2026-12-13 | <https://www.riigiteataja.ee/akt/109072026078#para43b6> | read |
+| AvTS | § 43⁶ lg 1 and 2 | 130062026010 (2026-12-01 to 2026-12-31) | 2026-12-28 | <https://www.riigiteataja.ee/akt/130062026010#para43b6> | read |
+| AvTS | § 43⁶ lg 1 and 2 | 109072026077 (2027-01-01 to 2030-04-23) | 2026-12-28 | <https://www.riigiteataja.ee/akt/109072026077#para43b6> | read |
+| AvTS | § 43⁶ lg 1 and 2 | 109072026078 (from 2030-04-24) | 2026-12-28 | <https://www.riigiteataja.ee/akt/109072026078#para43b6> | read |
