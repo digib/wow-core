@@ -1,0 +1,21 @@
+{
+ "redaktsioonid": [
+  {
+   "id": 101122026003,
+   "kehtivuseAlgus": "2028-06-30T21:00:00Z"
+  },
+  {
+   "id": 101122026002,
+   "kehtivuseAlgus": "2026-12-31T22:00:00Z"
+  },
+  {
+   "id": 130062026129,
+   "kehtivuseAlgus": "2026-09-30T21:00:00Z"
+  },
+  {
+   "id": 130122025021,
+   "kehtivuseAlgus": "2025-12-31T22:00:00Z"
+  }
+ ],
+ "kehtivRedaktsioon": 130062026129
+}

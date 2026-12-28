@@ -34,6 +34,7 @@ the organisation's features, and Digib's own projects run on it.
 | [design](.agents/skills/design/SKILL.md) | How the product looks: tokens, components, contrast |
 | [accessibility](.agents/skills/accessibility/SKILL.md) | WCAG 2.2 at level AA: every criterion's home, the checks that fail, the record |
 | [privacy](.agents/skills/privacy/SKILL.md) | Personal data and the GDPR |
+| [legal](.agents/skills/legal/SKILL.md) | What a team must follow, read from its source and cited, and checked |
 | [ownership](.agents/skills/ownership/SKILL.md) | Who owns and answers for each piece of data |
 | [languages](.agents/skills/languages/SKILL.md) | The product's languages: written natively, messages, formatting, addresses |
 | [countries](.agents/skills/countries/SKILL.md) | A product serving several countries: each setting from its party's country |
@@ -43,7 +44,7 @@ Beside them:
 
 - [`stack/playwright/`](stack/playwright/): the accessibility check, worked in Playwright.
 - [`places/`](places/): the places a project can list, the EU ([`eu`](places/eu/)) and Estonia
-  ([`ee`](places/ee/)), each with what's true of it for any project there; their skills come later.
+  ([`ee`](places/ee/)), each with what's true of it for any project there: how `legal` reads its acts.
 - [`templates/`](templates/): what a project starts as its own, `WOW.md` among them.
 - [`.github/`](.github/): the issue forms, the PR template and the workflows.
 - [`.wow/scripts/`](.wow/scripts/): the scripts a project receives. They check commits and PR bodies,
@@ -51,7 +52,7 @@ Beside them:
 - [`coding-agents/`](coding-agents/): each coding agent's adapter, for Claude Code and Codex.
 - [`scripts/sync.ts`](scripts/sync.ts): what copies all of this into a project.
 
-The core's skills mention a few others in words (`architecture`, `legal`, `upgrades`). Those
+The core's skills mention a few others in words (`architecture`, `upgrades`). Those
 aren't published yet. A rule that names a skill a project doesn't have doesn't apply there.
 
 ## Requirements

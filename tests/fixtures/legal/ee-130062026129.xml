@@ -1,0 +1,414 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- An answer recorded for tests/legal.test.ts, cut to a few sections. legal-check: skip-file -->
+<oigusakt id="7acb9adb-a276-41e2-9c57-67ef2799498d" xsi:schemaLocation="tyviseadus_1_10.02.2010 http://xmlr.eesti.ee/xml/schemas/oigusakt/tyviseadus_1_10.02.2010.xsd" xmlns="tyviseadus_1_10.02.2010" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<metaandmed>
+		<valjaandja>Riigikogu</valjaandja>
+		<dokumentLiik>seadus</dokumentLiik>
+		<tekstiliik>terviktekst</tekstiliik>
+		
+		<lyhend>KMS</lyhend><dokumentEtapp>avaldamine</dokumentEtapp>
+		<dokumentStaatus>avaldatud</dokumentStaatus>
+		<vastuvoetud>
+			<tavatekst>jõustunud vastavalt §-le 50.</tavatekst>
+			<aktikuupaev>2003-12-10</aktikuupaev>
+			<avaldamismarge>
+				<RTosa>RT I</RTosa>
+				<RTaasta>2003</RTaasta>
+				<RTnr>82</RTnr>
+				<RTartikkel>554</RTartikkel>
+				<aktViide>688595</aktViide>
+			</avaldamismarge>
+		</vastuvoetud>
+		
+		<avaldamismarge><RTosa>RT I</RTosa><avaldamineKuupaev>2026-06-30</avaldamineKuupaev><RTaasta>2026</RTaasta><RTartikkel>129</RTartikkel><aktViide>130062026129</aktViide></avaldamismarge><kehtivus>
+			<kehtivuseAlgus>2026-10-01</kehtivuseAlgus>
+			<kehtivuseLopp>2026-12-31</kehtivuseLopp>
+		</kehtivus>
+		<versioon>
+			<dokumentVersioonKuupaev>2011-07-05</dokumentVersioonKuupaev>
+		</versioon>
+		<skeemiNimi>tyviseadus_1_10.02.2010.xsd</skeemiNimi>
+		<globaalID>130062026129</globaalID>
+		<metaandmedVersioon>163</metaandmedVersioon>
+		<metaandmedVersioonKuupaev>2026-06-29</metaandmedVersioonKuupaev>
+		<terviktekstiGrupiID>163383</terviktekstiGrupiID>
+		<eesmark>Tüviseaduse raamskeem XML struktuuri koostamiseks</eesmark>
+	</metaandmed>
+	<aktinimi>
+		<nimi>
+			<pealkiri>Käibemaksuseadus</pealkiri>
+			<normtehnmarkus>
+				<normtehnmarkusNr>1</normtehnmarkusNr>
+			</normtehnmarkus>
+		</nimi>
+	</aktinimi>
+	<sisu>
+<paragrahv id="para10b1">
+				<paragrahvNr ylaIndeks="1">10</paragrahvNr>
+				<kuvatavNr><![CDATA[§ 10<sup>1</sup>. ]]></kuvatavNr>
+				<paragrahvPealkiri>Ühendusesisese kaugmüügi ja isikule, kes ei ole üheski liikmesriigis registreeritud maksukohustuslasena ega piiratud maksukohustuslasena, osutatava elektroonilise side teenuse ja elektrooniliselt osutatava teenuse käibe tekkimise koht</paragrahvPealkiri>
+				<muutmismarge>
+					<avaldamismarge>
+						<RTosa>RT I</RTosa>
+						<avaldamineKuupaev>2021-02-23</avaldamineKuupaev>
+						<RTartikkel>1</RTartikkel>
+						<aktViide>123022021001</aktViide>
+					</avaldamismarge>
+					<joustumine>2021-07-01</joustumine>
+				</muutmismarge>
+				<loige id="para10b1lg1">
+					<loigeNr>1</loigeNr>
+					<kuvatavNr><![CDATA[(1)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Ühendusesisese kaugmüügi käibe tekkimise koht on Eesti, kui kaup võõrandatakse ja toimetatakse teisest liikmesriigist võõrandaja poolt või eest Eestisse maksukohustuslasena või piiratud maksukohustuslasena registreerimata isikule.</tavatekst>
+					</sisuTekst>
+				</loige>
+				<loige id="para10b1lg2">
+					<loigeNr>2</loigeNr>
+					<kuvatavNr><![CDATA[(2)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Teenuse käibe tekkimise koht on Eesti, kui elektroonilise side teenust või elektrooniliselt osutatavat teenust osutatakse Eestis asu- või elukohta omavale isikule, kes ei ole üheski liikmesriigis registreeritud maksukohustuslasena ega piiratud maksukohustuslasena.</tavatekst>
+					</sisuTekst>
+				</loige>
+				<loige id="para10b1lg3">
+					<loigeNr>3</loigeNr>
+					<kuvatavNr><![CDATA[(3)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Käesoleva paragrahvi lõigetes 1 ja 2 nimetatud käibe tekkimise koht ei ole Eesti, kui on täidetud kõik järgmised tingimused:</tavatekst>
+					</sisuTekst>
+					<alampunkt id="para10b1lg3p1">
+						<alampunktNr>1</alampunktNr>
+						<kuvatavNr><![CDATA[1) ]]></kuvatavNr>
+						<sisuTekst>
+							<tavatekst>kauba võõrandab või teenust osutab ainult ühes liikmesriigis, välja arvatud Eestis, asukohta või püsivat tegevuskohta omav välisriigi isik;</tavatekst>
+						</sisuTekst>
+					</alampunkt>
+					<alampunkt id="para10b1lg3p2">
+						<alampunktNr>2</alampunktNr>
+						<kuvatavNr><![CDATA[2) ]]></kuvatavNr>
+						<sisuTekst>
+							<tavatekst>kaup võõrandatakse ja toimetatakse mujale liikmesriiki kui kauba võõrandaja asukoha või püsiva tegevuskoha liikmesriik või teenust osutatakse muus liikmesriigis kui teenuse osutaja asukoha või püsiva tegevuskoha liikmesriik asu- või elukohta omavale isikule, kes ei ole üheski liikmesriigis registreeritud maksukohustuslasena ega piiratud maksukohustuslasena;</tavatekst>
+						</sisuTekst>
+					</alampunkt>
+					<alampunkt id="para10b1lg3p3">
+						<alampunktNr>3</alampunktNr>
+						<kuvatavNr><![CDATA[3) ]]></kuvatavNr>
+						<sisuTekst>
+							<tavatekst>käesolevas lõikes nimetatud tingimustele vastava kauba ja teenuse käive kokku ei ületanud eelmisel kalendriaastal ega ületa jooksval kalendriaastal 10 000 eurot;</tavatekst>
+						</sisuTekst>
+					</alampunkt>
+					<alampunkt id="para10b1lg3p4">
+						<alampunktNr>4</alampunktNr>
+						<kuvatavNr><![CDATA[4) ]]></kuvatavNr>
+						<sisuTekst>
+							<tavatekst>käesoleva lõike punktis 1 nimetatud isik ei ole punktis 3 nimetatud käibe tekkimise kohana määratlenud liikmesriiki, kus on teenuse saaja asu- või elukoht või kuhu kaubad toimetatakse.</tavatekst>
+						</sisuTekst>
+					</alampunkt>
+				</loige>
+				<loige id="para10b1lg4">
+					<loigeNr>4</loigeNr>
+					<kuvatavNr><![CDATA[(4)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Kui teise liikmesriigi isiku käesoleva paragrahvi lõikes 3 nimetatud kauba ja teenuse käive kokku ületab kalendriaastal 10 000 eurot, kohaldatakse lõiget 1 või 2 nimetatud suuruses käibe tekkimise päevast alates.</tavatekst>
+					</sisuTekst>
+				</loige>
+				<loige id="para10b1lg5">
+					<loigeNr>5</loigeNr>
+					<kuvatavNr><![CDATA[(5)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Ühendusesisese kaugmüügi käibe tekkimise koht ei ole Eesti, kui kaup võõrandatakse ja toimetatakse Eestist võõrandaja poolt või eest teise liikmesriiki seal maksukohustuslasena või piiratud maksukohustuslasena registreerimata isikule.</tavatekst>
+					</sisuTekst>
+				</loige>
+				<loige id="para10b1lg6">
+					<loigeNr>6</loigeNr>
+					<kuvatavNr><![CDATA[(6)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Teenuse käibe tekkimise koht ei ole Eesti, kui elektroonilise side teenust või elektrooniliselt osutatavat teenust osutatakse teises liikmesriigis asu- või elukohta omavale isikule, kes ei ole üheski liikmesriigis registreeritud maksukohustuslasena ega piiratud maksukohustuslasena.</tavatekst>
+					</sisuTekst>
+				</loige>
+				<loige id="para10b1lg7">
+					<loigeNr>7</loigeNr>
+					<kuvatavNr><![CDATA[(7)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Käesoleva paragrahvi lõigetes 5 ja 6 nimetatud käibe tekkimise koht on Eesti, kui on täidetud kõik järgmised tingimused:</tavatekst>
+					</sisuTekst>
+					<alampunkt id="para10b1lg7p1">
+						<alampunktNr>1</alampunktNr>
+						<kuvatavNr><![CDATA[1) ]]></kuvatavNr>
+						<sisuTekst>
+							<tavatekst>kauba võõrandajal või teenuse osutajal ei ole asukohta või püsivat tegevuskohta mujal liikmesriigis peale Eesti;</tavatekst>
+						</sisuTekst>
+					</alampunkt>
+					<alampunkt id="para10b1lg7p2">
+						<alampunktNr>2</alampunktNr>
+						<kuvatavNr><![CDATA[2) ]]></kuvatavNr>
+						<sisuTekst>
+							<tavatekst>kaup võõrandatakse ja toimetatakse teise liikmesriiki või teenust osutatakse teises liikmesriigis asu- või elukohta omavale isikule, kes ei ole üheski liikmesriigis registreeritud maksukohustuslasena ega piiratud maksukohustuslasena;</tavatekst>
+						</sisuTekst>
+					</alampunkt>
+					<alampunkt id="para10b1lg7p3">
+						<alampunktNr>3</alampunktNr>
+						<kuvatavNr><![CDATA[3) ]]></kuvatavNr>
+						<sisuTekst>
+							<tavatekst>käesolevas lõikes nimetatud tingimustele vastava kauba ja teenuse käive kokku ei ületanud eelmisel kalendriaastal ega ületa jooksval kalendriaastal 10 000 eurot.</tavatekst>
+						</sisuTekst>
+					</alampunkt>
+				</loige>
+				<loige id="para10b1lg8">
+					<loigeNr>8</loigeNr>
+					<kuvatavNr><![CDATA[(8)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Käesoleva paragrahvi lõikes 7 nimetatud tingimuste täitmisel võib kauba võõrandaja või teenuse osutaja määrata kauba või teenuse käibe tekkimise koha lõigete 5 ja 6 alusel vähemalt kaheks kalendriaastaks.</tavatekst>
+					</sisuTekst>
+				</loige>
+				<loige id="para10b1lg9">
+					<loigeNr>9</loigeNr>
+					<kuvatavNr><![CDATA[(9)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Kui isiku käesoleva paragrahvi lõikes 7 nimetatud kauba ja teenuse käive kokku ületab jooksval kalendriaastal 10 000 eurot, kohaldatakse lõiget 5 ja 6 nimetatud suuruses käibe tekkimise päevast alates.</tavatekst>
+					</sisuTekst>
+				</loige>
+				<loige id="para10b1lg10">
+					<loigeNr>10</loigeNr>
+					<kuvatavNr><![CDATA[(10)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Käesolevat paragrahvi ei kohaldata kasutatud kauba, originaalkunstiteose ning kollektsiooni- ja antiikeseme edasimüügi käibemaksuga maksustamise erikorra või avalikul enampakkumisel müüdud kasutatud kauba, originaalkunstiteose, kollektsiooni- ja antiikeseme müügi käibemaksuga maksustamise erikorra alusel maksustatud kauba ühendusesisesel kaugmüügil.</tavatekst>
+					</sisuTekst>
+					<muutmismarge>
+						<avaldamismarge>
+							<RTosa>RT I</RTosa>
+							<avaldamineKuupaev>2021-02-23</avaldamineKuupaev>
+							<RTartikkel>1</RTartikkel>
+							<aktViide>123022021001</aktViide>
+						</avaldamismarge>
+						<joustumine>2021-07-01</joustumine>
+					</muutmismarge>
+				</loige>
+			</paragrahv>
+<paragrahv id="para44">
+				<paragrahvNr>44</paragrahvNr>
+				<kuvatavNr><![CDATA[§ 44. ]]></kuvatavNr>
+				<paragrahvPealkiri>Kassapõhise käibemaksuarvestuse erikord</paragrahvPealkiri>
+				<loige id="para44lg1">
+					<loigeNr>1</loigeNr>
+					<kuvatavNr><![CDATA[(1)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Maksukohustuslane, kelle käesoleva seaduse § 19<sup>1</sup> lõikes 3 nimetatud tehingute käive, mille tekkimise koht on Eesti, ei ületanud eelmisel kalendriaastal ega jooksva kalendriaasta algusest arvates 200 000 eurot, võib rakendada kassapõhise käibemaksuarvestuse erikorda (edaspidi käesolevas paragrahvis <i>erikord</i>). Isik teavitab kirjalikult maksuhaldurit maksustamisperioodist, millest alates ta hakkab erikorda rakendama, kas enda maksukohustuslasena registreerimise taotluse esitamisel või hiljemalt erikorra rakendamisele eelneval maksustamisperioodil. Käesolevas lõikes nimetatud piirmäära arvestust peab maksukohustuslane kassapõhiselt. Piirmäära arvestamisel ei võeta arvesse põhivara võõrandamist ja kinnisasja juhuslikku kaubana võõrandamist.</tavatekst>
+					</sisuTekst>
+					<muutmismarge>
+						<avaldamismarge>
+							<RTosa>RT I</RTosa>
+							<avaldamineKuupaev>2024-12-03</avaldamineKuupaev>
+							<RTartikkel>2</RTartikkel>
+							<aktViide>103122024002</aktViide>
+						</avaldamismarge>
+						<joustumine>2025-01-01</joustumine>
+					</muutmismarge>
+				</loige>
+				<loige id="para44lg2">
+					<loigeNr>2</loigeNr>
+					<kuvatavNr><![CDATA[(2)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Isik, kes soovib erikorda rakendada, peab käesoleva seaduse § 19 lõikes 1 nimetatud registreerimiskohustuse piirmäära arvestust kassapõhiselt. Tehingule, millega nimetatud piirmäär ületatakse, tuleb lisada käibemaks kogu tehingu ulatuses.</tavatekst>
+					</sisuTekst>
+					<muutmismarge>
+						<avaldamismarge>
+							<RTosa>RT I</RTosa>
+							<avaldamineKuupaev>2010-12-10</avaldamineKuupaev>
+							<RTartikkel>3</RTartikkel>
+							<aktViide>110122010003</aktViide>
+						</avaldamismarge>
+						<joustumine>2011-01-01</joustumine>
+					</muutmismarge>
+				</loige>
+				<loige id="para44lg3">
+					<loigeNr>3</loigeNr>
+					<kuvatavNr><![CDATA[(3)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Erikorra rakendamisel käsitatakse käibe tekkimise ajana päeva, kui tehti käesoleva seaduse § 11 lõike 1 punktis 2 või 3 nimetatud toiming.</tavatekst>
+					</sisuTekst>
+					<muutmismarge>
+						<avaldamismarge>
+							<RTosa>RT I</RTosa>
+							<avaldamineKuupaev>2010-12-10</avaldamineKuupaev>
+							<RTartikkel>3</RTartikkel>
+							<aktViide>110122010003</aktViide>
+						</avaldamismarge>
+						<joustumine>2011-01-01</joustumine>
+					</muutmismarge>
+				</loige>
+				<loige id="para44lg4">
+					<loigeNr>4</loigeNr>
+					<kuvatavNr><![CDATA[(4)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Erikorda rakendava maksukohustuslase poolt kauba tasuta võõrandamise korral on käibe tekkimise ajaks päev, kui kaup saajale lähetatakse või kättesaadavaks tehakse.</tavatekst>
+					</sisuTekst>
+					<muutmismarge>
+						<avaldamismarge>
+							<RTosa>RT I</RTosa>
+							<avaldamineKuupaev>2010-12-10</avaldamineKuupaev>
+							<RTartikkel>3</RTartikkel>
+							<aktViide>110122010003</aktViide>
+						</avaldamismarge>
+						<joustumine>2011-01-01</joustumine>
+					</muutmismarge>
+				</loige>
+				<loige id="para44lg5">
+					<loigeNr>5</loigeNr>
+					<kuvatavNr><![CDATA[(5)]]></kuvatavNr>
+					<muutmismarge>
+						<tavatekst>Kehtetu - </tavatekst>
+						<avaldamismarge>
+							<RTosa>RT I</RTosa>
+							<avaldamineKuupaev>2021-12-09</avaldamineKuupaev>
+							<RTartikkel>1</RTartikkel>
+							<aktViide>109122021001</aktViide>
+						</avaldamismarge>
+						<joustumine>2022-07-01</joustumine>
+					</muutmismarge>
+				</loige>
+				<loige id="para44lg6">
+					<loigeNr>6</loigeNr>
+					<kuvatavNr><![CDATA[(6)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Kui lähetatud kaupade ja osutatud teenuste eest ei ole tasutud ning erikorda rakendav maksukohustuslane kustutatakse maksukohustuslaste registrist, siis loetakse käive toimunuks maksustamisperioodil, mille eest viimane käibedeklaratsioon kuulub esitamisele.</tavatekst>
+					</sisuTekst>
+					<muutmismarge>
+						<avaldamismarge>
+							<RTosa>RT I</RTosa>
+							<avaldamineKuupaev>2010-12-10</avaldamineKuupaev>
+							<RTartikkel>3</RTartikkel>
+							<aktViide>110122010003</aktViide>
+						</avaldamismarge>
+						<joustumine>2011-01-01</joustumine>
+					</muutmismarge>
+				</loige>
+				<loige id="para44lg7">
+					<loigeNr>7</loigeNr>
+					<kuvatavNr><![CDATA[(7)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Erikorra rakendamisel tekib kauba soetamisel või teenuse saamisel sisendkäibemaksu mahaarvamise õigus pärast kauba või teenuse eest tasumist. Kauba soetamise või teenuse saamise eest osalisel tasumisel on õigus sisendkäibemaks maha arvata kauba või teenuse eest tasutud osas.</tavatekst>
+					</sisuTekst>
+					<muutmismarge>
+						<avaldamismarge>
+							<RTosa>RT I</RTosa>
+							<avaldamineKuupaev>2010-12-10</avaldamineKuupaev>
+							<RTartikkel>3</RTartikkel>
+							<aktViide>110122010003</aktViide>
+						</avaldamismarge>
+						<joustumine>2011-01-01</joustumine>
+					</muutmismarge>
+				</loige>
+				<loige id="para44lg8">
+					<loigeNr>8</loigeNr>
+					<kuvatavNr><![CDATA[(8)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Erikorra rakendamisest loobumiseks teavitab maksukohustuslane sellest kirjalikult maksuhaldurit hiljemalt loobumisele eelneval maksustamisperioodil ning käesoleva paragrahvi lõikes 9 sätestatud juhul hiljemalt esimesel maksustamisperioodil, millest alates loobuti erikorra rakendamisest.</tavatekst>
+					</sisuTekst>
+					<muutmismarge>
+						<avaldamismarge>
+							<RTosa>RT I</RTosa>
+							<avaldamineKuupaev>2010-12-10</avaldamineKuupaev>
+							<RTartikkel>3</RTartikkel>
+							<aktViide>110122010003</aktViide>
+						</avaldamismarge>
+						<joustumine>2011-01-01</joustumine>
+					</muutmismarge>
+				</loige>
+				<loige id="para44lg9">
+					<loigeNr>9</loigeNr>
+					<kuvatavNr><![CDATA[(9)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Maksukohustuslasel on kohustus erikorra rakendamisest loobuda, kui maksukohustuslase käesoleva seaduse § 19<sup>1</sup> lõikes 3 nimetatud tehingute käive, mille tekkimise koht on Eesti, ületab kalendriaasta algusest arvates 200 000 eurot. Nimetatud suuruses käibe tekkimisele järgneva kalendrikuu esimesest kuupäevast erikorda ei rakendata. Piirmäära arvestamisel ei võeta arvesse põhivara võõrandamist ja kinnisasja juhuslikku kaubana võõrandamist.</tavatekst>
+					</sisuTekst>
+					<muutmismarge>
+						<avaldamismarge>
+							<RTosa>RT I</RTosa>
+							<avaldamineKuupaev>2024-12-03</avaldamineKuupaev>
+							<RTartikkel>2</RTartikkel>
+							<aktViide>103122024002</aktViide>
+						</avaldamismarge>
+						<joustumine>2025-01-01</joustumine>
+					</muutmismarge>
+				</loige>
+				<loige id="para44lg10">
+					<loigeNr>10</loigeNr>
+					<kuvatavNr><![CDATA[(10)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Erikorra rakendamise lõppemise järgselt arvestab maksukohustuslane erikorra rakendamise perioodil lähetatud ja kättesaadavaks tehtud kaubalt ja osutatud teenuselt käibemaksu ning soetatud kauba ja saadud teenuse sisendkäibemaksu käesolevas paragrahvis sätestatud korras. Enne erikorra rakendamist toimunud käibe ning soetatud kauba ja saadud teenuse sisendkäibemaksu arvestamisele kohaldatakse käibemaksuarvestuse üldkorda.</tavatekst>
+					</sisuTekst>
+					<muutmismarge>
+						<avaldamismarge>
+							<RTosa>RT I</RTosa>
+							<avaldamineKuupaev>2010-12-10</avaldamineKuupaev>
+							<RTartikkel>3</RTartikkel>
+							<aktViide>110122010003</aktViide>
+						</avaldamismarge>
+						<joustumine>2011-01-01</joustumine>
+					</muutmismarge>
+				</loige>
+				<loige id="para44lg11">
+					<loigeNr>11</loigeNr>
+					<kuvatavNr><![CDATA[(11)]]></kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Erikorda ei rakendata järgmiste tehingute ja toimingute korral:</tavatekst>
+					</sisuTekst>
+					<alampunkt id="para44lg11p1">
+						<alampunktNr>1</alampunktNr>
+						<kuvatavNr><![CDATA[1) ]]></kuvatavNr>
+						<sisuTekst>
+							<tavatekst>kauba import;</tavatekst>
+						</sisuTekst>
+					</alampunkt>
+					<alampunkt id="para44lg11p2">
+						<alampunktNr>2</alampunktNr>
+						<kuvatavNr><![CDATA[2) ]]></kuvatavNr>
+						<sisuTekst>
+							<tavatekst>kauba ühendusesisene käive ja ühendusesisene soetus;</tavatekst>
+						</sisuTekst>
+					</alampunkt>
+					<alampunkt id="para44lg11p3">
+						<alampunktNr>3</alampunktNr>
+						<kuvatavNr><![CDATA[3) ]]></kuvatavNr>
+						<sisuTekst>
+							<tavatekst>teise liikmesriigi maksukohustuslasele või piiratud maksukohustuslasele käesoleva seaduse § 10 lõike 4 punktis 9 nimetatud sellise teenuse osutamine, mille käibe tekkimise koht ei ole Eesti;</tavatekst>
+						</sisuTekst>
+					</alampunkt>
+					<alampunkt id="para44lg11p4">
+						<alampunktNr>4</alampunktNr>
+						<kuvatavNr><![CDATA[4) ]]></kuvatavNr>
+						<sisuTekst>
+							<tavatekst>ettevõtlusega tegelevalt välisriigi isikult sellise teenuse saamine, mille käibe tekkimise koht on Eesti.</tavatekst>
+						</sisuTekst>
+					</alampunkt>
+					<alampunkt id="para44lg11p5">
+						<alampunktNr>5</alampunktNr>
+						<kuvatavNr><![CDATA[5) ]]></kuvatavNr>
+						<muutmismarge>
+							<tavatekst>kehtetu - </tavatekst>
+							<avaldamismarge>
+								<RTosa>RT I</RTosa>
+								<avaldamineKuupaev>2021-12-09</avaldamineKuupaev>
+								<RTartikkel>1</RTartikkel>
+								<aktViide>109122021001</aktViide>
+							</avaldamismarge>
+							<joustumine>2022-07-01</joustumine>
+						</muutmismarge>
+					</alampunkt>
+				</loige>
+				<loige id="para44lg12">
+					<loigeNr>12</loigeNr>
+					<kuvatavNr><![CDATA[(12)]]></kuvatavNr>
+					<muutmismarge>
+						<tavatekst>Kehtetu - </tavatekst>
+						<avaldamismarge>
+							<RTosa>RT I</RTosa>
+							<avaldamineKuupaev>2014-05-29</avaldamineKuupaev>
+							<RTartikkel>1</RTartikkel>
+							<aktViide>129052014001</aktViide>
+						</avaldamismarge>
+						<joustumine>2014-11-01</joustumine>
+					</muutmismarge>
+				</loige>
+			</paragrahv>
+</sisu></oigusakt>

@@ -5,6 +5,9 @@ the EU's member states. Its skills hold what's true of the EU for any project th
 legal sources are published and how a program reads them, its kinds of acts and how each is cited,
 its authorities and its abbreviations.
 
-It has no skills yet: each arrives here as `eu-<part>`.
+Its skills, each named `eu-<part>`:
+
+- [`eu-legal`](eu-legal/SKILL.md): the EU's law, its regulations, directives and judgments, read by
+  CELEX number from the Publications Office, and how each is cited.
 
 It assumes no other place. A member state's place assumes this one.

@@ -1,0 +1,23 @@
+{
+ "kehtivId": 130062026129,
+ "grupiId": 163383,
+ "aktiParameetrid": {
+  "aktideAadress": "https://www.riigiteataja.ee/akt/",
+  "lisaAadress": "https://www.riigiteataja.ee/aktilisa/1300/6202/6129/",
+  "pildiAadress": "https://www.riigiteataja.ee/aktilisa/1300/6202/6129/",
+  "kohtulahendiUrlPrefix": "https://www.riigiteataja.ee/akt_seosed_kohtulahenditega.html?id=130062026129&kuvakohtulahendid=true",
+  "htmlLisaAadress": "https://www.riigiteataja.ee/akt/130062026129/htmllisa/",
+  "kehtivKehtetus": false,
+  "mitteJoustunud": false,
+  "onHetkelKehtivKuvada": false,
+  "tavatekstAlgus": null,
+  "tavatekstLopp": null,
+  "kehtivuseAlgus": "2026-09-30T21:00:00Z",
+  "kehtivuseLopp": "2026-12-30T22:00:00Z",
+  "kuupaev": null,
+  "staatus": "KOIK",
+  "pealkiri": "Käibemaksuseadus",
+  "lyhend": "KMS",
+  "avaldamiseKuupaev": "2026-06-29T21:00:00Z"
+ }
+}
