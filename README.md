@@ -196,7 +196,9 @@ node scripts/sync.ts ../<project>
 
 How wow is developed is in [`AGENTS.md`](AGENTS.md), and where it's going is in
 [`ROADMAP.md`](ROADMAP.md). To send a change from outside, start with
-[`CONTRIBUTING.md`](CONTRIBUTING.md).
+[`CONTRIBUTING.md`](CONTRIBUTING.md). What's being worked on now is on
+[the core's public Project](https://github.com/orgs/digib/projects/6), where the sprint is planned by
+iteration.
 
 - **Run the check** before a PR, with `pnpm run check`.
   - One of the sync's tests needs the network when pnpm's store is empty.
