@@ -58,14 +58,16 @@ The state is the one where the duty falls (where the company is registered, wher
 Another state's law and guidance are never a source for it: a search in a widely spoken language ranks
 a larger state's authority and advisers first, and they can't verify anything for this one.
 
-**A standard is cited as an act is** (EN 16931 and its code lists, a national accounting standard's
-guidelines): its version, the clause or the code, the day read and the address. The reader doesn't
-fetch standards yet; their sources are marked carried over until it does.
+**A standard is cited as an act is** (WCAG 2.2, a national accounting standard's guidelines): its
+version, the clause or the code, the day read and the address. The reader doesn't fetch standards
+yet; their sources are marked carried over until it does.
 
 ## Reading
 
-The publishers' pages are often scripts a fetch gets only the shell of. The reader,
-`.agents/skills/legal/legal.ts`, asks their interfaces instead, through a source for each place
+The publishers' pages are often scripts a fetch gets only the shell of: the interface behind such a
+page is found by reading its scripts for the addresses it calls before a browser is opened, and is
+asked only what the public page asks, at a person's pace, nothing behind a sign-in. The reader,
+`.agents/skills/legal/legal.ts`, asks those interfaces, through a source for each place
 `WOW.md` lists under `places:`: its `<code>-legal` skill, beside this one, which says how that place's
 acts and sections are named, and what its reader doesn't read yet. A place listed without one, or one
 not listed, is refused, naming the places it reads.

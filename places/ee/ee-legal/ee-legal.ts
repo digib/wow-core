@@ -2,10 +2,11 @@
 // lists `ee` under `places:` (`ee-legal` skill). Its documented open data is yearly archives of every act
 // (https://www.riigiteataja.ee/avaandmed/ERT/, gigabytes a year), no way to read one section; its pages
 // are a script that a fetch gets only the shell of. So this reads the public API its own pages call,
-// undocumented (found 2026-11-25, its versions' list 2026-12-08):
+// undocumented:
 //   /akt/lyhendid                    every act's abbreviation, with an id and its title
 //   /akt/<id>?leiaKehtiv=true        an act's versions' group (grupiId)
 //   /akt/<grupiId>/redaktsioonid     every version, with the instant it comes into force, and the one in force
+//                                    (asked by a version's id rather than the group's, it answers an empty list)
 //   /akt/<version>/xml               a version whole: <paragrahv id="para10b1">, <loige id="para10b1lg7">,
 //                                    <alampunkt id="para10b1lg7p3">, its text in <tavatekst>; amendment
 //                                    notes (<muutmismarge>) left out

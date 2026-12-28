@@ -1,6 +1,6 @@
 ---
 name: eu-legal
-description: The EU's law as any project working in a member state reads it, covering whose it is (the EU's regulations and directives, its Court of Justice, the Commission and the European Data Protection Board), where each is read by a program (the reader's eu source, the Publications Office's text by CELEX number and language, a consolidated version, what amended or corrected an act through its SPARQL endpoint, a judgment by its CELEX number, the Board's guidelines), its kinds of acts and how each is cited, and its abbreviations. Use beside the legal skill when a decision, a rule or a text rests on an EU regulation, directive, judgment or guideline.
+description: The EU's law as any project working in a member state reads it, covering whose it is (the EU's regulations and directives, its Court of Justice, the Commission and the European Data Protection Board), where each is read by a program (the reader's eu source, the Publications Office's text by CELEX number and language, a consolidated version, what amended or corrected an act through its SPARQL endpoint, a judgment by its CELEX number, the Board's guidelines), and its kinds of acts and how each is cited. Use beside the legal skill when a decision, a rule or a text rests on an EU regulation, directive, judgment or guideline.
 ---
 
 # The EU's law
@@ -38,7 +38,8 @@ node .agents/skills/legal/legal.ts eu 32016R0679 --find 'legitimate interest'
 ```
 
 - **An act by its CELEX number;** an article as printed (`14`, `Art. 14`, `Article 14`) or by its id
-  (`art_14`). `--lang` takes `en` (the default), `et`, `de`, `fr`, `fi`, `lv`, `lt` or `sv`.
+  (`art_14`). `--lang` takes any of the EU's 24 official languages by its two-letter code, `en` the
+  default.
 - **The law in force is a consolidated text,** `0` and the day it's consolidated to in its CELEX
   number; the act as adopted (`3…`) says so when read.
 - **EUR-Lex's pages answer a program 202 with nothing,** so the reader asks the Publications Office's
@@ -51,9 +52,9 @@ What the reader doesn't read yet:
 
 | Source | How | Notes |
 | --- | --- | --- |
-| What amended or corrected an act | The Publications Office's SPARQL endpoint, `https://publications.europa.eu/webapi/rdf/sparql`, with `format=application/sparql-results+json`: `PREFIX cdm: <http://publications.europa.eu/ontology/cdm#> SELECT DISTINCT ?celex WHERE { ?g cdm:resource_legal_id_celex ?gc . FILTER(str(?gc)="32016R0679") ?w ?p ?g . FILTER(?p IN (cdm:resource_legal_amends_resource_legal, cdm:resource_legal_corrects_resource_legal, cdm:resource_legal_repeals_resource_legal)) ?w cdm:resource_legal_id_celex ?celex }` | The CELEX id is compared as `str()`: matched as a typed literal, the query answered nothing. The GDPR had three corrigenda (`…R(01)` to `R(03)`) and no amendment on 4 December 2026 |
-| A judgment of the Court of Justice | The Publications Office's text by the case's CELEX number and language, `http://publications.europa.eu/resource/celex/62017CJ0040.ENG` for C-40/17 (`6`, the year, `CJ`, the number in four digits), asked with `Accept: application/xhtml+xml, text/html` | Cited by paragraph and the judgment's day. A judgment quoted in guidelines is read itself before a reading rests on it: read whole, one has turned a reading the guidelines had seemed to settle |
-| The European Data Protection Board's guidelines | Its PDF from `edpb.europa.eu`, a plain fetch, read with `pdftotext -layout` | Say the version and the day adopted (Guidelines 07/2020 is version 2.1, 7 July 2021) |
+| What amended or corrected an act | The Publications Office's SPARQL endpoint, `https://publications.europa.eu/webapi/rdf/sparql`, with `format=application/sparql-results+json`: `PREFIX cdm: <http://publications.europa.eu/ontology/cdm#> SELECT DISTINCT ?celex WHERE { ?g cdm:resource_legal_id_celex ?gc . FILTER(str(?gc)="32016R0679") ?w ?p ?g . FILTER(?p IN (cdm:resource_legal_amends_resource_legal, cdm:resource_legal_corrects_resource_legal, cdm:resource_legal_repeals_resource_legal)) ?w cdm:resource_legal_id_celex ?celex }` | The CELEX id is compared as `str()`: matched as a typed literal, the query answered nothing. |
+| A judgment of the Court of Justice | The Publications Office's text by the case's CELEX number and language, `http://publications.europa.eu/resource/celex/62017CJ0040.ENG` for C-40/17 (`6`, the year, `CJ`, the number in four digits), asked with `Accept: application/xhtml+xml, text/html` | Cited by paragraph and the judgment's day. A judgment quoted in guidelines is read itself before a reading rests on it |
+| The European Data Protection Board's guidelines | Its PDF from `edpb.europa.eu`, a plain fetch, read with `pdftotext -layout` | Say the version and the day adopted |
 
 ## Kinds of acts and how each is cited
 
@@ -65,14 +66,3 @@ What the reader doesn't read yet:
 | A judgment | `6`, the year, `CJ`, the number: `62017CJ0040` | Its case number and name (C-40/17, Fashion ID), the paragraph and the day |
 
 The address opens at the article (`#art_14`), as the `legal` skill's Citing asks.
-
-## Abbreviations
-
-| Abbreviation | Act | CELEX |
-| --- | --- | --- |
-| GDPR | Regulation (EU) 2016/679, on the protection of personal data | `32016R0679` |
-| The VAT Directive | Council Directive 2006/112/EC, on the common system of value added tax | `32006L0112` |
-| DAC7 | Council Directive (EU) 2021/514, amending Directive 2011/16/EU on administrative cooperation in taxation | `32021L0514` |
-
-The titles and numbers as the reader printed them from the Publications Office, 20 December 2026. A
-row is added as a project first cites the act.
