@@ -49,6 +49,10 @@ Docs, templates, skills, issues and commits are in English.
 - **The synced files are the defaults.** A change to a skill, an issue form, a workflow or the PR
   template reaches every project on its next sync. So the PR says what it changes for them, and the
   commit's `Projects:` footer says what it asks of them.
+- **What ships is sized for an organisation of many teams,** not for wow-core's one developer: a
+  convention that projects follow is held by a check where one can, since across many repositories
+  one held by words alone drifts. wow-core's own size only answers how wow-core itself is worked
+  (#210).
 - **Ask before deciding.** A choice between valid approaches, and what to drop, belongs to the team.
   Put it to them with the options, the trade-offs and a recommendation.
 - **Ask before outward-facing actions.** Commit, push, and open PRs or issues only when asked.
