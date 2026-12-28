@@ -3,9 +3,9 @@
 The success criteria of WCAG 2.2 at levels A and AA: 31 and 24, 55 in all. Each has the skill that
 says its rule, and what checks it. Source: Web Content Accessibility Guidelines (WCAG) 2.2, W3C
 Recommendation of 12 December 2024, <https://www.w3.org/TR/2024/REC-WCAG22-20241212/>, each number,
-name and level carried over from a reading of 2026-12-13, since `legal`'s reader doesn't read
-standards yet. A test in wow refuses a criterion of the standard's that's missing
-here.
+name and level read in wow with the skill's reader (`wcag.ts`) on 2026-12-29. What each criterion
+asks is read with it too, never from this table. A test in wow refuses a criterion of the standard's
+that's missing here, or one with no reading on record.
 
 ## What checks it
 

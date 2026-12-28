@@ -6,8 +6,9 @@ description: What WCAG 2.2 asks of a page, as the accessibility skill says it
 
 What a product's pages are checked against so people can use them whatever their sight, hearing,
 hands or device: held by the `accessibility` skill, each criterion at levels A and AA given a home
-and a check in its `criteria.md`, read from WCAG 2.2. The criteria below name the standard's
-criterion rather than restate it: what it asks is read from the Recommendation the skill cites.
+and a check in its `criteria.md`, read from WCAG 2.2 with its reader (`wcag.ts`). The criteria below
+name the standard's criterion rather than restate it: what it asks is read from the Recommendation
+the skill cites.
 
 ## Story 12: A page judged by the skill passes WCAG's criteria as the standard states them
 
@@ -19,7 +20,27 @@ away by a rule laxer than the criterion
 - [x] `AC.12.1.1` Every WCAG 2.2 criterion at levels A and AA is listed once in `criteria.md` at its
   level, with its home among `accessibility`, `ux` and `design` and a check from its list, and each
   one `accessibility` holds is named by number in its section
-- [ ] `AC.12.1.2` The rule for 2.5.8 Target Size (Minimum) is no laxer than the criterion: its
-  spacing exception, read from the Recommendation, judges a small target beside a larger one as
-  WCAG does
-- [ ] `AC.12.1.3` The rule for 2.5.8 names each of the criterion's exceptions, Essential among them
+- [x] `AC.12.1.2` The rule for 2.5.8 Target Size (Minimum) names its criterion and leaves what it asks
+  to the reader: none of the criterion's own wording (its size, its spacing circle, its exceptions)
+  is restated, and what the rule keeps is what the standard doesn't say
+- [x] `AC.12.1.3` Where the rule for 2.5.8 goes further than its criterion, it says that's the core's
+  own choice
+
+### Reading the standard
+
+- [x] `AC.12.2.1` `wcag.ts <criterion>` prints a WCAG 2.2 criterion by its number from the dated
+  Recommendation the skill cites: its name, its level, its text with its exceptions and notes as the
+  standard words them, the address that opens at it and its Understanding page's address
+- [x] `AC.12.2.2` A number the Recommendation doesn't have is refused, naming it, and so is an answer
+  from the W3C that isn't the Recommendation's page; nothing is recorded for either
+- [x] `AC.12.2.3` Each criterion printed is recorded in `docs/sources/read.jsonl`, once a day, with
+  the Recommendation's version and the address; outside a repository nothing is recorded and it says
+  so
+- [x] `AC.12.2.4` A source line linking a criterion in the dated Recommendation and marked `read` is
+  refused where the record has no reading of that criterion on one of the line's days; one marked
+  `carried over` needs none: in what's staged at a commit, in what the branch adds and in a body sent
+  to GitHub with `gh`
+- [x] `AC.12.2.5` Where `WOW.md` skips the skill, nothing is refused for a source of WCAG's, and a
+  project that skips `legal` and takes `accessibility` is held to it all the same
+- [x] `AC.12.2.6` `criteria.md`'s criteria, their names and levels, are read with the reader, each
+  with a reading on record, and no source of WCAG's in the skill is carried over

@@ -4,13 +4,15 @@
 // breaking one rule, and on the template as a project copies it.
 /**
  * @userStory Story 12: A page judged by the skill passes WCAG's criteria as the standard states them
- * @covers AC.12.1.1
+ * @covers AC.12.1.1 AC.12.1.2 AC.12.1.3 AC.12.2.6
  */
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { check, known, RECORD, today } from '../.agents/skills/accessibility/check-accessibility.ts';
+import { VERSION } from '../.agents/skills/accessibility/wcag.ts';
+import { readings, RECORD as READ } from '../.wow/scripts/sources.ts';
 import { node, scratch, wow } from './helpers.ts';
 
 const SKILL = join(wow, '.agents/skills/accessibility');
@@ -81,6 +83,23 @@ test('each section criteria.md names is there; one of this skill says its criter
     }
   }
   assert.ok(own.length >= 35, `${own.length} rules of its own`);
+});
+
+test("criteria.md's every criterion is read with the reader, on record on the day its source names; no source of WCAG's carried over", () => {
+  const text = readFileSync(join(SKILL, 'criteria.md'), 'utf8');
+  const day = /read in wow with the skill's reader \(`wcag\.ts`\) on (\d{4}-\d{2}-\d{2})/.exec(text)?.[1];
+  assert.ok(day, "criteria.md's source names the day its criteria were read");
+  const read = readings(readFileSync(join(wow, READ), 'utf8')).filter((r) => r.source === 'w3c' && r.version === VERSION && r.read === day);
+  assert.deepEqual(criteria().map((r) => r.number).filter((n) => !read.some((r) => r.section === n)), [], `not read on ${day}`);
+  assert.doesNotMatch(text, /carried over/i);
+  assert.doesNotMatch(sections('accessibility').get('The level') ?? '', /carried over/i);
+});
+
+test("2.5.8's rule names its criterion and leaves what it asks to the reader, saying what's the core's own", () => {
+  const rule = (sections('accessibility').get('Pointer') ?? '').split(/^- /m).find((bullet) => bullet.includes('2.5.8')) ?? '';
+  assert.match(rule, /2\.5\.8 Target Size \(Minimum\)/);
+  assert.doesNotMatch(rule, /\b24\b|circle|bounding box|overlap|Spacing|Equivalent|Inline|User Agent|Essential|sentence|line height|slider/i, "the criterion's own wording");
+  assert.match(rule, /the core's own/);
 });
 
 const TODAY = '2026-12-13';

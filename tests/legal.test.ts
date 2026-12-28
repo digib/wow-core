@@ -5,16 +5,16 @@
 // legal-check: skip-file (its texts are made-up references, checked here)
 /**
  * @userStory Story 10: What the team must follow is read from its source
- * @covers AC.10.1.1 AC.10.1.2 AC.10.1.3 AC.10.1.4 AC.10.1.5 AC.10.1.6 AC.10.1.7 AC.10.1.8 AC.10.1.9
+ * @covers AC.10.1.1 AC.10.1.2 AC.10.1.3 AC.10.1.4 AC.10.1.5 AC.10.1.6 AC.10.1.7 AC.10.1.8 AC.10.1.9 AC.10.1.10
  */
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { body, isSource, problems, references, type Text } from '../.agents/skills/legal/legal-check.ts';
-import { main, type Reading, readings, RECORD } from '../.agents/skills/legal/legal.ts';
+import { main } from '../.agents/skills/legal/legal.ts';
 import { every, places } from '../.agents/skills/legal/places.ts';
-import { day } from '../.agents/skills/legal/legal-source.ts';
+import { day, type Reading, readings, RECORD } from '../.wow/scripts/sources.ts';
 import { copyTree, filled, git, node, run, scratch, wow } from './helpers.ts';
 
 const GATE = '.agents/skills/legal/gate.ts';
@@ -60,7 +60,7 @@ test('reads a section in force by its abbreviation, with the version, its days, 
   assert.match(r.out, /^\(3\) Käesoleva paragrahvi lõigetes 1 ja 2/m);
   assert.match(r.out, /^ {2}3\) käesolevas lõikes nimetatud tingimustele vastava kauba ja teenuse käive kokku ei ületanud eelmisel kalendriaastal/m);
   assert.doesNotMatch(r.out, /RT I|avaldamineKuupaev|2021-02-23/, 'amendment notes left out');
-  assert.equal(readFileSync(join(root, 'docs/legal/.gitattributes'), 'utf8'), 'read.jsonl merge=union linguist-generated=true\n');
+  assert.equal(readFileSync(join(root, 'docs/sources/.gitattributes'), 'utf8'), 'read.jsonl merge=union linguist-generated=true\n');
   assert.deepEqual(recorded(root), [{ read: '2026-12-08', source: 'ee', act: 'KMS', section: 'para10b1', version: '130062026129', from: '2026-10-01', to: '2026-12-31', url: 'https://www.riigiteataja.ee/akt/130062026129#para10b1' }]);
 });
 
@@ -161,7 +161,7 @@ test("a reading is recorded on its place's day, whatever the machine's zone, and
   assert.equal(day(new Date('2026-12-07T22:30:00Z'), 'Europe/Tallinn'), '2026-12-08');
   assert.equal(day(new Date('2026-12-07T22:30:00Z'), 'Europe/Brussels'), '2026-12-07');
   const r = await reader(scratch(), 'ee', 'KMS', '44');
-  assert.match(r.err, /Recorded in docs\/legal\/read\.jsonl as read on 2026-12-08, the day its source row gives/);
+  assert.match(r.err, /Recorded in docs\/sources\/read\.jsonl as read on 2026-12-08, the day its source row gives/);
 });
 
 test('outside a repository, nothing is recorded and it says so', async () => {
@@ -201,7 +201,7 @@ test('a reference needs its source beside it, in its file or in a file it links 
 
 test('a source marked read needs a reading of that section, in that version, that day', () => {
   assert.deepEqual(check(text([SOURCE]), READ), []);
-  assert.match(check(text([SOURCE.replace('2026-12-08', '2026-12-07')]), READ)[0], /§ 10\^1 is marked read, but docs\/legal\/read\.jsonl has no reading of it in version 130062026129 on 2026-12-07/);
+  assert.match(check(text([SOURCE.replace('2026-12-08', '2026-12-07')]), READ)[0], /§ 10\^1 is marked read, but docs\/sources\/read\.jsonl has no reading of it in version 130062026129 on 2026-12-07/);
   assert.match(check(text([SOURCE.replaceAll('130062026129', '101122026002')]), READ)[0], /in version 101122026002/);
   assert.match(check(text([SOURCE.replace('§ 10¹', '§ 11')]), READ)[0], /§ 11 is marked read/);
   const range = '| GDPR | Art. 44–46 | 02016R0679-20160504 | 2026-12-28 | <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02016R0679-20160504#art_44> | read |';
@@ -223,7 +223,7 @@ test("only added lines count; code in Markdown is an example; a file holding the
 
 test("a body for GitHub is checked whole against the working directory's record, an address known by a place its WOW.md doesn't list", async () => {
   const root = scratch();
-  mkdirSync(join(root, 'docs/legal'), { recursive: true });
+  mkdirSync(join(root, 'docs/sources'), { recursive: true });
   writeFileSync(join(root, RECORD), `${JSON.stringify(READ[0])}\n`);
   assert.deepEqual(await body(`Read today:\n\n${SOURCE}\n`, root), []);
   assert.equal((await body('It rests on KMS § 10¹.', root)).length, 1);
@@ -252,7 +252,7 @@ test('the commit hook refuses a staged reference without its source, names the l
   assert.equal(refused.status, 1);
   assert.match(refused.err, /✗ README\.md:2: § 10\^1 has no source/);
   assert.doesNotMatch(refused.err, /README\.md:1:/, 'a line already there is not this change\'s');
-  mkdirSync(join(dir, 'docs/legal'), { recursive: true });
+  mkdirSync(join(dir, 'docs/sources'), { recursive: true });
   writeFileSync(join(dir, RECORD), `${JSON.stringify(READ[0])}\n`);
   writeFileSync(join(dir, 'README.md'), `Old text cites KMS § 44 with no source.\nThe threshold rests on KMS § 10¹ lg 6.\n\n${SOURCE}\n`);
   git(dir, 'add', 'README.md');
@@ -261,6 +261,38 @@ test('the commit hook refuses a staged reference without its source, names the l
   git(dir, 'add', RECORD);
   const passed = node(dir, '.wow/scripts/check.ts', ['--commit', 'README.md', RECORD]);
   assert.equal(passed.status, 0, passed.err);
+});
+
+test('a record left at docs/legal/read.jsonl is refused, staged or on the branch, naming where it moves', () => {
+  const dir = repository();
+  mkdirSync(join(dir, 'docs/legal'), { recursive: true });
+  writeFileSync(join(dir, 'docs/legal/read.jsonl'), `${JSON.stringify(READ[0])}\n`);
+  writeFileSync(join(dir, 'notes.md'), 'No law here.\n');
+  git(dir, 'add', '-A');
+  const commit = node(dir, '.wow/scripts/check.ts', ['--commit', 'notes.md']);
+  assert.equal(commit.status, 1);
+  assert.match(commit.err, /✗ docs\/legal\/read\.jsonl: the record of what was read is docs\/sources\/read\.jsonl now: git mv it there .*a reader run does it for you/);
+  const branch = node(dir, '.agents/skills/legal/legal-check.ts', ['--since']);
+  assert.equal(branch.status, 1);
+  assert.match(branch.err, /docs\/legal\/read\.jsonl: the record of what was read is docs\/sources\/read\.jsonl now/);
+  mkdirSync(join(dir, 'docs/sources'));
+  git(dir, 'mv', 'docs/legal/read.jsonl', RECORD);
+  assert.equal(node(dir, '.wow/scripts/check.ts', ['--commit', RECORD]).status, 0);
+});
+
+test("a reader run moves a record left at docs/legal/read.jsonl into the record before adding to it, a record there already kept", async () => {
+  const root = scratch();
+  mkdirSync(join(root, 'docs/legal'), { recursive: true });
+  mkdirSync(join(root, 'docs/sources'), { recursive: true });
+  const old = { ...READ[0], read: '2026-12-01' };
+  writeFileSync(join(root, 'docs/legal/read.jsonl'), `${JSON.stringify(old)}\n`);
+  writeFileSync(join(root, 'docs/legal/.gitattributes'), 'read.jsonl merge=union linguist-generated=true\n');
+  writeFileSync(join(root, RECORD), `${JSON.stringify({ ...READ[0], read: '2026-11-01' })}\n`);
+  const r = await reader(root, 'ee', 'KMS', '44');
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.err, /Moved the readings in docs\/legal\/read\.jsonl into docs\/sources\/read\.jsonl/);
+  assert.ok(!existsSync(join(root, 'docs/legal/read.jsonl')) && !existsSync(join(root, 'docs/legal/.gitattributes')));
+  assert.deepEqual(recorded(root).map((x) => x.read), ['2026-11-01', '2026-12-01', '2026-12-08']);
 });
 
 test("in a project, a file the sync wrote is wow's to check, staged or on the branch", () => {

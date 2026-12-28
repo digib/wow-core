@@ -118,9 +118,9 @@ What the style page shows of it; the rest is the `accessibility` skill's.
 - **Visible focus** on everything that takes it, the same ring everywhere, by token, and never wholly
   hidden by what the page keeps on top, a fixed header or a banner (`accessibility` skill, Keyboard and
   focus).
-- **Touch targets:** 44 by 44 CSS px for main actions, a button's size variant rather than a height of its own;
-  every other target at least 24 by 24 CSS px (`accessibility` skill, Pointer); space between links in
-  a row.
+- **Touch targets:** 44 by 44 CSS px for main actions, the core's own, a button's size variant rather
+  than a height of its own; every other target meets 2.5.8 Target Size (Minimum) (`accessibility`
+  skill, Pointer); space between links in a row.
 - **Colour is never the only signal:** a status has its words, an error its text and icon, a link its
   underline in running text.
 
