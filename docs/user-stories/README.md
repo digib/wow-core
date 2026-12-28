@@ -28,3 +28,4 @@ of them can be. A new one comes with the story that needs it.
 | 6: A stage's goal is written once | [milestones.md](milestones.md) | [A stage ends](journeys.md#a-stage-ends) |
 | 7: The repository is set up by one script | [setup.md](setup.md) | [A project set up on GitHub](journeys.md#a-project-set-up-on-github) |
 | 8: The Project is set up by API | [setup.md](setup.md) | [A project set up on GitHub](journeys.md#a-project-set-up-on-github) |
+| 9: A `WOW.md` that doesn't parse never locks the session out | [sessions.md](sessions.md) | |
