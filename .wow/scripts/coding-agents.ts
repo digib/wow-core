@@ -9,7 +9,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { list } from './front-matter.ts';
+import { list, type Settings } from './front-matter.ts';
 
 /** What the agent is about to do, as the gate reads it: run a command or edit files */
 export type Action =
@@ -32,7 +32,7 @@ export interface Adapter {
 export const DEFAULT_AGENTS = ['claude-code'];
 
 /** WOW.md's `coding-agents:`, or the default where it names none */
-export function codingAgents(wowFile: string): { agents: string[]; named: boolean } {
+export function codingAgents(wowFile: string | Settings): { agents: string[]; named: boolean } {
   const named = list('coding-agents', wowFile);
   return named.length ? { agents: named, named: true } : { agents: DEFAULT_AGENTS, named: false };
 }

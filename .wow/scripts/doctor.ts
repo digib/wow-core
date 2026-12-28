@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { settings } from './front-matter.ts';
 import { checkCommand } from './gates.ts';
 
 interface Result { name: string; ok: boolean; said: string; fix?: string }
@@ -124,6 +125,9 @@ function playwrightBrowser(): Result | undefined {
 }
 
 function wowMd(): Result {
+  // A diagnosis names a WOW.md that doesn't parse, never the HEAD copy the gate falls back to (GH-5)
+  const wow = settings();
+  if (wow.note) return { name: 'WOW.md', ok: false, said: wow.note.replace(/: (read as|fix that).*$/, ''), fix: 'fix that line, or git checkout HEAD -- WOW.md' };
   const command = checkCommand();
   return { name: 'WOW.md', ok: !!command, said: command ? `check: ${command}` : 'names no check', fix: "set WOW.md's check to the command that checks the project (adoption skill)" };
 }

@@ -24,16 +24,20 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { problems as bodyProblems, type Key, keysOf, reviews, sections, titleProblem } from './check-message.ts';
-import { setting } from './front-matter.ts';
+import { setting, type Settings, settings } from './front-matter.ts';
 import { adapter, codingAgents, DEFAULT_AGENTS } from './coding-agents.ts';
-import { checkCommand, git, lastPassed, mask, recorded, RUNNER, skillGates, skipsHooks } from './gates.ts';
+import { checkCommand, git, lastPassed, mask, oneLine, recorded, RUNNER, skillGates, skipsHooks } from './gates.ts';
 
 /** What a project's scripts/gate.local.ts exports by default */
 export type LocalGate = (input: { command: string; pr: 'create' | 'ready' | null; root: string }) => string[] | Promise<string[]>;
 
 // What the agent asked is let through (0) or refused (2), each problem said; exiting by the code
-// rather than process.exit, so a long refusal arrives whole through the hook's pipe
-process.exitCode = await main();
+// rather than process.exit, so a long refusal arrives whole through the hook's pipe. Anything it didn't
+// expect is a refusal in one line naming where, never a stack trace (GH-5)
+process.exitCode = await main().catch((error: unknown) => {
+  console.error(`- ${oneLine('The gate', error)}`);
+  return 2;
+});
 
 /** The gate on the agent's action: its exit code */
 async function main(): Promise<number> {
@@ -51,10 +55,13 @@ async function main(): Promise<number> {
   let root = cwd;
   try { root = git('rev-parse', '--show-toplevel'); } catch { /* not a repository */ }
   const wowFile = join(root, 'WOW.md');
+  // Read once, never by throwing: HEAD's where the file doesn't parse, or unknown (GH-5), said on stderr
+  const wow = settings(wowFile);
+  if (wow.note) console.error(`- ${wow.note}`);
 
   if (action.kind === 'edit') {
-    const settings = await agentSettings(wowFile);
-    const copies = action.files.map((file) => syncedCopy(file, root, settings)).filter(Boolean);
+    const exempt = await agentSettings(wow);
+    const copies = action.files.map((file) => syncedCopy(file, root, exempt)).filter(Boolean);
     if (copies.length) {
       console.error(copies.map((copy) => `- ${copy} is synced from wow: a difference goes in \`WOW.md\`, or propose wow's issue (\`session\`)`).join('\n'));
       return 2;
@@ -63,6 +70,8 @@ async function main(): Promise<number> {
   }
 
   const problems: string[] = [];
+  // What needs a setting neither copy gives is refused, saying why once (below, by the note's line)
+  const unknown = wow.from === 'unknown';
   if (skipsHooks(command)) problems.push("Git's hooks can't be skipped by a coding agent: fix what they report");
 
   // The PR command where the shell runs a command (at the start, after &&, ||, ;, | or a new line, past
@@ -75,7 +84,9 @@ async function main(): Promise<number> {
   const args = { text: command.slice(start, end), masked: masked.slice(start, end) };
   // A draft is checked when it's marked ready, and back to a draft (--undo) needs nothing; another
   // repository's PR is that repository's to check
-  if (pr && !/\s(--draft|-d|--undo)\b/.test(args.masked) && ours(args, wowFile)) {
+  const held = pr && !/\s(--draft|-d|--undo)\b/.test(args.masked) && ours(args, wow);
+  if (held && unknown) problems.push(wow.note);
+  else if (held && pr) {
     const tree = git('rev-parse', 'HEAD^{tree}');
     const check = checkCommand(wowFile);
     if (!check) problems.push('WOW.md names no check: set `check:` to the command a branch passes before its PR');
@@ -95,12 +106,13 @@ async function main(): Promise<number> {
   // written rather than filled from the commits, whose type it would carry
   let keys: Key[] | string | undefined;
   for (const { verb, args: at } of ghCommands(command, masked, 'pr', 'create|edit')) {
-    if (!ours(at, wowFile)) continue;
+    if (!ours(at, wow)) continue;
     const title = flagWord(at, '--title|-t');
     if (title === undefined && verb === 'edit') continue;
     // WOW.md's keys, read once and only for a title
     if (keys === undefined) {
-      try { keys = keysOf(existsSync(wowFile) ? readFileSync(wowFile, 'utf8') : ''); } catch (error) { keys = `WOW.md: ${(error as Error).message}`; }
+      if (unknown) keys = wow.note;
+      else try { keys = keysOf(wow.text); } catch (error) { keys = `WOW.md: ${(error as Error).message}`; }
     }
     if (typeof keys === 'string') problems.push(keys);
     else if (title === undefined) problems.push(`Give the PR its title with --title. ${titleProblem('', keys)}`);
@@ -115,9 +127,9 @@ async function main(): Promise<number> {
   // An agent's PR is the agents' account's where WOW.md names one, for a person to approve (`git`, Pull
   // requests): never opened as the person's own login, whose approval the default branch's ruleset then
   // refuses. gh is asked who it is, as the command would sign it in, and only for a PR.
-  const agents = setting('agents', '', wowFile).split(/\s+/)[0];
+  const agents = setting('agents', '', wow).split(/\s+/)[0];
   for (const { args: at, env, unread } of agents ? ghCommands(command, masked, 'pr', 'create') : []) {
-    if (!ours(at, wowFile)) continue;
+    if (!ours(at, wow)) continue;
     if (unread.length) problems.push(`${unread.join(', ')} can't be read before the command runs, so the account gh signs in as can't be checked: write the literal path`);
     else problems.push(...notAgents(agents, env));
   }
@@ -181,7 +193,9 @@ async function main(): Promise<number> {
   }
 
   if (problems.length) {
-    console.error(problems.map((problem) => `- ${problem}`).join('\n'));
+    // Each said once: an unknown WOW.md's note is already on stderr
+    const rest = [...new Set(problems)].filter((problem) => problem !== wow.note);
+    if (rest.length) console.error(rest.map((problem) => `- ${problem}`).join('\n'));
     return 2;
   }
   return 0;
@@ -399,9 +413,9 @@ function words(text: string): Word[] {
 
 /** Whether a gh pr command's PR is in WOW.md's `repo`, or no other is named: another repository's PR is
  * that one's to check */
-function ours(args: { text: string; masked: string }, wowFile: string): boolean {
+function ours(args: { text: string; masked: string }, wow: Settings): boolean {
   const other = flag(args, '-R|--repo');
-  const repo = setting('repo', '', wowFile);
+  const repo = setting('repo', '', wow);
   return !other || !repo || other.replace(/\.git$|\/$/g, '').toLowerCase().split(/[/:]/).slice(-2).join('/') === repo.toLowerCase();
 }
 
@@ -449,8 +463,10 @@ function flag(args: { text: string; masked: string }, names: string): string | u
 }
 
 /** The project's files holding its coding agents' settings, where its own sit beside wow's entries */
-async function agentSettings(wowFile: string): Promise<string[]> {
-  const loaded = await Promise.all(codingAgents(wowFile).agents.map((name) => adapter(name)));
+async function agentSettings(wow: Settings): Promise<string[]> {
+  // Settings unknown exempt none: the strictest (GH-5)
+  if (wow.from === 'unknown') return [];
+  const loaded = await Promise.all(codingAgents(wow).agents.map((name) => adapter(name)));
   return loaded.flatMap((one) => typeof one === 'string' ? [] : one.settings);
 }
 

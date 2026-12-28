@@ -45,6 +45,23 @@ file to the taken skills' gates (`playwright-accessibility`'s: no file scanning 
 stages `.wow/version` too, passes, as do the project's settings and its own files. A project whose
 `lefthook.yml` came before this adds the command to its `pre-commit`.
 
+**A `WOW.md` that doesn't parse** never locks the session out (GH-5). This happens with a merge's
+conflict markers, as a hop's merge leaves them, or with a line mistyped. The gate and git's hooks then
+read `WOW.md` as HEAD has it, and say so in one line naming its line with every refusal (an agent
+reads a hook's words only where it refuses). Where HEAD's doesn't parse
+either, the settings are unknown and each is read at its strictest:
+
+- no coding agent's settings are exempt from the synced copies' rule;
+- every PR is the repository's own;
+- every skill gate runs.
+
+A `WOW.md` that doesn't parse is never committed, and `doctor.ts` names it. A PR, a commit and a
+push are refused in one line saying how to go on: fix that line, or
+`git checkout HEAD -- WOW.md`. What mends the file (an edit, `git status`, `checkout`, `add`,
+`merge --abort`, an issue's comment) is let through. Any other error in the gate or the check's
+runner is refused in one line naming its file and line, never a stack trace. A skill's `gate.ts`
+reads `WOW.md` through `front-matter.ts`'s `settings()`, which never throws.
+
 The check is recorded as passed by `node .wow/scripts/check.ts`, which runs `WOW.md`'s `check` (never
 a command that runs the runner itself), and by its `--push` mode in the pre-push hook, which first
 refuses a push to `main`, read from where each ref goes rather than the branch it's pushed from, so
