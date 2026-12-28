@@ -9,7 +9,7 @@
 // (check-message.ts asks GitHub nothing there) and what's typed on GitHub.
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
-import { setting } from '../../../.wow/scripts/front-matter.ts';
+import { setting, settings } from '../../../.wow/scripts/front-matter.ts';
 import type { SkillGate } from '../../../.wow/scripts/gates.ts';
 
 /** owner/repo#n, or its address on GitHub, not inside a longer path or word: an owner is letters,
@@ -47,7 +47,8 @@ function isPrivate(repo: string, root: string): 'true' | 'false' | { problem: st
 
 export default {
   body(text: string, root: string): string[] {
-    const wowFile = join(root, 'WOW.md');
+    // Never by throwing: HEAD's where it doesn't parse, or unknown and so off, the strictest (GH-5)
+    const wowFile = settings(join(root, 'WOW.md'));
     const allowed = setting('cite-private', 'off', wowFile);
     if (allowed === 'on') return [];
     if (allowed !== 'off') return [`WOW.md's cite-private "${allowed}": on or off (issues, Citing issues)`];

@@ -3,7 +3,10 @@
 // (`  - item`) or flow (`[a, b]`) style; one level of map (`metadata:` and `  key: value`). A folded or
 // literal block (`>`, `|`) is kept as its indicator, not read, so a check can name it. Anything else is
 // refused with its line, rather than read wrongly. Used by the skills' and stories' checks and sync.ts.
+// The gate and git's hooks read WOW.md through settings(), which never throws (GH-5).
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { basename, dirname, resolve } from 'node:path';
 
 export type Value = string | string[] | { [key: string]: string };
 
@@ -90,10 +93,55 @@ export function parse(text: string): Parsed {
   return { data, body: lines.slice(end + 1).join('\n') };
 }
 
-/** A string setting of WOW.md in the working directory, or its default */
-export function setting(key: string, fallback: string, file = 'WOW.md'): string {
-  if (!existsSync(file)) return fallback;
-  const value = parse(readFileSync(file, 'utf8')).data.get(key);
+/** WOW.md's settings as the gate and git's hooks read them (GH-5): never by throwing */
+export interface Settings {
+  data: Map<string, Value>;
+  /** The text they were read from: '' where there's no file, or where they're unknown */
+  text: string;
+  /** The working tree's file; HEAD's, where that doesn't parse; none; or unknown, where neither parses */
+  from: 'file' | 'head' | 'none' | 'unknown';
+  /** One line saying what didn't parse and what was read instead, '' where the file parsed */
+  note: string;
+}
+
+const read = new Map<string, Settings>();
+
+/** WOW.md's settings: where the working tree's doesn't parse (a merge's conflict markers, a line
+ * mistyped), HEAD's, said in `note`; where HEAD's doesn't either, or there's none, unknown, each
+ * setting left to its reader's strictest. Read once a file in a process */
+export function settings(file = 'WOW.md'): Settings {
+  const path = resolve(file);
+  const known = read.get(path);
+  if (known) return known;
+  let found: Settings;
+  if (!existsSync(path)) found = { data: new Map(), text: '', from: 'none', note: '' };
+  else {
+    const text = readFileSync(path, 'utf8');
+    const name = basename(path);
+    try {
+      found = { data: parse(text).data, text, from: 'file', note: '' };
+    } catch (error) {
+      const why = `${name} doesn't parse (${(error as Error).message})`;
+      let head: string | null = null;
+      try {
+        head = execFileSync('git', ['show', `HEAD:./${name}`], { cwd: dirname(path), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      } catch { /* no HEAD, no repository, or HEAD has no such file */ }
+      try {
+        if (head === null) throw new Error('none');
+        found = { data: parse(head).data, text: head, from: 'head', note: `${why}: read as HEAD has it until it's fixed` };
+      } catch {
+        found = { data: new Map(), text: '', from: 'unknown', note: `${why}${head === null ? '' : ", nor does HEAD's"}: fix that line, or git checkout HEAD -- ${name}` };
+      }
+    }
+  }
+  read.set(path, found);
+  return found;
+}
+
+/** A string setting of WOW.md in the working directory, or its default; from settings already read, where given */
+export function setting(key: string, fallback: string, file: string | Settings = 'WOW.md'): string {
+  if (typeof file === 'string' && !existsSync(file)) return fallback;
+  const value = (typeof file === 'string' ? parse(readFileSync(file, 'utf8')) : file).data.get(key);
   return typeof value === 'string' && value ? value : fallback;
 }
 
@@ -119,10 +167,10 @@ export function projectOf(owner: string, number: string | undefined, wowMd: stri
   return { owner: named[1], number: named[2] };
 }
 
-/** A list setting of WOW.md (`skip`): a list, or a string's words */
-export function list(key: string, file = 'WOW.md'): string[] {
-  if (!existsSync(file)) return [];
-  const value = parse(readFileSync(file, 'utf8')).data.get(key);
+/** A list setting of WOW.md (`skip`): a list, or a string's words; from settings already read, where given */
+export function list(key: string, file: string | Settings = 'WOW.md'): string[] {
+  if (typeof file === 'string' && !existsSync(file)) return [];
+  const value = (typeof file === 'string' ? parse(readFileSync(file, 'utf8')) : file).data.get(key);
   if (Array.isArray(value)) return value;
   return typeof value === 'string' && value ? value.split(/\s+/) : [];
 }

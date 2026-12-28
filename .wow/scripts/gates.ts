@@ -8,18 +8,19 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { list, setting } from './front-matter.ts';
+import { join, relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { list, setting, settings } from './front-matter.ts';
 
 export const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
 /** What records a passed check: run it rather than WOW.md's check itself */
 export const RUNNER = 'node .wow/scripts/check.ts';
 
-/** WOW.md's `check`, in the working directory, or '' while it's unset or still the template's placeholder */
+/** WOW.md's `check`, in the working directory, or '' while it's unset, still the template's placeholder
+ * or unknown (settings) */
 export function checkCommand(file = 'WOW.md'): string {
-  const command = setting('check', '', file);
+  const command = setting('check', '', settings(file));
   return /^<.*>$/.test(command) ? '' : command;
 }
 
@@ -105,7 +106,7 @@ export interface SkillGate {
 export async function skillGates(root: string, run: (gate: SkillGate) => string[] | Promise<string[]> | undefined): Promise<string[]> {
   const folder = join(root, SKILLS);
   if (!existsSync(folder)) return [];
-  const skips = list('skip', join(root, 'WOW.md'));
+  const skips = list('skip', settings(join(root, 'WOW.md')));
   const found: string[] = [];
   for (const skill of readdirSync(folder).sort()) {
     const file = `${SKILLS}/${skill}/gate.ts`;
@@ -194,4 +195,16 @@ export function mask(text: string, quotes: [number, number][] = []): string {
     }
   }
   return out.join('');
+}
+
+/** An error a script didn't expect, in one line naming its file and line among wow's scripts, never its
+ * stack (GH-5): what the agent or the person reads, to fix there or sync again */
+export function oneLine(what: string, error: unknown): string {
+  const err = error instanceof Error ? error : new Error(String(error));
+  const root = resolve(import.meta.dirname, '../..');
+  // A frame's file, as a file:// URL or a path, POSIX or Windows
+  const at = /(file:\/\/\S+?\.ts|(?:[A-Za-z]:)?[\\/][^\s():]+?\.ts):(\d+)/.exec(err.stack ?? '');
+  const file = at ? (at[1].startsWith('file:') ? fileURLToPath(at[1]) : at[1]) : '';
+  const where = at ? ` (${relative(root, file).split('\\').join('/')}:${at[2]})` : '';
+  return `${what} failed${where}: ${err.message.split('\n')[0]}`;
 }

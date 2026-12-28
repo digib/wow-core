@@ -16,16 +16,35 @@
 // where the skill is there and not under WOW.md's `skip` (gates.ts).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { checkCommand, content, git, lastPassed, recorded, recordPassed, RUNNER, type SkillGate, skillGates, workingTree } from './gates.ts';
+import { checkCommand, content, git, lastPassed, oneLine, recorded, recordPassed, RUNNER, type SkillGate, skillGates, workingTree } from './gates.ts';
+import { parse, settings } from './front-matter.ts';
 import { exactness, guard } from './core.ts';
 
 process.chdir(git('rev-parse', '--show-toplevel'));
 // Exiting by the code rather than process.exit, which on Linux drops what a pipe hasn't taken yet, the
-// last problems of a long list among them
-process.exitCode = await main() ? 0 : 1;
+// last problems of a long list among them. Anything it didn't expect is said in one line, never a stack
+// trace (GH-5)
+process.exitCode = await main().catch((error: unknown) => {
+  console.error(`✗ ${oneLine('The check', error)}`);
+  return false;
+}) ? 0 : 1;
 
 /** The runner's steps for its arguments: whether they passed */
 async function main(): Promise<boolean> {
+  // WOW.md as HEAD has it where it doesn't parse, said; neither parsing, nothing passes (GH-5)
+  const wow = settings();
+  if (wow.from === 'unknown') {
+    console.error(`✗ ${wow.note}`);
+    return false;
+  }
+  if (wow.note) console.error(`› ${wow.note}`);
+  // HEAD's copy is read only until WOW.md is mended: a WOW.md that doesn't parse is never committed
+  if (process.argv[2] === '--commit' && process.argv.includes('WOW.md')) {
+    try { parse(git('show', ':WOW.md')); } catch (error) {
+      console.error(`✗ WOW.md as staged doesn't parse (${(error as Error).message}): fix that line, then git add WOW.md`);
+      return false;
+    }
+  }
   // The sync's copies first: a synced gate.ts staged with a change is refused before any is run
   if (process.argv[2] === '--commit') return commit(process.argv.slice(3)) && said(guard()) && await skills((gate) => gate.commit?.(process.argv.slice(3)));
   // Git's lines on stdin when pushing: <local ref> <local sha> <remote ref> <remote sha>, a deletion's sha all zeros
