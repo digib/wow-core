@@ -8,7 +8,11 @@ import type { Act, Place, Section } from '../legal/legal-source.ts';
 
 const CELLAR = 'https://publications.europa.eu/resource/celex';
 const PAGE = 'https://eur-lex.europa.eu/legal-content';
-const LANGUAGES: Record<string, string> = { en: 'eng', et: 'est', de: 'deu', fr: 'fra', fi: 'fin', lv: 'lav', lt: 'lit', sv: 'swe' };
+/** The EU's 24 official languages, by the code --lang takes and the Publications Office's own */
+const LANGUAGES: Record<string, string> = {
+  bg: 'bul', cs: 'ces', da: 'dan', de: 'deu', el: 'ell', en: 'eng', es: 'spa', et: 'est', fi: 'fin', fr: 'fra', ga: 'gle', hr: 'hrv',
+  hu: 'hun', it: 'ita', lt: 'lit', lv: 'lav', mt: 'mlt', nl: 'nld', pl: 'pol', pt: 'por', ro: 'ron', sk: 'slk', sl: 'slv', sv: 'swe',
+};
 
 const place: Place = ({ element, plain }) => {
   /** An article's text: each paragraph, row or list item on a line of its own, a lone number joined to its text */

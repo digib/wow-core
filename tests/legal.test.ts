@@ -122,6 +122,19 @@ test('an EU article by CELEX: consolidated with its day, as adopted with a note,
   assert.equal((await reader(root, 'eu', '2006/112', '2')).status, 1);
 });
 
+test("an EU act in any of the EU's 24 official languages, asked of the Publications Office by its code; another refused", async () => {
+  const asked: string[] = [];
+  const spy = async (url: string, headers: Record<string, string> = {}) => { asked.push(headers['accept-language']); return get(url); };
+  const eu = PLACES.sources.eu;
+  const codes = { bg: 'bul', cs: 'ces', da: 'dan', de: 'deu', el: 'ell', en: 'eng', es: 'spa', et: 'est', fi: 'fin', fr: 'fra', ga: 'gle', hr: 'hrv', hu: 'hun', it: 'ita', lt: 'lit', lv: 'lav', mt: 'mlt', nl: 'nld', pl: 'pol', pt: 'por', ro: 'ron', sk: 'slk', sl: 'slv', sv: 'swe' };
+  for (const lang of Object.keys(codes)) {
+    const act = await eu.open('32006L0112', { lang }, spy);
+    assert.match(act.section('art_2')!.url, new RegExp(`/legal-content/${lang.toUpperCase()}/TXT/`));
+  }
+  assert.deepEqual(asked, Object.values(codes));
+  await assert.rejects(eu.open('32006L0112', { lang: 'no' }, spy), /--lang takes one of bg, cs, .*, sv, not no/);
+});
+
 test("the places a repository reads are the ones its WOW.md lists; another is refused, naming those it reads ", async () => {
   assert.deepEqual(Object.keys(PLACES.sources).sort(), ['ee', 'eu'], "wow-core's WOW.md lists both, and places/ holds their sources");
   const root = scratch();
