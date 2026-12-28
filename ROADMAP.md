@@ -1,11 +1,10 @@
 # Roadmap
 
-Where wow-core is going, as Now, Next, More teams and Later. Now and Next are its two open
-milestones, each a stage whose goal is one sentence in the milestone's description: that sentence is
-the source, which this file tells at more length and [digib.ee](https://digib.ee) is to tell in
-Estonian and English (digib/web#176). How the copies are kept in step is in
-[`WOW.md`](WOW.md#a-stages-goal-and-its-copies). More teams is the stage after them, a milestone
-once Next ends, and Later is the direction beyond.
+Where wow-core is going, as Now, Next and Later. Now and Next are its two open milestones, each a
+stage whose goal is one sentence in the milestone's description: that sentence is the source, which
+this file tells at more length and [digib.ee](https://digib.ee) is to tell in Estonian and English
+(digib/web#176). How the copies are kept in step is in
+[`WOW.md`](WOW.md#a-stages-goal-and-its-copies). Later is the direction beyond.
 
 Dates aren't promised, and
 nothing here is tied to a version: every merge is tagged with the next version, so the version a piece
@@ -66,14 +65,14 @@ version by a merge. That team has adopted the core, so this stage is worked whil
 - **The `architecture` module:** a project's architecture written as its own skill, with its diagrams
   and quality requirements as numbers.
 
-## More teams
-
-wow spreads beyond its first team: to that organisation's other projects and teams, and to pilots at
-other organisations. Each new team takes the core through its organisation's wow repository, and its
-lessons go back through the quality circle. It becomes a milestone, its goal agreed by the sponsor
-with where it ends, once A second team ends.
-
 ## Later
+
+The ideas for after the open milestones. None of them is a milestone yet: each becomes one when it's
+the next stage, its goal and where it ends agreed by the sponsor.
+
+**More teams.** wow spreads beyond its first team: to that organisation's other projects and teams,
+and to pilots at other organisations. Each new team takes the core through its organisation's wow
+repository, and its lessons go back through the quality circle. It's the stage after A second team.
 
 **More modules.** Skills that wow-core mentions but doesn't ship yet are published as modules, each
 once it's ready: `upgrades`, and more of `stack/` and `places/`. A project takes a module as it takes the core, and skips what it doesn't need.
