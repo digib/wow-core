@@ -1,10 +1,11 @@
 # Roadmap
 
-Where wow-core is going, as Now, Next and Later. Now and Next are its two open milestones, each a
-stage whose goal is one sentence in the milestone's description: that sentence is the source, which
-this file tells at more length and [digib.ee](https://digib.ee) is to tell in Estonian and English
-(digib/web#176). How the copies are kept in step is in
-[`WOW.md`](WOW.md#a-stages-goal-and-its-copies). Later is the direction beyond.
+Where wow-core is going, as Now, Next, More teams and Later. Now and Next are its two open
+milestones, each a stage whose goal is one sentence in the milestone's description: that sentence is
+the source, which this file tells at more length and [digib.ee](https://digib.ee) is to tell in
+Estonian and English (digib/web#176). How the copies are kept in step is in
+[`WOW.md`](WOW.md#a-stages-goal-and-its-copies). More teams is the stage after them, a milestone
+once Next ends, and Later is the direction beyond.
 
 Dates aren't promised, and
 nothing here is tied to a version: every merge is tagged with the next version, so the version a piece
@@ -37,10 +38,10 @@ each one is rewritten once.
 ### A second team
 
 [Its milestone](https://github.com/digib/wow-core/milestone/2): a team at an organisation other than
-Digib, four or five people, adopts the core through its own wow repository, and wow changes until
-nothing is left outstanding for them. That team's own product owner or sponsor says when nothing is,
-not wow-core's author. That team has adopted the core, so this stage is worked while Now is still
-open:
+Digib, four or five people, adopts the core through its own wow repository. What it learns goes back
+to the core through the quality circle, so wow keeps improving for every team. The stage ends
+when that team has worked a month of sprints with wow and its wow repository has taken a core
+version by a merge. That team has adopted the core, so this stage is worked while Now is still open:
 
 - **Real team work:** the roles held by different people, so reviews are independent and planning is
   shared. Work runs in parallel without people and agents changing the same thing.
@@ -64,6 +65,13 @@ open:
   numbers.
 - **The `architecture` module:** a project's architecture written as its own skill, with its diagrams
   and quality requirements as numbers.
+
+## More teams
+
+wow spreads beyond its first team: to that organisation's other projects and teams, and to pilots at
+other organisations. Each new team takes the core through its organisation's wow repository, and its
+lessons go back through the quality circle. It becomes a milestone, its goal agreed by the sponsor
+with where it ends, once A second team ends.
 
 ## Later
 
