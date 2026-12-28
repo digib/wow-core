@@ -1,6 +1,6 @@
 ---
 name: privacy
-description: Personal data and how the code follows the GDPR - what's personal data (anything identifying a person, free text and a sole trader's business record included) and marking it where it's stored, controller and processors (each outside service with its agreement and where it keeps data), each kind's legal basis and how long it's kept, ended by a job, minimal by default and never public unless its owner chooses, people's rights (access, correction, erasure, export) and how each is done, who sees it and never in logs, error reports or URLs, made-up test data, the privacy policy kept in step with the code, and a checklist for a new feature holding personal data. Use when adding a table, column, form field, import, email, log or outside service that holds or sends personal data, deciding how long something is kept or who sees it, writing a retention job, handling a request to see, correct or delete someone's data, or changing the privacy policy.
+description: Personal data and how the code follows the GDPR - what's personal data (anything identifying a person, free text and a sole trader's business record included) and marking it where it's stored, controller and processors (each outside service with its agreement and where it keeps data), each kind's legal basis and how long it's kept, ended by a job, minimal by default and never public unless its owner chooses, people's rights (access, correction, erasure, restriction, export) and how each is done, who sees it and never in logs, error reports or URLs, made-up test data, the privacy policy kept in step with the code, and a checklist for a new feature holding personal data. Use when adding a table, column, form field, import, email, log or outside service that holds or sends personal data, deciding how long something is kept or who sees it, writing a retention job, handling a request to see, correct or delete someone's data, or changing the privacy policy.
 ---
 
 # Privacy
@@ -83,8 +83,8 @@ in the project's own skill:
 - **A period, not "forever":** every kind says how long, from what (the event's day, the account's
   deletion, the last sign-in).
 - **Ended by a job, not by hand:** a scheduled job deletes or anonymises what's past its period, one
-  `DELETE` or `UPDATE` by date; the column's comment names the job. A period with no job yet is
-  **Open**, with its issue.
+  `DELETE` or `UPDATE` by date, leaving out a record marked restricted (People's rights); the
+  column's comment names the job. A period with no job yet is **Open**, with its issue.
 - **Anonymised is gone:** stripped of anything that links it back (names, contacts, ids of people),
   not only hidden; what's left (counts, amounts, dates) may stay for statistics.
 
@@ -99,9 +99,14 @@ What the feature needs and no more (Art. 5(1)(c), Art. 25):
 - **Registers and imports:** data from an outside register about people is personal data, however
   public its source. It's used for what it was imported for (matching, prefilling a profile the person
   claims), kept private, and corrected at its source; contacting people found there is a basis of its
-  own, asked first. People whose data came from elsewhere are told what Art. 14 lists, within a
-  month; only where telling each proves impossible or a disproportionate effort does making it
-  public, in the policy, stand in (Art. 14(5)(b)), which is asked of whoever answers legally.
+  own, asked first. People whose data came from elsewhere are told what Art. 14(1)–(2) lists, the
+  source among it, by the earliest of three deadlines (Art. 14(3)): a reasonable period after it's
+  obtained, at the latest a month; the first message to them, where it's used to contact them; and
+  its first disclosure to another recipient; and before it's used for a new purpose (Art. 14(4)),
+  which contacting them often is. A feature contacting the people an import found sends the notice
+  with its first message at the latest. Only where telling each proves impossible or a
+  disproportionate effort do other measures stand in, making it public in the policy among them
+  (Art. 14(5)(b)), which is asked of whoever answers legally.
 
 ## Who sees it
 
@@ -128,19 +133,38 @@ each is done:
   checking who's asking.
 - **Self-service where it's cheap:** editing one's own account, deleting it, and withdrawing each
   consent, which the law requires be as easy as giving it (Art. 7(3)).
-- **By an admin until people ask often:** a full export, and correcting a record's copy; a page for
-  them when requests make it worth one (`principles`). Letting people see their own data online is
-  good practice, not a duty the articles cited here set.
+- **By an admin until people ask often:** a full export, correcting a record's copy, and restricting
+  a record or lifting it; a page for them when requests make it worth one (`principles`). Letting
+  people see their own data online is good practice, not a duty the articles cited here set.
 
 What each right asks:
 
-- **Access** (Art. 15): a copy of everything the product keeps about a person, in a commonly used
-  electronic form when asked electronically. **Export** (Art. 20) is narrower: what the person
-  gave, where it's processed by consent or contract, in a structured, machine-readable format. One
-  export a person and a machine can read serves both, collected by the queries the project's skill
-  names.
+- **Access** (Art. 15): whether the product keeps anything about the person at all, and where it
+  does, a copy of it, in a commonly used electronic form when asked electronically (Art. 15(3)),
+  leaving out what would harm others' rights (Art. 15(4)), with what Art. 15(1)–(2) lists: the
+  purposes, the categories, the recipients, how long it's kept, the rights to correction, erasure,
+  restriction and objection, the right to complain to a supervisory authority, any automated
+  decision-making, and a transfer's safeguards outside the EU/EEA. What's the same for everyone (the
+  rights, the complaint) the policy answers, linked from the response; the person's own is the copy,
+  the purposes and categories that apply to them, the recipients theirs went to, and its source
+  where it wasn't collected from them (the register and the day it was imported).
+- **Export** (Art. 20) is narrower: what the person gave, where it's processed by consent or
+  contract, in a structured, machine-readable format. One export a person and a machine can read is
+  both copies, collected by the queries the project's skill names.
 - **Correction** (Art. 16): an account's own data edited by its person; a record's copy as it was
   (a ticket as bought) corrected by an admin when asked.
+- **Restriction** (Art. 18): asked while the person contests the data's accuracy or has objected
+  (Art. 21(1)) and it's checked, in place of erasing what's processed unlawfully, or where the
+  product no longer needs it but the person needs it for a legal claim. The data is kept and
+  otherwise used only with their consent, for legal claims, to protect another's rights or for an
+  important public interest (Art. 18(2)), and lifted only after telling the person (Art. 18(3)). In
+  the code: a mark on the record, with its reason, that every query using the data leaves out but
+  its storage and the person's own access and export; the retention job skips it until it's lifted,
+  and an erasure the person asks for lifts it.
+- **Telling recipients** (Art. 19): a correction, an erasure or a restriction is passed to each
+  recipient the data was disclosed to (an organizer, an outside service), unless that's impossible
+  or a disproportionate effort, and the person is told who they are when they ask: so what's
+  disclosed to whom is known, from the code or a record.
 - **Erasure** (Art. 17): deleting the account deletes or anonymises what's theirs alone (sessions,
   follows, a public page, files), and says what stays and why: records a law makes the product keep
   (accounting) until their period ends, then anonymised.
@@ -170,8 +194,12 @@ in the code, raised with each change that needs agreeing again.
   issue.
 - [ ] **Who sees it:** checked on the server, private by default, not in a public page, an index, a log,
   an error report or a URL.
-- [ ] **Rights:** what export includes and what erasure does with it, and whether a law keeps it longer;
-  a new consent withdrawn in the product where it's given.
+- [ ] **Rights:** what access and export include and what erasure does with it, and whether a law
+  keeps it longer; how a restriction marks it and which queries and jobs leave it out; whom a
+  correction, erasure or restriction is passed to; a new consent withdrawn in the product where it's
+  given.
+- [ ] **From elsewhere:** imported people told what Art. 14(1)–(2) lists by the earliest of Art.
+  14(3)'s deadlines.
 - [ ] **Processors:** a new outside service receiving it named in the project's skill and asked about
   before it goes live.
 - [ ] **The policy** changed in the same branch, in every language, its version raised where people
