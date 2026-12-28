@@ -1,6 +1,6 @@
 ---
 name: accessibility
-description: What a product's pages are checked against so people can use them whatever their sight, hearing, hands or device - WCAG 2.2 at level AA as the level aimed at, every criterion's home and check in criteria.md, the rules no other skill says (media, a page's language and a passage's, reflow at 320 CSS px, 24 CSS px targets, focus, pointer and keyboard, time limits, the same navigation and help on every page, status messages, signing in), the checks that fail (a scan of every public page and revealed state, reflow, each journey by keyboard, each page's language), known failures listed with their issues, what a test can't judge read by an agent and by a person with a screen reader, the record in docs/accessibility.md a statement is written from, and check-accessibility.ts. Use when building or changing a page, a form, a menu, a dialog, media or a sign-in, writing an accessibility test, recording a known failure or a pass with a screen reader, starting docs/accessibility.md, or writing an accessibility statement.
+description: What a product's pages are checked against so people can use them whatever their sight, hearing, hands or device - WCAG 2.2 at level AA as the level aimed at, each criterion read with wcag.ts and given a home and a check in criteria.md, the rules no other skill says (media, a page's and a passage's language, reflow at 320 CSS px, target size, focus, pointer and keyboard, time limits, the same navigation and help on every page, status messages, sign-in), the checks that fail (a scan of every public page and revealed state, reflow, each journey by keyboard, each page's language), known failures with their issues, what a test can't judge read by an agent and a person with a screen reader, the record in docs/accessibility.md, check-accessibility.ts, wcag-check.ts. Use when building or changing a page, a form, a menu, a dialog, media or a sign-in, writing an accessibility test, recording a known failure or a pass with a screen reader, starting docs/accessibility.md, or writing an accessibility statement.
 ---
 
 # Accessibility
@@ -23,9 +23,9 @@ visitors).
 ## The level
 
 - **WCAG 2.2 at level AA** is what a product aims at: Web Content Accessibility Guidelines (WCAG) 2.2,
-  W3C Recommendation of 12 December 2024, <https://www.w3.org/TR/2024/REC-WCAG22-20241212/>,
-  carried over from a reading of 2026-12-13, since `legal`'s reader doesn't read standards yet. A project needing another level (a contract's, its law's) writes it as a difference in
-  `WOW.md`, with why.
+  W3C Recommendation of 12 December 2024, <https://www.w3.org/TR/2024/REC-WCAG22-20241212/>, each
+  criterion read with this skill's reader (Reading the standard). A project needing another level (a
+  contract's, its law's) writes it as a difference in `WOW.md`, with why.
 - **"Aims at" and "checked against", never "conforms":** the standard counts a level as met in full
   or not at all, on every page, at each width and through each whole process. No check here shows that.
 - **Every criterion has a home:** [criteria.md](criteria.md) lists the 55 at levels A and AA, each
@@ -33,6 +33,36 @@ visitors).
   which check answers for a criterion. A form's rules are the `ux` skill's and what the style page
   draws is the `design` skill's, each checked by that skill's own test; the rest are below, each
   with its criterion's number.
+
+## Reading the standard
+
+**A rule names its criterion; what the criterion asks is read from the standard,** never from a rule
+here, from memory or from a summary: a paraphrase drifts from what it shortens, and a page it accepts
+fails the standard (digib/wow-core#36). A rule keeps what WCAG doesn't say: which check judges it, and where the
+core asks more, said as the core's own.
+
+```bash
+node .agents/skills/accessibility/wcag.ts 2.5.8         # a criterion, as the standard words it
+node .agents/skills/accessibility/wcag.ts 2.5.8 1.4.11  # several
+```
+
+- **Each criterion printed** comes with its name, its level, its text with its exceptions and notes,
+  the address that opens at it and its Understanding page's, which explains it with examples.
+  Nothing else is read as the criterion: an answer that isn't the Recommendation's page is refused.
+- **Each one printed is recorded** in `docs/sources/read.jsonl`, on the machine's day, committed with
+  what cites it, as `legal`'s readings are (`legal` skill, Reading).
+- **Its source is one line:** the standard, the criterion, the version, the day read, the address
+  with the criterion's anchor, and `read` or `carried over`:
+
+  ```markdown
+  | WCAG 2.2 | 2.5.8 | REC-WCAG22-20241212 | 2026-12-29 | <https://www.w3.org/TR/2024/REC-WCAG22-20241212/#target-size-minimum> | read |
+  ```
+
+- **It's checked:** [gate.ts](gate.ts) runs [wcag-check.ts](wcag-check.ts) in the pre-commit hook,
+  on what the branch adds and on a body `gh` posts, where this skill is taken, `legal` or not. A
+  source line marked `read` is refused where the record has no reading of that criterion on one of
+  its days, and where it links an address that names no version (`/TR/WCAG22/`). What wasn't read
+  in the session is `carried over`.
 
 ## The rules said here
 
@@ -85,16 +115,9 @@ visitors).
 
 ### Pointer
 
-- **Every target is at least 24 by 24 CSS px,** or, where it's narrower or shorter than that, a
-  circle 24 CSS px across centred on its bounding box overlaps no other target and no other such
-  target's circle; touching isn't overlapping (W3C's Understanding 2.5.8, its figures). A circle is
-  drawn only on such a target: a 16 px icon 2 px from a large button fails, since its circle reaches
-  2 px into the button, and 4 px away it passes. Aside: a target in a sentence or one the line
-  height of the text around it limits, a control whose size the browser sets and the page doesn't
-  change, one whose action another control on the page that meets this rule gives, and one whose
-  look is essential, or required by law, for what it conveys (2.5.8). What picks a value by where
-  it's pressed (a slider, a colour picker's gradient, a text area) is one target. This is the floor
-  for all of them: a larger size for main actions is the `design` skill's.
+- **Every target meets 2.5.8 Target Size (Minimum)** as the criterion words it, its exceptions
+  included, and as its Understanding page measures a target. It's the floor: a larger target for
+  main actions is the core's own, the `design` skill's.
 - **One tap is enough:** what's done by several fingers, by a traced path or by dragging can also
   be done by single taps (2.5.1, 2.5.7). An action happens on release, not on press, so it can be
   called off (2.5.2). What shaking or tilting does a control does too, and the motion can be turned
