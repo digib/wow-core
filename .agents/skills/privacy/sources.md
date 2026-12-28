@@ -1,9 +1,12 @@
 # Sources
 
-Beside `privacy`'s `SKILL.md`: where each of its legal references was read, in which version and
-when. The GDPR is Regulation (EU) 2016/679, read in its consolidated text 02016R0679-20160504, the
-latest found when it was read; that none is later wasn't confirmed on EUR-Lex's own list. The last
-column says the text was read at that address, not carried over from memory or another source.
+Beside `privacy`'s `SKILL.md`: where each of its legal references was read, in which version and when.
+The GDPR is Regulation (EU) 2016/679, read in its consolidated text 02016R0679-20160504. Nothing amends
+it, and its English corrigendum (32016R0679R(02)) corrects none of the articles cited here, by the
+Publications Office's SPARQL endpoint and the corrigendum's text
+(<http://publications.europa.eu/resource/celex/32016R0679R%2802%29.ENG>), read 2026-12-28; the other
+two corrigenda have no English text. The last column says the text was read at that address, not
+carried over from memory or another source.
 
 **A project relying on one confirms it itself:** it reads the article at its address, in the version
 in force on the day it reads it, and cites it in its own skill the same way (act, section, version,
@@ -23,6 +26,8 @@ day read, address). A row here says what was read then, not what holds for the p
 | GDPR | Art. 15 | 02016R0679-20160504 | 2026-12-28 | <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02016R0679-20160504#art_15> | read |
 | GDPR | Art. 16 | 02016R0679-20160504 | 2026-12-28 | <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02016R0679-20160504#art_16> | read |
 | GDPR | Art. 17 | 02016R0679-20160504 | 2026-12-28 | <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02016R0679-20160504#art_17> | read |
+| GDPR | Art. 18 | 02016R0679-20160504 | 2026-12-28 | <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02016R0679-20160504#art_18> | read |
+| GDPR | Art. 19 | 02016R0679-20160504 | 2026-12-28 | <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02016R0679-20160504#art_19> | read |
 | GDPR | Art. 20 | 02016R0679-20160504 | 2026-12-28 | <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02016R0679-20160504#art_20> | read |
 | GDPR | Art. 21 | 02016R0679-20160504 | 2026-12-28 | <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02016R0679-20160504#art_21> | read |
 | GDPR | Art. 25 | 02016R0679-20160504 | 2026-12-28 | <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02016R0679-20160504#art_25> | read |
