@@ -29,4 +29,4 @@ keep, rather than following a summary that left a duty out
   information Art. 15(1)–(2) lists, saying which part the privacy policy answers and which is the
   person's own
 - [ ] `AC.11.1.5` Each article the skill cites has its source in `sources.md`, marked read only where
-  `docs/legal/read.jsonl` records the reading
+  `docs/sources/read.jsonl` records the reading

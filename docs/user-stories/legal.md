@@ -23,7 +23,7 @@ finds what was read
 - [x] `AC.10.1.2` `legal.ts ee <act> <section>` reads a section of an Estonian act from Riigi
   Teataja by its abbreviation or a version's id: the version in force, or on `--on`'s day, with its
   days and the later versions named; a section as printed or by its id
-- [x] `AC.10.1.3` Each section read is recorded in `docs/legal/read.jsonl`, once a day, on the place's
+- [x] `AC.10.1.3` Each section read is recorded in `docs/sources/read.jsonl`, once a day, on the place's
   day whatever the machine's time zone; `--find` records nothing, and outside a repository nothing is
   recorded and it says so
 - [x] `AC.10.1.4` Only the places `WOW.md` lists under `places:` are read; another is refused, naming
@@ -38,3 +38,5 @@ finds what was read
 - [x] `AC.10.1.8` Where `WOW.md` skips the skill, nothing is refused for a legal reference
 - [x] `AC.10.1.9` A project listing places gets each one's `<code>-legal` skill beside `legal` on its
   sync, and its reader and check find them there
+- [x] `AC.10.1.10` A record left at `docs/legal/read.jsonl` from before is refused by the check, naming
+  `docs/sources/read.jsonl`, where it moves

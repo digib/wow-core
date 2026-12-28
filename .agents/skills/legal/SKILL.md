@@ -1,6 +1,6 @@
 ---
 name: legal
-description: How what a team must follow is read from its source and cited - acts and the regulations under them, a local government's regulations and decisions, an authority's guidance, standards, and an organisation's own governing documents; the text in its version in force read in the session, never memory or a summary; the law's words, an authority's guidance and an adviser's call told apart; sources by rank and by jurisdiction, another state's never; reading with node .agents/skills/legal/legal.ts through each listed place's <code>-legal skill, a subagent's brief; a source beside every legal reference (act, section, version, day read, address, read or carried over); docs/legal/read.jsonl and legal-check.ts refusing a reference without one; what a person confirms. Not legal advice, and no sign anything is complied with. Use when a change, an issue, a contract, a message or a glossary entry states or relies on what an act, a regulation, a local rule, guidance or a standard says, or cites a section (§) or an article.
+description: How what a team must follow is read from its source and cited - acts and the regulations under them, a local government's regulations and decisions, an authority's guidance, standards, and an organisation's own governing documents; the text in its version in force read in the session, never memory or a summary; the law's words, an authority's guidance and an adviser's call told apart; sources by rank and by jurisdiction, another state's never; reading with .agents/skills/legal/legal.ts through each listed place's <code>-legal skill, a subagent's brief; a source beside every legal reference (act, section, version, day read, address, read or carried over); docs/sources/read.jsonl and legal-check.ts refusing a reference without one; what a person confirms. Not legal advice, and no sign anything is complied with. Use when a change, an issue, a contract, a message or a glossary entry states or relies on what an act, a regulation, a local rule, guidance or a standard says, or cites a section (§) or an article.
 ---
 
 # Legal
@@ -59,8 +59,9 @@ Another state's law and guidance are never a source for it: a search in a widely
 a larger state's authority and advisers first, and they can't verify anything for this one.
 
 **A standard is cited as an act is** (WCAG 2.2, a national accounting standard's guidelines): its
-version, the clause or the code, the day read and the address. The reader doesn't fetch standards
-yet; their sources are marked carried over until it does.
+version, the clause or the code, the day read and the address. A standard is read by its own
+reader, in the skill whose rules rest on it: WCAG 2.2's by `accessibility`'s (Reading the standard).
+A standard with no reader yet has its sources marked carried over.
 
 ## Reading
 
@@ -79,9 +80,10 @@ node .agents/skills/legal/legal.ts <place> <act> --find 'words' # every line hol
 ```
 
 - **Each section printed** comes with the act's title, the version's id and days in force, and the
-  address that opens at it, and is appended to `docs/legal/read.jsonl`, committed with what cites it
-  (marked `merge=union` beside it, so two branches' readings merge, and `linguist-generated`, so
-  GitHub collapses it in a PR's diff). `--find` records nothing.
+  address that opens at it, and is appended to `docs/sources/read.jsonl`, committed with what cites
+  it (marked `merge=union` beside it, so two branches' readings merge, and `linguist-generated`, so
+  GitHub collapses it in a PR's diff). Every reader records there: a standard's too. `--find`
+  records nothing.
 - **A later version is named** when one is published: a rule that outlives it is read in it too
   (`--on` its first day), and says which version holds from when.
 - **A reading is recorded on the place's day,** in its time zone, whatever the machine's.
@@ -141,10 +143,13 @@ skill is held to none of it. It refuses, naming the line:
   line naming an act by its kind, its name or its number (the check's list: a regulation, a directive,
   a treaty, a number as 2016/679), added with no
   source for that section beside it, in its file, in a file it links to, or in `docs/legal/sources.md`.
-- **A source marked read that wasn't:** `docs/legal/read.jsonl` has no reading of that section, in the
+- **A source marked read that wasn't:** `docs/sources/read.jsonl` has no reading of that section, in the
   version its address names, on one of its days. Which version an address names is its place's source's
   to say, a place listed or not: an address no place's skill taken knows is refused. `read` can't be written from memory; what wasn't read
   in a session is `carried over`.
+- **A record left at `docs/legal/read.jsonl`,** where it was kept before every reader shared it: it's
+  moved to `docs/sources/read.jsonl` with `git mv`, its `.gitattributes` line with it. A reader run
+  moves its readings itself.
 
 Only added lines count, a moved file's included, so a file's old references are read when they're
 next changed. Code in Markdown and in a body (`…` and fenced blocks) is an example, not a reference.
