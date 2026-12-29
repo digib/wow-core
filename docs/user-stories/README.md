@@ -33,3 +33,4 @@ of them can be. A new one comes with the story that needs it.
 | 11: A feature holding personal data does what the GDPR's articles ask | [privacy.md](privacy.md) | |
 | 12: A page judged by the skill passes WCAG's criteria as the standard states them | [accessibility.md](accessibility.md) | |
 | 13: The Priorities are groomed the same way at every planning | [priorities.md](priorities.md) | |
+| 14: A session reads the product's other repositories | [setup.md](setup.md) | |
