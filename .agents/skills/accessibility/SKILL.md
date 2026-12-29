@@ -1,6 +1,6 @@
 ---
 name: accessibility
-description: What a product's pages are checked against so people can use them whatever their sight, hearing, hands or device - WCAG 2.2 at level AA as the level aimed at, each criterion read with wcag.ts and given a home and a check in criteria.md, the rules no other skill says (media, a page's and a passage's language, reflow at 320 CSS px, target size, focus, pointer and keyboard, time limits, the same navigation and help on every page, status messages, sign-in), the checks that fail (a scan of every public page and revealed state, reflow, each journey by keyboard, each page's language), known failures with their issues, what a test can't judge read by an agent and a person with a screen reader, the record in docs/accessibility.md, check-accessibility.ts, wcag-check.ts. Use when building or changing a page, a form, a menu, a dialog, media or a sign-in, writing an accessibility test, recording a known failure or a pass with a screen reader, starting docs/accessibility.md, or writing an accessibility statement.
+description: What a product's pages are checked against so people can use them whatever their sight, hearing, hands or device - WCAG 2.2 at level AA as the level aimed at, each criterion read with wcag.ts and listed with its check in criteria.md, what the core adds beside WCAG's criteria (flashing, images of text, a passage's language, zoom, text spacing, keyboard and focus, pointer, page titles, ways to a page), the checks that fail (a scan of every public page and revealed state, reflow, each journey by keyboard, each page's language), known failures with their issues, what a test can't judge read by an agent and a person with a screen reader, the record in docs/accessibility.md, check-accessibility.ts, wcag-check.ts. Use when building or changing a page, a form, a menu, a dialog, media or a sign-in, writing an accessibility test, recording a known failure or a pass with a screen reader, starting docs/accessibility.md, or writing an accessibility statement.
 ---
 
 # Accessibility
@@ -28,18 +28,17 @@ visitors).
   contract's, its law's) writes it as a difference in `WOW.md`, with why.
 - **"Aims at" and "checked against", never "conforms":** the standard counts a level as met in full
   or not at all, on every page, at each width and through each whole process. No check here shows that.
-- **Every criterion has a home:** [criteria.md](criteria.md) lists the 55 at levels A and AA, each
-  with the skill that says its rule and what checks it. Read it when asking where a rule is, or
-  which check answers for a criterion. A form's rules are the `ux` skill's and what the style page
-  draws is the `design` skill's, each checked by that skill's own test; the rest are below, each
-  with its criterion's number.
+- **Every criterion is listed:** [criteria.md](criteria.md) lists the 55 at levels A and AA, each
+  with what checks it, its source, and where the core adds to it, if anywhere (this skill's What
+  the core adds, or a section of `ux` or `design`).
+  Read it when asking which check answers for a criterion.
 
 ## Reading the standard
 
-**A rule names its criterion; what the criterion asks is read from the standard,** never from a rule
-here, from memory or from a summary: a paraphrase drifts from what it shortens, and a page it accepts
-fails the standard (digib/wow-core#36). A rule keeps what WCAG doesn't say: which check judges it, and where the
-core asks more, said as the core's own.
+**What a criterion asks is read from the standard,** never from a skill, from memory or from a
+summary: a paraphrase drifts from what it shortens, and a page it accepts fails the standard
+(digib/wow-core#36). A skill names a criterion and says only what WCAG doesn't: which check judges
+it, and what the core adds (What the core adds).
 
 ```bash
 node .agents/skills/accessibility/wcag.ts 2.5.8         # a criterion, as the standard words it
@@ -64,91 +63,33 @@ node .agents/skills/accessibility/wcag.ts 2.5.8 1.4.11  # several
   its days, and where it links an address that names no version (`/TR/WCAG22/`). What wasn't read
   in the session is `carried over`.
 
-## The rules said here
+## What the core adds
 
-### Media and movement
+WCAG's criteria are listed in [criteria.md](criteria.md), each with its check, and read with the
+reader (Reading the standard): never restated here, since the core doesn't interpret the standard.
+Where its words need explaining, its Understanding page explains them; where a product's law reads
+them, the project's own skill cites it (`legal` skill). What follows is only what the core asks
+beside a criterion, named by its number and name: a stricter choice with its reason, or a way of
+meeting it the standard doesn't give. Additions for forms are in the `ux` skill (The interface for
+people), and those the style page draws in the `design` skill (What's seen of accessibility).
 
-- **Recorded video with sound** has captions (1.2.2), and what's only seen is described in its
-  sound: a text saying the same is enough at level A, not at AA (1.2.3, 1.2.5). Recorded audio
-  alone has a transcript, silent video a text or a sound track saying the same (1.2.1). Live video
-  with sound has captions (1.2.4).
-- **Sound that starts by itself** and lasts over 3 seconds can be paused or stopped, or has its
-  own volume (1.4.2).
-- **What moves, blinks or scrolls by itself** for over 5 seconds beside other content, and what
-  updates by itself for any length, can be paused, stopped or hidden, unless the movement is the
-  point (2.2.2). Nothing flashes more than three times a second; the standard also lets a faint
-  flash through, and this rule doesn't (2.3.1).
-
-### Reading and seeing
-
-- **A page says its language,** and a passage in another language says its own, names and terms
-  aside (3.1.1, 3.1.2): each language's page carries that language's code on its root element, and
-  text people wrote carries the language it was written in.
-- **The order in the markup is the order it's read in,** wherever order carries meaning (1.3.2).
-  An instruction never rests on shape, colour, size, place or sound alone: "Buy tickets", not "the
-  green button on the right" (1.3.3).
-- **Text is text,** never a picture of it, a logo aside (1.4.5).
-- **Reflow at 320 CSS px:** nothing is lost and nothing scrolls sideways, except what needs two
-  dimensions (a map, a data table, a video) (1.4.10). It's a check, not a fourth width to design for.
-- **Text resized to 200%** loses nothing, and zooming is never blocked (1.4.4). The same holds when
-  a reader sets the line height to 1.5 times the font size, the space after paragraphs to 2, between
-  letters to 0.12 and between words to 0.16 (1.4.12): no fixed height on what holds text.
-- **Either way up:** a page works in portrait and in landscape, unless one is essential (1.3.4).
-- **What appears on hover or focus** (a tooltip, a submenu) and covers other content can be
-  dismissed without moving the pointer or the focus. It can itself be hovered, and it stays until
-  the pointer or focus leaves, it's dismissed or it no longer holds. What the browser draws
-  itself is aside (1.4.13).
-
-### Keyboard and focus
-
-- **No trap:** focus that enters a part leaves it by keyboard (2.1.2). Here, a dialog closes by
-  Escape and focus returns to what opened it.
-- **Focus moves in the order the page means** (2.4.3), and what has focus is never wholly hidden
-  under a fixed header, a banner or a dialog (2.4.11).
-- **A way past what repeats on every page** (2.4.1). Here, a skip link first on the page, and
-  landmarks.
-- **Focus alone changes nothing:** no page opens and no form is sent when a control takes focus
-  (3.2.1), nor when its value changes, unless the page said so first. A list that navigates has its
-  button (3.2.2).
-- **A one-key shortcut** can be turned off or changed, or works only while its control has focus
-  (2.1.4).
-
-### Pointer
-
-- **Every target meets 2.5.8 Target Size (Minimum)** as the criterion words it, its exceptions
-  included, and as its Understanding page measures a target. It's the floor: a larger target for
-  main actions is the core's own, the `design` skill's.
-- **One tap is enough:** what's done by several fingers, by a traced path or by dragging can also
-  be done by single taps (2.5.1, 2.5.7). An action happens on release, not on press, so it can be
-  called off (2.5.2). What shaking or tilting does a control does too, and the motion can be turned
-  off (2.5.4). Each holds unless the gesture or the motion is essential to what's done.
-- **A control's name holds the words seen on it,** so a person speaking them reaches it (2.5.3).
-
-### Finding the way
-
-- **Each page has a title saying what it is,** the specific first: "Jazz on the square – Beta"
-  (2.4.2). A heading says what its section holds, a label what its field asks (2.4.6).
-- **More than one way to a page:** the navigation and a search or a sitemap, a step of a process
-  aside (2.4.5).
-- **The same on every page:** the navigation in the same order, the same name for the same thing,
-  help and contact in the same place (3.2.3, 3.2.4, 3.2.6).
-
-### Forms, time and signing in
-
-- **A field asking for a person's own details says its purpose** to the browser (`autocomplete`), so
-  it can be filled in (1.3.5).
-- **An error says how to put it right,** where that's known and safe to say (3.3.3).
-- **Nothing is asked twice in one process:** what was given is filled in or offered to pick,
-  except for security (a password typed again) or where it no longer holds (3.3.7).
-- **Before a commitment** (a legal one, money, changing or deleting a person's data, a test's
-  answers) it can be undone, or it's checked with a chance to correct, or reviewed and confirmed
-  first (3.3.4).
-- **A time limit** can be turned off or set to ten times as long, or the person is warned, with at
-  least 20 seconds to extend it by one simple action, at least ten times. Aside: a real-time
-  event, a limit the activity needs, and one over 20 hours (2.2.1).
-- **Signing in asks no test of memory or puzzle** without another way: a password manager and
-  pasting work (3.3.8).
-- **A status message** (saved, 3 results, an error) is announced without taking focus (4.1.3).
+- **Beside 1.4.4 Resize Text:** zooming is never blocked.
+- **Beside 1.4.5 Images of Text:** a logo is the only image of text; neither of the criterion's
+  exceptions is taken for anything else. Text in a picture can't be translated into the product's other languages
+  (`languages` skill), searched, or read by a scan.
+- **Beside 1.4.12 Text Spacing:** nothing that holds text has a fixed height.
+- **Beside 2.1.2 No Keyboard Trap:** a dialog closes by Escape, and focus returns to what opened it.
+- **Beside 2.3.1 Three Flashes or Below Threshold:** the criterion's second way, a flash below the
+  general flash and red flash thresholds, isn't taken. No test measures those thresholds, and a
+  person judging by eye can count flashes but not measure them.
+- **Beside 2.4.1 Bypass Blocks:** a skip link first on the page, and landmarks.
+- **Beside 2.4.2 Page Titled:** the specific part first: "Jazz on the square – Beta".
+- **Beside 2.4.5 Multiple Ways:** the navigation, and a search or a sitemap.
+- **Beside 2.5.2 Pointer Cancellation:** an action happens on release.
+- **Beside 3.1.2 Language of Parts:** text people wrote carries the language it was written in, kept
+  with the text when it's saved (`languages` skill), since a page can mark only a language the
+  product stored.
+- **Beside 3.2.2 On Input:** a list that navigates has a button.
 
 ## The checks that fail
 
@@ -161,7 +102,7 @@ the skill of the project's testing technology holds the worked check: for Playwr
 2. **Each journey's revealed states** (an open menu, a dialog, a form's errors), scanned once the
    test has opened them: a scan sees only what's on the page at that moment.
 3. **Reflow:** every public page at 320 CSS px, measured as the `testing` skill measures sideways
-   scrolling.
+   scrolling: a check, not a fourth width to design for.
 4. **Each journey by keyboard alone,** the focused element visible at every step.
 5. **Each language's page carrying its own language.**
 6. **Each journey's accessibility tree, as a snapshot:** a change fails the test until it's accepted.
@@ -203,8 +144,8 @@ that state, and the page's to the page as it loads.
 - **A person, at each milestone's end,** goes through the journeys with a real screen reader, in
   each language: quality assurance, or the technical lead where there's none (`sprint` skill,
   Roles). A snapshot is the tree a screen reader is given, not what one says; only this pass hears
-  it. The same pass looks at what only eyes judge: each page at 200%, with the text spacing set,
-  turned the other way up, for colour as the only signal, and for flashing.
+  it. The same pass looks at what only eyes judge: each page as 1.4.4 Resize Text, 1.4.12 Text
+  Spacing, 1.3.4 Orientation, 1.4.1 Use of Color and 2.3.1 Three Flashes or Below Threshold ask.
 
 [criteria.md](criteria.md) says which of the three answers for each criterion.
 
@@ -240,8 +181,8 @@ and in what form, is the project's law, read and cited in the project's own skil
 
 Before its PR, for each page the branch added or changed:
 
-- **Its rules:** [criteria.md](criteria.md) read for what the change touches (media, a form, a
-  menu, a dialog, a sign-in).
+- **Its criteria:** [criteria.md](criteria.md)'s, read with the reader for what the change touches
+  (media, a form, a menu, a dialog, a sign-in), and what the core adds beside them.
 - **The checks pass,** a new state the change reveals scanned; a snapshot's change looked at before
   it's accepted, never updated unseen.
 - **The agent's reading** is in the record, each finding fixed or an issue.

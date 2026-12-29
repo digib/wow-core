@@ -138,33 +138,37 @@ hears elsewhere:
 
 ## The interface for people
 
+WCAG's criteria are the `accessibility` skill's, read with its reader and never restated here: what
+follows a criterion's name is the core's own, beside it.
+
 - **Forms work without scripts** where the stack allows: a plain form posting to the server, the page
   showing the result, redirected after a save. A script improves it, never replaces it; a control only
   for browsers without scripts is hidden by CSS, so the page doesn't jump when the script starts.
 - **Where the stack renders forms in the browser,** the project's own `<project>-ux` skill says so
   once. There the server still checks everything it's sent, the rest of this list holds, and the
   check without scripts is skipped for those forms.
-- **An error is said at its field,** read out with it (`aria-describedby`, `aria-invalid`), and what was
-  typed is kept: nothing is typed twice. The page says at the top that something's wrong, and where.
+- **Beside 3.3.1 Error Identification:** an error is said at its field, read out with it
+  (`aria-describedby`, `aria-invalid`), and what was typed is kept: nothing is typed twice. The page
+  says at the top that something's wrong, and where.
 - **An error tells the person what happened,** in their language, never as a raw exception or a
-  stack trace, and how to put it right where that's known (`accessibility` skill, Forms, time and
-  signing in). Its text is chosen by the error's code, which stays the same when the wording changes.
+  stack trace. Its text is chosen by the error's code, which stays the same when the wording
+  changes.
   One they can't put right also shows a short reference to give to support, who find what happened
   from it.
 - **A request that makes a person wait shows it's pending** where it was started, and the state is
-  cleared on success, on failure and on cancel, never left on; it's announced as a status message
-  (`accessibility` skill, Forms, time and signing in).
-- **Every field has a label;** a group of choices is a `<fieldset>` with a `<legend>`.
+  cleared on success, on failure and on cancel, never left on; it's a status message.
+- **Beside 3.3.2 Labels or Instructions:** a group of choices is a `<fieldset>` with a `<legend>`.
 - **Numbers people type** (prices, amounts) are text fields with `inputmode="decimal"` or `numeric`, so a
   phone shows a number pad and `4,50` and `4.50` both work; never `type="number"`.
 - **Phone first,** at three widths, written here and nowhere else: a phone's (360 px), a tablet's (768)
   and a big screen's (1920). Built at the phone's and checked at all three, every public page by a test
-  (`testing` skill, End-to-end tests); nothing scrolls sideways; every target big enough to tap (`design` skill,
-  Touch targets); inputs at least 16 px, or phones zoom in on focus.
-- **Accessible beyond what's seen:** semantic HTML first, ARIA only where it's needed; everything usable
-  by keyboard; headings in order; links that say where they go; every image's alt text. Tests and
-  scripts find elements by role and name, as a screen reader does, not by styling classes. The level
-  aimed at, and the checks that show it, are the `accessibility` skill's.
+  (`testing` skill, End-to-end tests); nothing scrolls sideways; targets as the `design`
+  skill says (What's seen of accessibility); inputs at least 16 px, or phones zoom in on focus.
+- **Beside 1.3.1 Info and Relationships and 4.1.2 Name, Role, Value:** semantic HTML first, ARIA
+  only where it's needed, and headings in order.
+- **Found by role and name:** tests and scripts find elements by role and name, as a screen reader
+  does, not by styling classes. The level aimed at, and the checks that show it, are the
+  `accessibility` skill's.
 - **Every one of the product's languages** (`WOW.md`'s `languages: ui`): each text people read is
   in all of them, as the `languages` skill says.
 - **Things' addresses** are `<slug>-<short id>` (`/events/summer-jazz-k3f9`): the id decides which
