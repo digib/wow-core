@@ -1,10 +1,11 @@
 // accessibility's criteria.md against the standard's own list, so no criterion at levels A and AA is
-// left without a home and a check; SKILL.md saying each rule criteria.md gives it; and
+// left without a check or a source; what the core adds beside a criterion, in accessibility, ux and
+// design, where criteria.md says and restating none of it; and
 // check-accessibility.ts on a made-up record that passes (tests/fixtures/accessibility/), on copies each
 // breaking one rule, and on the template as a project copies it.
 /**
  * @userStory Story 12: A page judged by the skill passes WCAG's criteria as the standard states them
- * @covers AC.12.1.1 AC.12.1.2 AC.12.1.3 AC.12.2.6
+ * @covers AC.12.1.1 AC.12.1.2 AC.12.1.3 AC.12.1.4 AC.12.1.5 AC.12.1.6 AC.12.1.7 AC.12.2.6
  */
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -29,20 +30,22 @@ const STANDARD = {
   AA: '1.2.4 1.2.5 1.3.4 1.3.5 1.4.3 1.4.4 1.4.5 1.4.10 1.4.11 1.4.12 1.4.13 2.4.5 2.4.6 2.4.7 2.4.11 2.5.7 2.5.8 3.1.2 3.2.3 3.2.4 3.3.3 3.3.4 3.3.8 4.1.3',
 };
 const REMOVED = '4.1.1';
-const HOMES = ['accessibility', 'ux', 'design'];
+const SKILLS = ['accessibility', 'ux', 'design'];
 /** What may check a criterion: criteria.md's own list, under "What checks it" */
 const CHECKS = ['scan', 'reflow', 'keyboard', 'language', 'snapshot', 'agent', 'person', 'style page', 'form'];
 
-interface Criterion { number: string; level: string; home: string; checks: string }
+interface Criterion { number: string; name: string; level: string; checks: string; adds: string; source: string }
 
-/** criteria.md's rows: a criterion's number, its level, where its rule is said and what checks it */
+/** criteria.md's rows: a criterion's number and name, its level, what checks it, where the core adds to
+ * it and its source */
 function criteria(): Criterion[] {
   return readFileSync(join(SKILL, 'criteria.md'), 'utf8').split('\n')
     .map((line) => line.split('|').map((cell) => cell.trim()))
     .filter((cells) => /^\d+\.\d+\.\d+ /.test(cells[1] ?? ''))
-    .map((cells) => ({ number: cells[1].split(' ')[0], level: cells[2], home: cells[3], checks: cells[4] }));
+    .map((cells) => ({ number: cells[1].split(' ')[0], name: cells[1].replace(/^\S+ /, ''), level: cells[2], checks: cells[3], adds: cells[4], source: cells[5] ?? '' }));
 }
-const named = (text: string) => [...text.matchAll(/`([a-z-]+)`/g)].map((m) => m[1]);
+/** Where the core adds to a criterion: each skill and section criteria.md names */
+const additions = (r: Criterion) => [...r.adds.matchAll(/`([a-z-]+)` \(([^)]+)\)/g)].map((m) => ({ skill: m[1], section: m[2] }));
 
 test("criteria.md lists the standard's every criterion at A and AA once, at its level, and 4.1.1 as removed", () => {
   const rows = criteria();
@@ -52,15 +55,14 @@ test("criteria.md lists the standard's every criterion at A and AA once, at its 
   assert.deepEqual([...level.keys()].filter((n) => !rows.some((r) => r.number === n)), [], 'missing from criteria.md');
   assert.deepEqual(rows.filter((r) => r.number !== REMOVED && level.get(r.number) !== r.level).map((r) => r.number), [], 'not the standard\'s, or at another level');
   const removed = rows.find((r) => r.number === REMOVED);
-  assert.ok(removed && /removed/i.test(removed.level + removed.home + removed.checks), '4.1.1 is named as removed');
+  assert.ok(removed && /removed/i.test(removed.level), '4.1.1 is named as removed');
 });
 
-test('each criterion has a home among the skills and a check from the list', () => {
+test('each criterion has a check from the list, and the core adds to it in one of the skills or nowhere', () => {
   for (const r of criteria().filter((row) => row.number !== REMOVED)) {
-    const homes = named(r.home);
-    assert.ok(homes.length > 0 && homes.every((h) => HOMES.includes(h)), `${r.number}: its rule is in "${r.home}"`);
     const checks = r.checks.split(',').map((c) => c.trim());
     assert.ok(checks.every((c) => CHECKS.includes(c)), `${r.number}: checked by "${r.checks}"`);
+    assert.ok(r.adds === 'none' || (additions(r).length > 0 && additions(r).every((a) => SKILLS.includes(a.skill))), `${r.number}: the core adds "${r.adds}"`);
   }
 });
 
@@ -70,36 +72,96 @@ function sections(skill: string): Map<string, string> {
   return new Map(parts.slice(1).flatMap((part, i, all) => (i % 2 ? [] : [[part.trim(), all[i + 1]] as const])));
 }
 
-test('each section criteria.md names is there; one of this skill says its criterion by number', () => {
-  const found = new Map(HOMES.map((skill) => [skill, sections(skill)] as const));
-  const own: string[] = [];
-  for (const r of criteria().filter((row) => row.number !== REMOVED)) {
-    for (const [, skill, section] of r.home.matchAll(/`([a-z-]+)` \(([^)]+)\)/g)) {
-      const text = found.get(skill)?.get(section);
-      assert.ok(text !== undefined, `${r.number}: ${skill} has no section "${section}"`);
-      if (skill !== 'accessibility') continue;
-      own.push(r.number);
-      assert.match(text, new RegExp(`(?<![\\d.])${r.number.replaceAll('.', '\\.')}(?![\\d.])`), `${r.number} isn't said under "${section}"`);
-    }
-  }
-  assert.ok(own.length >= 35, `${own.length} rules of its own`);
-});
-
-test("criteria.md's every criterion is read with the reader, on record on the day its source names; no source of WCAG's carried over", () => {
+test("criteria.md's every criterion carries its source, read with the reader and on record on its day; none carried over", () => {
   const text = readFileSync(join(SKILL, 'criteria.md'), 'utf8');
-  const day = /read in wow with the skill's reader \(`wcag\.ts`\) on (\d{4}-\d{2}-\d{2})/.exec(text)?.[1];
-  assert.ok(day, "criteria.md's source names the day its criteria were read");
-  const read = readings(readFileSync(join(wow, READ), 'utf8')).filter((r) => r.source === 'w3c' && r.version === VERSION && r.read === day);
-  assert.deepEqual(criteria().map((r) => r.number).filter((n) => !read.some((r) => r.section === n)), [], `not read on ${day}`);
+  const read = readings(readFileSync(join(wow, READ), 'utf8')).filter((r) => r.source === 'w3c' && r.version === VERSION);
+  for (const r of criteria()) {
+    const [, day, url] = /^read (\d{4}-\d{2}-\d{2}), <(https:\/\/www\.w3\.org\/TR\/2024\/REC-WCAG22-20241212\/#[\w-]+)>$/.exec(r.source) ?? [];
+    assert.ok(day, `${r.number}: its source is "read <day>, <the dated address at the criterion>", not "${r.source}"`);
+    assert.ok(read.some((x) => x.section === r.number && x.url === url && x.read === day), `${r.number}: no reading of ${url} on ${day}`);
+  }
   assert.doesNotMatch(text, /carried over/i);
   assert.doesNotMatch(sections('accessibility').get('The level') ?? '', /carried over/i);
 });
 
+/** Where each skill says what the core adds beside WCAG's criteria: the sections held to naming them
+ * and to restating none */
+const RULES = {
+  accessibility: ['What the core adds'],
+  ux: ['The interface for people'],
+  design: ["What's seen of accessibility", 'Icons, images and the logo'],
+};
+const rules = () => Object.entries(RULES).flatMap(([skill, names]) => names.map((name) => [`${skill} (${name})`, sections(skill).get(name) ?? ''] as const));
+/** accessibility's additions: the criterion each bullet is beside, and its text */
+const beside = () => (sections('accessibility').get('What the core adds') ?? '').split(/^- /m).slice(1)
+  .map((bullet) => ({ number: /^\*\*Beside (\d+\.\d+\.\d+) /.exec(bullet)?.[1] ?? '', text: bullet.replace(/\s+/g, ' ') }));
+
+test('each addition is where criteria.md says, naming its criterion by number and name as the standard words them', () => {
+  const all = criteria().filter((row) => row.number !== REMOVED);
+  for (const r of all) {
+    for (const { skill, section } of additions(r)) {
+      const text = sections(skill).get(section);
+      assert.ok(text !== undefined, `${r.number}: ${skill} has no section "${section}"`);
+      assert.ok(text.replace(/\s+/g, ' ').includes(`${r.number} ${r.name}`), `${skill} (${section}) doesn't name ${r.number} ${r.name}`);
+    }
+  }
+  for (const [where, raw] of rules()) {
+    const text = raw.replace(/\s+/g, ' ');
+    for (const [, number] of text.matchAll(/(?<![\d.])(\d\.\d\.\d+)(?![\d.])/g)) {
+      const r = all.find((row) => row.number === number);
+      assert.ok(r, `${where} names ${number}, no criterion at A or AA`);
+      assert.ok(text.includes(`${number} ${r.name}`), `${where} names ${number} without its name, ${r.name}`);
+      assert.ok(additions(r).some((a) => where === `${a.skill} (${a.section})`), `${where} names ${number}, which criteria.md gives no addition there`);
+    }
+  }
+});
+
+test("accessibility's additions are each beside one criterion, and are the ones criteria.md gives it", () => {
+  const given = criteria().filter((r) => additions(r).some((a) => a.skill === 'accessibility')).map((r) => r.number).sort();
+  const said = beside();
+  assert.deepEqual(said.filter((b) => !b.number).map((b) => b.text), [], 'a bullet beside no criterion');
+  assert.deepEqual(said.map((b) => b.number).sort(), given);
+});
+
+/** The criteria's own measures, as their text words them: a rule naming one restates its criterion.
+ * Only what the core adds is held to it: a check's description (reflow at 320 CSS px) names what it
+ * measures */
+const MEASURES = /\b(?:3|three|5|five|20|twenty) seconds\b|\b(?:three|ten|2|two) times\b|\b(?:4\.5|3):1\b|\b(?:200|400) ?(?:%|percent)|\b(?:256|320|1024|1280) ?CSS\b|(?<![\d.])(?:1\.5|0\.12|0\.16)(?![\d.])|\b20 hours\b|\b24 (?:by|CSS)\b/i;
+
+test("no rule restates its criterion's measures", () => {
+  for (const [where, text] of rules()) {
+    assert.ok(text, `${where} is missing`);
+    assert.doesNotMatch(text, MEASURES, where);
+  }
+});
+
+test("the core's stricter choices are among its additions, each with its reason", () => {
+  const names = new Map(criteria().map((r) => [r.number, r.name] as const));
+  for (const [number, what, why] of [['1.4.5', /a logo is the only image of text/, /translated/], ['2.3.1', /thresholds, isn't taken/, /No test measures/]] as const) {
+    const bullet = beside().find((b) => b.number === number);
+    assert.ok(bullet, `${number}: not among What the core adds`);
+    assert.ok(bullet.text.includes(`${number} ${names.get(number)}`), `${number}: its bullet doesn't name it`);
+    assert.match(bullet.text, what, `${number}: the core's choice isn't said`);
+    assert.match(bullet.text, why, `${number}: its reason isn't said`);
+  }
+});
+
 test("2.5.8's rule names its criterion and leaves what it asks to the reader, saying what's the core's own", () => {
-  const rule = (sections('accessibility').get('Pointer') ?? '').split(/^- /m).find((bullet) => bullet.includes('2.5.8')) ?? '';
+  const rule = (sections('design').get("What's seen of accessibility") ?? '').split(/^- /m).find((bullet) => bullet.includes('2.5.8')) ?? '';
   assert.match(rule, /2\.5\.8 Target Size \(Minimum\)/);
   assert.doesNotMatch(rule, /\b24\b|circle|bounding box|overlap|Spacing|Equivalent|Inline|User Agent|Essential|sentence|line height|slider/i, "the criterion's own wording");
-  assert.match(rule, /the core's own/);
+  assert.match(rule, /^\*\*Beside 2\.5\.8 Target Size \(Minimum\):\*\*/);
+  assert.match(rule, /the core's own/i);
+});
+
+test('the standard and the core apart: a criterion is named only to lead what the core adds beside it', () => {
+  for (const [where, text] of rules()) {
+    for (const bullet of text.split(/^- /m).slice(1)) {
+      const lead = /^\*\*Beside [^*]+:\*\*/.exec(bullet)?.[0] ?? '';
+      const rest = bullet.slice(lead.length);
+      assert.doesNotMatch(rest, /(?<![\d.])\d\.\d\.\d+(?![\d.])/, `${where}: a criterion named outside a "Beside" lead: ${bullet.split('\n')[0]}`);
+    }
+  }
 });
 
 const TODAY = '2026-12-13';

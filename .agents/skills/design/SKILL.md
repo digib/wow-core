@@ -1,6 +1,6 @@
 ---
 name: design
-description: How the product looks and holds together visually - tokens rather than one-off values (every colour a step of a scale, every theme defined together), an organisation's given colours, type and logo as the scales' fixed points, type, spacing and section types, the widths designed for, shared components with variants named by what they're for, the style page that draws every one with made-up data in each theme and language (its screenshots a test, every component on it or named as left off), contrast computed and tested at 4.5:1, visible focus, touch targets, icons, images and the logo, and a sketch on the issue before a new page or pattern. Not what to build (the principles skill) or how people use it (ux). Use when styling a page or component, choosing a colour, size or spacing, adding a token, a component, an icon or an image, taking in a brand's visual identity, working on dark mode, the style page or its screenshots, checking contrast, or designing a new page or pattern.
+description: How the product looks and holds together visually - tokens rather than one-off values (every colour a step of a scale, every theme defined together), an organisation's given colours, type and logo as the scales' fixed points, type, spacing and section types, the widths designed for, shared components with variants named by what they're for, the style page that draws every one with made-up data in each theme and language (its screenshots a test, every component on it or named as left off), contrast computed and tested against WCAG's criteria, visible focus, touch targets, icons, images and the logo, and a sketch on the issue before a new page or pattern. Not what to build (the principles skill) or how people use it (ux). Use when styling a page or component, choosing a colour, size or spacing, adding a token, a component, an icon or an image, taking in a brand's visual identity, working on dark mode, the style page or its screenshots, checking contrast, or designing a new page or pattern.
 ---
 
 # Design
@@ -110,26 +110,26 @@ components its pages use, so what it shows is what they show.
 
 ## What's seen of accessibility
 
-What the style page shows of it; the rest is the `accessibility` skill's.
+What the style page shows of it; the rest is the `accessibility` skill's. WCAG's criteria are read
+with that skill's reader, never restated here: what follows is the core's own, beside the criterion
+it names.
 
-- **Text on its background at least 4.5:1, computed, never eyeballed** (3:1 for large text and for an
-  icon or a border that carries meaning): each pair in use is on the style page with its ratio, and a
-  test fails below it in each theme. A new pair joins the test's list.
-- **Visible focus** on everything that takes it, the same ring everywhere, by token, and never wholly
-  hidden by what the page keeps on top, a fixed header or a banner (`accessibility` skill, Keyboard and
-  focus).
-- **Touch targets:** 44 by 44 CSS px for main actions, the core's own, a button's size variant rather
-  than a height of its own; every other target meets 2.5.8 Target Size (Minimum) (`accessibility`
-  skill, Pointer); space between links in a row.
-- **Colour is never the only signal:** a status has its words, an error its text and icon, a link its
+- **Beside 1.4.3 Contrast (Minimum) and 1.4.11 Non-text Contrast:** contrast computed, never
+  eyeballed: each pair in use is on the style page with its ratio, and a test fails a pair below its
+  criterion's ratio in each theme. A new pair joins the test's list.
+- **Beside 2.4.7 Focus Visible:** the same ring everywhere, by token.
+- **Beside 2.5.8 Target Size (Minimum):** main actions are 44 by 44 CSS px, the core's own size and
+  not WCAG's, since they're the ones people tap most, often one-handed on a phone. It's a button's
+  size variant rather than a height of its own; links in a row have space between them.
+- **Beside 1.4.1 Use of Color:** a status has its words, an error its text and icon, a link its
   underline in running text.
 
 ## Icons, images and the logo
 
 - **One icon set,** at one size beside text and in its colour, hidden from screen readers where a word
-  says the same; an icon alone has an accessible name.
+  says the same.
 - **Images at set ratios and sizes** (a hero, a card, a thumbnail), cut around a focus point, served at
-  the sizes the widths need, each with its alt text (`ux` skill).
+  the sizes the widths need.
 - **The logo's versions** (on light, on dark, one colour, the app icon) and where each goes, all on the
   style page; a provisional logo says so until a designer's replaces it.
 

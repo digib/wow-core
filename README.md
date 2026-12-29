@@ -32,7 +32,7 @@ the organisation's features, and Digib's own projects run on it.
 | [adoption](.agents/skills/adoption/SKILL.md) | Taking wow into a project and keeping it current |
 | [ux](.agents/skills/ux/SKILL.md) | User stories, journeys, feedback, the interface for people |
 | [design](.agents/skills/design/SKILL.md) | How the product looks: tokens, components, contrast |
-| [accessibility](.agents/skills/accessibility/SKILL.md) | WCAG 2.2 at level AA: every criterion's home, the checks that fail, the record |
+| [accessibility](.agents/skills/accessibility/SKILL.md) | WCAG 2.2 at level AA: each criterion's check, what the core adds, the checks that fail, the record |
 | [privacy](.agents/skills/privacy/SKILL.md) | Personal data and the GDPR |
 | [legal](.agents/skills/legal/SKILL.md) | What a team must follow, read from its source and cited, and checked |
 | [ownership](.agents/skills/ownership/SKILL.md) | Who owns and answers for each piece of data |

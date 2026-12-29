@@ -5,8 +5,8 @@ description: What WCAG 2.2 asks of a page, as the accessibility skill says it
 # Accessibility
 
 What a product's pages are checked against so people can use them whatever their sight, hearing,
-hands or device: held by the `accessibility` skill, each criterion at levels A and AA given a home
-and a check in its `criteria.md`, read from WCAG 2.2 with its reader (`wcag.ts`). The criteria below
+hands or device: held by the `accessibility` skill, each criterion at levels A and AA listed with
+its check and its source in its `criteria.md`, read from WCAG 2.2 with its reader (`wcag.ts`). The criteria below
 name the standard's criterion rather than restate it: what it asks is read from the Recommendation
 the skill cites.
 
@@ -18,13 +18,23 @@ the skill cites.
 away by a rule laxer than the criterion
 
 - [x] `AC.12.1.1` Every WCAG 2.2 criterion at levels A and AA is listed once in `criteria.md` at its
-  level, with its home among `accessibility`, `ux` and `design` and a check from its list, and each
-  one `accessibility` holds is named by number in its section
+  level, with a check from its list and where the core adds to it, if anywhere, among
+  `accessibility`, `ux` and `design`
 - [x] `AC.12.1.2` The rule for 2.5.8 Target Size (Minimum) names its criterion and leaves what it asks
   to the reader: none of the criterion's own wording (its size, its spacing circle, its exceptions)
   is restated, and what the rule keeps is what the standard doesn't say
 - [x] `AC.12.1.3` Where the rule for 2.5.8 goes further than its criterion, it says that's the core's
   own choice
+- [x] `AC.12.1.4` Each criterion's row in `criteria.md` carries its source: the dated Recommendation's
+  address at the criterion, the day it was read and `read`, with a reading on record on that day
+- [x] `AC.12.1.5` What the core adds beside a criterion is in the section `criteria.md` gives, naming
+  the criterion by its number and its name as the standard words them, as the lead of what's added
+  beside it and nowhere else in those sections; they name no criterion `criteria.md` doesn't give
+  them
+- [x] `AC.12.1.6` No rule restates what its criterion asks: none of the criteria's own measures (a
+  duration, a ratio, a size, a spacing, a count) is in a rule
+- [x] `AC.12.1.7` The core's stricter choices, beside 1.4.5 and 2.3.1, are among what the core adds,
+  each with its reason
 
 ### Reading the standard
 
