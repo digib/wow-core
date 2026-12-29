@@ -356,7 +356,7 @@ test("the default branch is the remote's HEAD where it has one", () => {
 });
 
 const outside = /reaches outside the repository \(.+\): delete only within it or the temp directory, or ask the person to run it$/m;
-const unchecked = /can't be checked before the command runs \(a variable, ~user, \$\(…\), a brace, or a glob that can reach outside the root\): write the literal path$/m;
+const unchecked = /can't be checked before the command runs \(a variable, ~user, \$\(…\), a brace or a parenthesis, a glob outside the root or one that can match it, or a cd into a glob before it\): write the literal path$/m;
 
 test('rm -rf, git clean -f and git reset --hard reaching outside the root are refused, ~ and absolute paths included', () => {
   for (const command of [

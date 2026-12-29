@@ -29,7 +29,7 @@ taken skill's gate refuses ([A skill's gate](#a-skills-gate)). It refuses `rm -r
 delete another project's checkout; within the root they pass, and so does the temp directory, where a
 session keeps its scratch files. `rm -rf` of the root itself, or a directory holding it, is refused,
 and so is a path the gate can't read before the shell expands it (a variable, `~user`, `$(…)`, a brace
-such as `{a,b}`, a glob outside the root, or one that can match the root, as `../*` and `*/..` can
+such as `{a,b}`, a parenthesis such as zsh's `*(N)`, a glob outside the root, or one that can match the root, as `../*` and `*/..` can
 even where the temp directory holds the checkout, and a `cd` into a glob): it asks for the literal path, and so is a link within the root leading outside it.
 Like the deny rules below, it reads the command's text and stops a slip, not a way round it
 (`find -delete`, `xargs`, a script). It also refuses an agent's edit of a file the sync wrote, one the project's `.wow/version`

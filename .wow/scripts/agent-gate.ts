@@ -270,7 +270,7 @@ interface Word { value: string; expands: boolean; glob: boolean; tilde: boolean 
  * the repository's root (digib/wow#220): another checkout, ~ or / are never a session's to delete. Within the
  * root they pass, and so does the temp directory, where a session keeps its scratch files; rm -rf of
  * the root itself, or a directory holding it, doesn't. A path the gate can't read before the shell
- * expands it (a variable, ~user, $(…), a brace, a glob that can reach outside the root) is refused, saying so. Each command is
+ * expands it (a variable, ~user, $(…), a brace or a parenthesis, a glob outside the root or one that can match it, a cd into a glob before it) is refused, saying so. Each command is
  * read where the shell runs it, from the directory a `cd` before it in the same command left. */
 function deletesOutside(command: string, cwd: string, root: string): string[] {
   const problems: string[] = [];
@@ -386,7 +386,7 @@ function outside(said: string, root: string): string {
 }
 
 function unchecked(said: string): string {
-  return `${said} can't be checked before the command runs (a variable, ~user, $(…), a brace, or a glob that can reach outside the root): write the literal path`;
+  return `${said} can't be checked before the command runs (a variable, ~user, $(…), a brace or a parenthesis, a glob outside the root or one that can match it, or a cd into a glob before it): write the literal path`;
 }
 
 /** A command's words as the shell splits them, each with what the gate can't know of it */
