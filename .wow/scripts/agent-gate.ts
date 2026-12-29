@@ -21,7 +21,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, matchesGlob, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { problems as bodyProblems, type Key, keysOf, reviews, sections, titleProblem } from './check-message.ts';
 import { setting, type Settings, settings } from './front-matter.ts';
@@ -305,6 +305,15 @@ function deletesOutside(command: string, cwd: string, root: string): string[] {
     return real(resolve(from ?? '/', path));
   };
 
+  /** Whether a glob from its base, a directory holding the root, can match the directory on the way to
+   * it: ../ev* from events can, ../other* can't (#26) */
+  const reaches = (glob: string, base: string): boolean => {
+    if (!within(root, base)) return false;
+    const next = root.slice(base === sep ? 1 : base.length + 1).split(sep)[0];
+    const part = glob.slice(glob.slice(0, glob.search(/[*?[]/)).lastIndexOf('/') + 1).split('/')[0];
+    return matchesGlob(next, part.replace(/\[\^/g, '[!'));
+  };
+
   // The commands are cut where the shell separates them, never at a ; or && in quoted text or a heredoc
   const cuts = [...masked.matchAll(/&&|\|\|?|;|\n/g)];
   const parts = cuts.map((cut, k) => shown.slice(k ? cuts[k - 1].index + cuts[k - 1][0].length : 0, cut.index));
@@ -339,7 +348,7 @@ function deletesOutside(command: string, cwd: string, root: string): string[] {
         const path = where(arg, dir);
         // A glob matches only within what's before it: rm -rf * at the root leaves the root and .git,
         // but rm -rf ../* can match the root, even where the temp directory holds it (#26)
-        if (path === null || (arg.glob && (!allowed(path) || within(root, path)))) problems.push(unchecked(said));
+        if (path === null || (arg.glob && (!allowed(path) || reaches(arg.value, path)))) problems.push(unchecked(said));
         else if (arg.glob) continue;
         else if (path === root || within(root, path)) problems.push(`${said} removes the repository's root (${root}) with it: delete what's within it, or ask the person to run it`);
         else if (!allowed(path)) problems.push(outside(said, root));
