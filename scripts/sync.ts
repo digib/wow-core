@@ -30,7 +30,9 @@
 // there is new, for the project to weigh before it's taken or skipped. Sync never deletes: a file wow
 // no longer ships is named, for the project to remove; a folder wow moved (a renamed skill) is taken at
 // its new path, a skip of the old one still holding. What it wrote, and from which commit of wow, it
-// records in .wow/version.
+// records in .wow/version. The product's other repositories, WOW.md's `repos:`, are checked: each clone there
+// and its origin that repository, its WOW.md at origin/HEAD compared where it plans on the same Project; each
+// one listed is opened to each coding agent as its adapter says, an agent with no way named (#217).
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -38,7 +40,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { type Adapter, adapter, codingAgents } from '../.wow/scripts/coding-agents.ts';
 import { releasedIn } from '../.wow/scripts/commits.ts';
 import { problems } from '../.wow/scripts/check-message.ts';
-import { ciOn, list, setting } from '../.wow/scripts/front-matter.ts';
+import { ciOn, list, parse as parseFront, setting } from '../.wow/scripts/front-matter.ts';
+import { differences, repos, siblingWow, unreadable } from '../.wow/scripts/repos.ts';
 import { content, isSkipped, recorded as recordedIn, STAMP } from '../.wow/scripts/gates.ts';
 import { changes, releaseNotes } from '../.wow/scripts/release-notes.ts';
 import { parse as parseCore, RECORD as CORE } from '../.wow/scripts/core.ts';
@@ -277,6 +280,25 @@ export function withGateHooks(settings: Settings, groups: Group[]): Settings {
   return { ...settings, hooks: { ...settings.hooks, PreToolUse: list } };
 }
 
+/** The list at a path of keys in an agent's settings (its adapter's `directories`); empty where there's none */
+export function listAt(settings: Record<string, unknown>, keys: string[]): unknown[] {
+  const value = keys.reduce<unknown>((at, k) => at && typeof at === 'object' && !Array.isArray(at) ? (at as Record<string, unknown>)[k] : undefined, settings);
+  return Array.isArray(value) ? value : [];
+}
+
+/** The settings with the list at a path of keys replaced, the key removed where it's empty, the rest as it was */
+export function withList(settings: Record<string, unknown>, keys: string[], list: unknown[]): Record<string, unknown> {
+  const result = structuredClone(settings);
+  const parent = keys.slice(0, -1).reduce<Record<string, unknown>>((at, k) => {
+    if (!at[k] || typeof at[k] !== 'object' || Array.isArray(at[k])) at[k] = {};
+    return at[k] as Record<string, unknown>;
+  }, result);
+  const key = keys.at(-1) as string;
+  if (list.length) parent[key] = list;
+  else delete parent[key];
+  return result;
+}
+
 /** A package manifest at a project's root: a project with code, whose dependencies go stale (digib/wow#180) */
 const MANIFESTS = ['package.json', 'pyproject.toml', 'requirements.txt', 'Gemfile', 'go.mod', 'Cargo.toml', 'composer.json',
   'pom.xml', 'build.gradle', 'build.gradle.kts'];
@@ -451,6 +473,11 @@ async function main(): Promise<number> {
     console.error((error as Error).message);
     return 2;
   }
+  let listed: Map<string, string>;
+  try { listed = repos(join(target, 'WOW.md')); } catch (error) {
+    console.error((error as Error).message);
+    return 2;
+  }
   const taken = new Set([...recorded.keys()].map(unit));
   const stateOf = (f: string, have: string, want: string, was: string) => have === want ? 'current'
     : !have && !taken.has(unit(f)) ? 'new' // never synced here: a decision, not an update
@@ -574,6 +601,85 @@ async function main(): Promise<number> {
         }
       } else newLock.push(`${recorded.get(SETTINGS) ?? ''}  ${SETTINGS}`);
     }
+  }
+
+  // The product's other repositories (#217): each clone checked, never taken for an empty repository; its
+  // WOW.md, as its origin/HEAD has it, compared with this one's where both name one Project; and each one
+  // listed opened to each coding agent as its adapter says, whether or not it's cloned on this machine, so
+  // the settings are the same for everyone; the project's own entries kept, and recorded as the sync's
+  // only what it added
+  const paths = [...listed.values()];
+  const here = { data: existsSync(join(target, 'WOW.md')) ? parseFront(readFileSync(join(target, 'WOW.md'), 'utf8')).data : new Map(), text: '', from: 'file' as const, note: '' };
+  const project = here.data.get('project');
+  for (const [name, path] of listed) {
+    const why = unreadable(target, name, path);
+    if (why) {
+      console.log(`unread    ${name}: can't be read, ${why}`);
+      status = 1;
+      continue;
+    }
+    const sibling = siblingWow(resolve(target, path));
+    if ('why' in sibling) {
+      console.log(`unread    ${name}'s WOW.md: can't be read, ${path} ${sibling.why}`);
+      status = 1;
+    } else if ('none' in sibling) console.log(`read only ${name}: no WOW.md at its origin/HEAD`);
+    else {
+      try {
+        const there = { data: parseFront(sibling.text).data, text: sibling.text, from: 'file' as const, note: '' };
+        if (!project || there.data.get('project') !== project) console.log(`read only ${name}: not on this one's Project`);
+        else {
+          for (const difference of differences(here, there)) {
+            console.log(`differs   ${name}'s WOW.md at origin/HEAD: ${difference}`);
+            status = 1;
+          }
+        }
+      } catch (error) {
+        console.log(`differs   ${name}'s WOW.md at origin/HEAD doesn't read: ${(error as Error).message}`);
+        status = 1;
+      }
+    }
+  }
+  const opened = new Map(lock.filter((l) => l.startsWith('opened ')).map((l) => {
+    const [, file, list] = /^opened (\S+) (.*)$/.exec(l) ?? [];
+    try { return [file, JSON.parse(list) as string[]] as const; } catch { return [file, [] as string[]] as const; }
+  }));
+  // One directory however it's written, ../infra/ as ../infra
+  const same = (a: unknown) => (b: unknown) => String(a).replace(/\/+$/, '') === String(b).replace(/\/+$/, '');
+  const listedHere = (p: unknown) => paths.some(same(p));
+  for (const one of adapters.values()) {
+    const way = one.directories;
+    if (!way) {
+      if (paths.length) console.log(`agents    ${one.name}'s adapter says nothing of opening other directories: its sessions may not reach ${paths.join(', ')}`);
+      continue;
+    }
+    if ('instead' in way) {
+      if (paths.length) console.log(`agents    ${way.instead(paths)}`);
+      continue;
+    }
+    const was = opened.get(way.settings) ?? [];
+    // Kept as it was where the settings aren't read now, so what the sync added is still known as its own
+    const keep = () => { if (was.length) newLock.push(`opened ${way.settings} ${JSON.stringify(was)}`); };
+    if (!paths.length && !was.length) continue;
+    if (isSkipped(way.settings, skips)) { console.log(`skipped   ${way.settings}'s directories (WOW.md)`); keep(); continue; }
+    const path = join(target, way.settings);
+    let settings: Record<string, unknown> = {};
+    try { if (existsSync(path)) settings = JSON.parse(readFileSync(path, 'utf8')); } catch { keep(); continue; } // named invalid above
+    const before = listAt(settings, way.key);
+    const gone = was.filter((p) => !listedHere(p));
+    const own = before.filter((p) => !gone.some(same(p)));
+    const added = paths.filter((p) => !own.some(same(p)));
+    const after = [...own, ...added];
+    const ours = [...was.filter(listedHere), ...added];
+    if (ours.length) newLock.push(`opened ${way.settings} ${JSON.stringify(ours)}`);
+    if (JSON.stringify(after) === JSON.stringify(before)) continue;
+    if (mode === '--check') {
+      console.log(`behind    ${way.settings} (the product's other repositories: ${paths.join(', ') || 'none'})`);
+      status = 1;
+      continue;
+    }
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `${JSON.stringify(withList(settings, way.key, after), null, 2)}\n`);
+    console.log(`opened    ${way.settings}: ${paths.join(', ') || 'none'}${gone.length ? `, no longer ${gone.join(', ')}` : ''}`);
   }
 
   // Each listed technology's and place's README.md, read in wow and never copied: what it assumes and

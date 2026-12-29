@@ -12,6 +12,10 @@ const adapter: Adapter = {
   settings: ['.claude/settings.json'],
   // Claude Code reads skills from .claude/skills/, wow's are in .agents/skills/
   links: { '.claude/skills': '../.agents/skills' },
+  // The product's other clones, by their paths from the project, which Claude Code resolves against the
+  // directory it starts in; its deny rules of a bare file name anchor at each of them from 2.1.325
+  // (https://code.claude.com/docs/en/permissions, read 29 December 2026; digib/wow-core#217)
+  directories: { settings: '.claude/settings.json', key: ['permissions', 'additionalDirectories'] },
   action(input) {
     const { tool_name: tool = '', tool_input: { command = '', file_path: file = '' } = {}, cwd = '.' } = input as Input;
     if (tool === 'Edit' || tool === 'Write') return { kind: 'edit', files: file ? [file] : [], cwd };

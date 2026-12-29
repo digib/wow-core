@@ -1,6 +1,7 @@
 // The YAML front matter of a Markdown file (a skill's SKILL.md, a project's WOW.md), read as wow writes
 // it: `key: value` with plain, "double" or 'single' quoted strings and # comments; lists in block
-// (`  - item`) or flow (`[a, b]`) style; one level of map (`metadata:` and `  key: value`). A folded or
+// (`  - item`) or flow (`[a, b]`) style; one level of map (`metadata:` and `  key: value`, a key an owner/name
+// and a value empty too, as `repos:` has them). A folded or
 // literal block (`>`, `|`) is kept as its indicator, not read, so a check can name it. Anything else is
 // refused with its line, rather than read wrongly. Used by the skills' and stories' checks and sync.ts.
 // The gate and git's hooks read WOW.md through settings(), which never throws (GH-5).
@@ -78,14 +79,25 @@ export function parse(text: string): Parsed {
       // A block list or a map under it, or nothing
       const items: string[] = [];
       const map: { [key: string]: string } = {};
+      let indent = '';
       while (i + 1 < end && /^\s+\S/.test(lines[i + 1])) {
         const nested = lines[++i];
         if (nested.trimStart().startsWith('#')) continue;
+        // One level only: a line indented otherwise than the first is a deeper map's, refused, never flattened
+        const at = /^\s*/.exec(nested)?.[0] ?? '';
+        indent ||= at;
+        if (at !== indent) throw new Error(`line ${i + 1}: under ${key}, only - items or key: value pairs, not both or deeper`);
         const item = /^\s+-\s+(.*)$/.exec(nested);
-        const pair = /^\s+([A-Za-z0-9_-]+):\s+(.*)$/.exec(nested);
+        // A key may be a repository's owner/name (repos:, digib/wow-core#217), and its value empty for a default
+        const pair = /^\s+([A-Za-z0-9_./-]+):(?:\s+(.*))?$/.exec(nested);
         if (item && !Object.keys(map).length) items.push(scalar(item[1], i + 1));
-        else if (pair && !items.length) map[pair[1]] = scalar(pair[2], i + 1);
-        else throw new Error(`line ${i + 1}: under ${key}, only - items or key: value pairs, not both or deeper`);
+        else if (pair && !items.length) {
+          if (pair[1] in map) throw new Error(`line ${i + 1}: ${pair[1]} twice under ${key}`);
+          const value = scalar(pair[2] ?? '', i + 1);
+          // YAML reads these as null, which wow never writes: an agent's parser and this one would disagree
+          if (/^(~|null|Null|NULL)$/.test(value)) throw new Error(`line ${i + 1}: ${value} under ${key} is YAML's null; leave the value empty`);
+          map[pair[1]] = value;
+        } else throw new Error(`line ${i + 1}: under ${key}, only - items or key: value pairs, not both or deeper`);
       }
       data.set(key, items.length ? items : Object.keys(map).length ? map : '');
     }

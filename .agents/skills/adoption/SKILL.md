@@ -184,6 +184,9 @@ coding agent `WOW.md`'s `coding-agents:` names, through that agent's adapter (Cl
 names none); a project's own rule goes in `scripts/gate.local.ts`. What each refuses, what holds under
 any agent and what only the gate guards: [gate.md](gate.md).
 
+**The product's other repositories,** `WOW.md`'s `repos:`, are checked by the sync and opened to each
+coding agent as its adapter says: [repos.md](repos.md).
+
 **`.wow/` is wow's:** its scripts (`.wow/scripts/`, ES modules by their own `package.json`,
 `documentation` skill), the coding agents' adapters (`.wow/coding-agents/`) and the sync's record (`.wow/version`), nothing the project edits; a
 project's own file never goes there, an extension of wow's included. What wow syncs stays outside it only where a tool reads it from a fixed place: the skills in `.agents/skills/`, where

@@ -1,5 +1,5 @@
 ---
-description: What setting up GitHub for a project makes, what it says is still to do by hand, and what it never changes
+description: What setting up GitHub for a project makes, what it says is still to do by hand, and what it never changes; and the product's other repositories, checked and opened to sessions
 ---
 
 # Setting up GitHub
@@ -7,7 +7,8 @@ description: What setting up GitHub for a project makes, what it says is still t
 `setup-github.ts` sets up a project's repository and its Project on GitHub once, and again after a
 sync brings something new (`adoption` skill, github.md). It reads before it writes, makes only what's
 missing, and names what it leaves to be done by hand, with where. What GitHub's APIs make
-of a Project, and what's still done in its pages, is `issues`' project.md.
+of a Project, and what's still done in its pages, is `issues`' project.md. The product's other
+repositories, named in `WOW.md`, are checked and opened to the coding agent's sessions by the sync.
 
 ## Story 7: The repository is set up by one script
 
@@ -69,3 +70,29 @@ by Priority, and only a few steps are left to do by hand
 - [x] `AC.8.1.10` `adoption`'s github.md says how the organisation admin makes the Project before the
   setup, in the organisation's Projects page or by `gh project create`, and names it in `WOW.md`'s
   `project:`; the setup makes no Project
+
+## Story 14: A session reads the product's other repositories
+
+**As a** developer, working on a product whose code, business issues or servers are in several
+repositories  
+**I want to** name the product's other repositories once in `WOW.md`, and have the sync check each
+clone and open it to the coding agent's sessions  
+**So that** a session reads every repository the work spans, and a clone that's missing or of another
+repository is said, never read as an empty one
+
+- [x] `AC.14.1.1` `WOW.md`'s `repos:` maps each of the product's other repositories, by `owner/name`,
+  to its clone's path from this repository, `../<name>` where no path is written; an entry that isn't
+  an `owner/name` stops the sync, and a line the parser can't read never weakens the gate
+- [x] `AC.14.1.2` `sync.ts --check` names each listed repository whose clone can't be read (none at
+  its path, not a repository, or its `origin` another repository's, by SSH, HTTPS or with `.git`) and
+  exits 1; one is never taken for an empty repository
+- [x] `AC.14.1.3` `sync.ts --check` reads each clone's `WOW.md` as its `origin/HEAD` has it; among
+  those naming this one's `project:`, it names where their `repos:` sets (each counting itself),
+  `sprint` and `roles` differ from this one's and exits 1; a clone with no `WOW.md` is named read only
+- [x] `AC.14.1.4` The sync opens each listed clone to each coding agent `WOW.md` names, as its
+  adapter says, by its path from this repository, cloned on this machine or not, so the settings are
+  the same on every machine: merged into the agent's list of directories where its settings have one,
+  the project's own entries kept and one the sync added that's no longer listed removed; where they
+  have none, what its users do instead is named
+- [x] `AC.14.1.5` For each agent whose adapter opens the clones, a test shows that wow's deny rules
+  for it reach the files there, or its adapter's `README.md` says they don't

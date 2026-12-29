@@ -24,6 +24,10 @@ export interface Adapter {
   settings: string[];
   /** Links the sync makes where nothing is there yet, each path with where it leads */
   links?: Record<string, string>;
+  /** How the agent's sessions reach the product's other clones (WOW.md's `repos:`, digib/wow-core#217): a list in one of
+   * its settings files, by its keys' path, which the sync merges their paths into, the project's own
+   * entries kept; or, where its settings have no such list, what its users do instead, given the paths */
+  directories?: { settings: string; key: string[] } | { instead(paths: string[]): string };
   /** The agent's hook input, parsed from its JSON, as the gate reads it */
   action(input: unknown): Action;
 }

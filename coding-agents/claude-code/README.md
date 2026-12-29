@@ -40,6 +40,15 @@ the page named, read on 13 December 2026.
   documented; its name is the one the VS Code extension's `claude-vscode` server gave a session that
   day, and the rule took it out of that session once added. Renamed, it's offered again with no
   warning. The project's own settings stay beside wow's entries.
+- **The product's other clones,** `WOW.md`'s `repos:` (`adoption`'s repos.md): merged into
+  `.claude/settings.json`'s `permissions.additionalDirectories` by their paths from the project, which
+  Claude Code resolves against the directory it starts in. It applies them only once the person has
+  trusted the project, and wow's deny rules of a bare file name (`Read(.env)`) or a home directory's
+  path reach the files there from Claude Code 2.1.325
+  ([permissions](https://code.claude.com/docs/en/permissions), read 29 December 2026; tried under
+  2.1.358, digib/wow-core#217). Every listed path is written, cloned on the machine or not, so the
+  file is the same for everyone: Claude Code passes over one that isn't there without a word (tried
+  under 2.1.358; its docs don't say), and the sync names that clone `unread` on that machine.
 - **`.claude/skills`,** a link to `.agents/skills`, where Claude Code reads skills.
 - **`.wow/coding-agents/claude-code/`:** this adapter, from which the gate reads Claude Code's input.
 

@@ -13,6 +13,13 @@ interface Input { tool_name?: string; tool_input?: { command?: string | string[]
 const adapter: Adapter = {
   name: 'Codex',
   settings: ['.codex/hooks.json'],
+  // Its read-only and workspace-write sandboxes read the whole file system, and write only in the
+  // workspace and its writable roots, which a project sets in .codex/config.toml (TOML, not merged here)
+  // or a session with --add-dir (https://learn.chatgpt.com/docs/agent-approvals-security, read 29 December
+  // 2026; digib/wow-core#217)
+  directories: {
+    instead: (paths) => `Codex reads ${paths.join(', ')} already; to edit there, start it with ${paths.map((p) => `--add-dir ${p}`).join(' ')}`,
+  },
   action(input) {
     const { tool_name: tool = '', tool_input: { command = '' } = {}, cwd = '.' } = input as Input;
     const text = Array.isArray(command) ? words(command) : command;
