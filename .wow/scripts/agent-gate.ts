@@ -294,9 +294,12 @@ function deletesOutside(command: string, cwd: string, root: string): string[] {
       path = homedir() + path.slice(1);
     }
     if (word.glob) {
-      // Only what's before the first glob's directory is known, and .* may match ..
+      // Only what's before the first glob's directory is known, and .* may match ..; a .. after a glob
+      // climbs from what it matched, a link's parent among them (#26)
       if (path.split('/').some((part) => /^\.[^/]*[*?[]/.test(part))) return null;
-      path = path.slice(0, path.slice(0, path.search(/[*?[]/)).lastIndexOf('/') + 1) || '.';
+      const known = path.slice(0, path.slice(0, path.search(/[*?[]/)).lastIndexOf('/') + 1);
+      if (path.slice(known.length).split('/').includes('..')) return null;
+      path = known || '.';
     }
     if (!isAbsolute(path) && from === null) return null;
     return real(resolve(from ?? '/', path));
@@ -334,8 +337,9 @@ function deletesOutside(command: string, cwd: string, root: string): string[] {
       for (const arg of args.filter((arg) => !flags.includes(arg) && arg.value !== '--')) {
         const said = `rm -rf ${arg.value}`;
         const path = where(arg, dir);
-        // A glob matches only within what's before it: rm -rf * at the root leaves the root and .git
-        if (path === null || (arg.glob && !allowed(path))) problems.push(unchecked(said));
+        // A glob matches only within what's before it: rm -rf * at the root leaves the root and .git,
+        // but rm -rf ../* can match the root, even where the temp directory holds it (#26)
+        if (path === null || (arg.glob && (!allowed(path) || within(root, path)))) problems.push(unchecked(said));
         else if (arg.glob) continue;
         else if (path === root || within(root, path)) problems.push(`${said} removes the repository's root (${root}) with it: delete what's within it, or ask the person to run it`);
         else if (!allowed(path)) problems.push(outside(said, root));

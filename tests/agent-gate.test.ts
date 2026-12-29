@@ -423,6 +423,25 @@ test("rm -rf of the root itself, or a directory holding it, is refused, and git 
   assert.equal(gate('git clean -fdx .').status, 0);
 });
 
+// A checkout in a directory of the temp directory (a scratch clone, an agent's sandbox), where a glob's
+// base is let through: one that can reach the root is refused before that (#26)
+test('a glob that can reach the root from the temp directory is refused, one within it passes', () => {
+  const clone = join(scratch(), 'events');
+  mkdirSync(join(clone, 'docs'), { recursive: true });
+  git(clone, 'init', '-q', '-b', 'main');
+  writeFileSync(join(clone, 'WOW.md'), '---\nrepo: example/events\n---\n');
+  const gated = (command: string) => node(repo, '.wow/scripts/agent-gate.ts', [], JSON.stringify({ tool_input: { command }, cwd: clone }));
+  for (const command of ['rm -rf ../*', 'rm -rf ../ev*', `rm -rf ${join(clone, '..')}/*`, 'cd docs && rm -rf ../../*', 'rm -rf */..', 'rm -rf docs/*/..']) {
+    const { status, err } = gated(command);
+    assert.equal(status, 2, command);
+    assert.match(err, unchecked, command);
+  }
+  for (const command of ['rm -rf *', 'rm -rf docs/*', `rm -rf ${join(tmpdir(), 'wow-example')}/*`, `rm -rf ${join(clone, '..', '..')}/wow-example/*`]) {
+    const { status, err } = gated(command);
+    assert.equal(status, 0, `${command}\n${err}`);
+  }
+});
+
 test("a path the gate can't read before the shell expands it is refused, saying why", () => {
   for (const command of [
     'rm -rf $DIR',
