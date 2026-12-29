@@ -39,6 +39,12 @@ ci: on                                  # wow-check.yml runs the check on every 
                                         # requiring it; off where the project keeps a workflow of
                                         # its own (its check needs a database, a browser's image),
                                         # with why under Differences (adoption, 3. Sync)
+# repos:                                # the product's other repositories, each owner/name with
+#   example/events-business:            # its clone's path from this one, empty for ../<name>;
+#   example/infra: ../servers           # uncommented where there are any; each of them lists
+                                        # the others, so each list with its own repo: is the same
+                                        # set; the sync checks each clone and opens it to the
+                                        # coding agents (adoption's repos.md)
 cite-private: off                       # on: this repository's records may cite a private one's
                                         # issues, each organisation asked first (issues, Citing
                                         # issues); off: its gate refuses them where it's public
