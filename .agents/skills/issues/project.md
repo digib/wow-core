@@ -93,7 +93,7 @@ Its options, in the order an issue moves through them: Backlog, Ready, In progre
 Each is set by `status.ts`, from the project's root:
 
 ```bash
-node .wow/scripts/status.ts <n> "In progress"                 # its Status, by the option's name
+node .wow/scripts/status.ts <n> "In progress"                 # its Status, by the option's name (and the current sprint, where it's in none)
 node .wow/scripts/status.ts <n> Ready --iteration "Week 45"   # into a sprint: Ready and the iteration
 node .wow/scripts/status.ts <n> Ready --no-iteration          # out of a sprint: Ready, in none
 ```
@@ -125,8 +125,12 @@ reopens that decision.
 
 **Milestones are stages, iterations are sprints.** An issue has one milestone, so a milestone per sprint
 would lose what stage it belongs to. The Project's `Iteration` field holds the sprint an issue is planned
-for, set at the sprint's planning and nowhere else, unless the team puts an issue in this sprint. An issue
+for, set at the sprint's planning and nowhere else, unless the team puts an issue in this sprint, which
+taking it is: set In progress or In review with no iteration, `status.ts` gives it the current one and
+says so, since the sprint's view would otherwise show none of it (digib/wow-core#223). One already in an iteration
+keeps it; one in a later sprint is named, and moves only once the product owner agrees. An issue
 carries both: "Beta, Week 45", or "1.0.0, Sprint 12"; one with no iteration isn't this sprint's. It's
 set with Ready, by its title, in one step (`status.ts <n> Ready --iteration "<title>"`, above). The
 field is the Project's one field of the iteration type, whatever it's named; a Project with two is
-refused by `status.ts` and `plan.ts` alike, since which is the sprint can't be told.
+refused by `status.ts` and `plan.ts` alike, since which is the sprint can't be told; taking an issue
+there sets its Status alone, and says so.

@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // An issue's Status on the Project WOW.md's `project:` names, set by the option's name, and its iteration
 // with it (session, Starting and Finishing; sprint, Planning and Grooming in between; issues, project.md):
-//   node .wow/scripts/status.ts <n> "In progress"                    its Status
+//   node .wow/scripts/status.ts <n> "In progress"                    its Status; taken during a sprint, its sprint too
 //   node .wow/scripts/status.ts <n> Ready --iteration "Week 53"      Ready, in that iteration: brought into a sprint
 //   node .wow/scripts/status.ts <n> Ready --no-iteration             Ready, in none: taken out of a sprint
 // On the current repository's issue, or another's with --repo <owner>/<name>. An issue not on the
 // Project yet is added to it. Status moves only forward, Backlog, Ready, In progress, In review: a move
 // back is skipped and said, except with --no-iteration, since leaving a sprint is meant; Done is
 // refused, being the Project's workflows'. An option outside that order, a project's own, isn't guarded.
+// An issue taken (In progress or In review) with no iteration is put in the current one, so the sprint's
+// view shows it; one in a later iteration is left there and said, since moving it changes the plan (digib/wow-core#223).
 // The iteration field is the Project's one field of that type, whatever it's named (iterationField,
 // which plan.ts shares). It reads before it writes, and writes nothing already so.
 import { execFileSync } from 'node:child_process';
@@ -26,8 +28,19 @@ export const lacks = (options: string[]) => ORDER.filter((name) => !options.some
 
 interface Field {
   __typename?: string; id?: string; name?: string; options?: { id: string; name: string }[];
-  configuration?: { iterations: { id: string; title: string }[] };
+  configuration?: { iterations: Iteration[] };
 }
+interface Iteration { id: string; title: string; startDate?: string; duration?: number }
+
+/** A day as YYYY-MM-DD, in local time, some days after another (plan.ts shares it) */
+export const plus = (date: string, days: number) => {
+  const d = new Date(`${date}T12:00:00`);
+  d.setDate(d.getDate() + days);
+  return d.toLocaleDateString('sv');
+};
+/** Whether an iteration holds the day, YYYY-MM-DD */
+export const current = (it: { startDate?: string; duration?: number }, day: string) =>
+  Boolean(it.startDate && it.duration) && it.startDate! <= day && day < plus(it.startDate!, it.duration!);
 
 /** The Project's one iteration field, or none; a Project with two is refused, since which is the
  * sprint can't be told */
@@ -71,7 +84,7 @@ const graphql = (query: string, vars: Record<string, string>, project: string, w
 
 const PROJECT = `query($owner:String!,$number:Int!){repositoryOwner(login:$owner){... on ProjectV2Owner{projectV2(number:$number){id
   fields(first:50){nodes{__typename ... on ProjectV2FieldCommon{id name} ... on ProjectV2SingleSelectField{options{id name}}
-  ... on ProjectV2IterationField{configuration{iterations{id title}}}}}}}}}`;
+  ... on ProjectV2IterationField{configuration{iterations{id title startDate duration}}}}}}}}}`;
 
 const ISSUE = `query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){issue(number:$n){id
   projectItems(first:50){nodes{id project{id} fieldValues(first:50){nodes{__typename
@@ -104,7 +117,11 @@ export function set(repo: string, issue: string, wowMd: string, wanted: Wanted):
   if (missing.length) console.error(`${name}'s Status has no ${quoted(missing)}: they aren't guarded; rename the Project's options to wow's (adoption, github.md)`);
   if (same(option.name, 'Done')) throw new Refused(`Done is set by the Project's workflows, when the issue closes or its PR merges (issues, project.md).`);
 
-  const itField = wanted.iteration === undefined ? undefined : iterationField(fields, name);
+  // Taken: put in the current sprint where it's in none, so the sprint's view shows it
+  const taking = wanted.iteration === undefined && ['In progress', 'In review'].some((s) => same(s, option.name));
+  // Two iteration fields refuse a move of the iteration, never a take: its Status is still set
+  const several = taking && fields.filter((f) => f.__typename === 'ProjectV2IterationField').length > 1;
+  const itField = wanted.iteration === undefined && (!taking || several) ? undefined : iterationField(fields, name);
   if (wanted.iteration !== undefined && !itField) throw new Refused(`${name} has no iteration field (issues, project.md).`);
   const iterations = itField?.configuration?.iterations ?? [];
   const iteration = typeof wanted.iteration === 'string' ? iterations.find((i) => same(i.title, wanted.iteration as string)) : undefined;
@@ -127,7 +144,13 @@ export function set(repo: string, issue: string, wowMd: string, wanted: Wanted):
   // Leaving a sprint may move an issue back, but never out of Done, which only reopening undoes
   const back = was !== undefined && at(was) >= 0 && at(option.name) >= 0 && at(option.name) < at(was) && (wanted.iteration !== null || same(was, 'Done'));
   const setStatus = !back && !(was && same(was, option.name));
-  const setIteration = wanted.iteration === null ? Boolean(wasIn) : iteration ? !(wasIn && same(wasIn, iteration.title)) : false;
+  const today = new Date().toLocaleDateString('sv');
+  // Whether the Status moved or not, a taken issue joins the sprint, unless it's Done
+  const open = taking && !(was && same(was, 'Done'));
+  const now = open ? iterations.find((i) => current(i, today)) : undefined;
+  const later = open && wasIn ? iterations.find((i) => same(i.title, wasIn) && i.startDate && i.startDate > today) : undefined;
+  const joins = open && itField && !wasIn ? now : undefined;
+  const setIteration = wanted.iteration === null ? Boolean(wasIn) : iteration ? !(wasIn && same(wasIn, iteration.title)) : Boolean(joins);
 
   let itemId = item?.id;
   if (!itemId && (setStatus || setIteration)) {
@@ -154,6 +177,15 @@ export function set(repo: string, issue: string, wowMd: string, wanted: Wanted):
         { p: project.id, i: itemId!, f: itField!.id!, it: iteration.id }, name, true);
       said.push(`#${issue} ${itField!.name}: ${iteration.title}${wasIn ? ` (was ${wasIn})` : ''}`);
     } else said.push(`#${issue} ${itField!.name}: already ${iteration.title}`);
+  } else if (joins) {
+    graphql(`mutation($p:ID!,$i:ID!,$f:ID!,$it:String!){updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,value:{iterationId:$it}}){projectV2Item{id}}}`,
+      { p: project.id, i: itemId!, f: itField!.id!, it: joins.id }, name, true);
+    said.push(`#${issue} ${itField!.name}: ${joins.title}, the current one (it had none): the sprint's issue records it as taken outside the plan`);
+  } else if (open && itField && !wasIn) said.push(`#${issue} ${itField.name}: none is current, so it stays in none`);
+  else if (several) said.push(`#${issue}: ${name} has more than one iteration field, so its sprint isn't set (issues, project.md)`);
+  else if (later) {
+    said.push(`#${issue} ${itField!.name}: ${later.title}, a later sprint than ${now?.title ?? 'the current one'}: it moves only once the product owner agrees`
+      + (now ? ` (status.ts ${issue} "${option.name}" --iteration "${now.title}")` : ''));
   }
   return said;
 }

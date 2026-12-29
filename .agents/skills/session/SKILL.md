@@ -111,7 +111,10 @@ and `sonnet`, as `/model` lists them; the names change.
    branch from `main` as the `git` skill says:
    `git switch main && git pull && git switch -c GH-<n>-short-description`; an analysis branches
    only once it changes a file (`analysis`). Then its Status is In progress
-   (`status.ts <n> "In progress"`): the board shows what's taken.
+   (`status.ts <n> "In progress"`): the board shows what's taken. An issue in no iteration joins the
+   current sprint with it, as `status.ts` says, and the sprint's issue records it as taken outside the
+   plan; one in a later sprint stays there until the product owner agrees to move it (`issues`,
+   project.md, The iteration).
 6. Read the code the issue names before planning: a second use of something it has is shared, not
    copied (`principles` skill).
 7. **Before building something that keeps data or adds a role,** weigh what it costs once it runs
