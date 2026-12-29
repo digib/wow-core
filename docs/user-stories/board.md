@@ -37,3 +37,6 @@ backlog
 - [x] `AC.2.2.2` An issue taken out of a sprint goes back to Ready with no iteration
 - [x] `AC.2.2.3` The plan names each of its open issues still in Backlog (in any case) or No Status,
   with the command that sets it Ready
+- [x] `AC.2.2.4` An issue a session takes during a sprint shows on the sprint's board: set In progress
+  or In review with no iteration, it's given the current one, and that's said; one already in an
+  iteration keeps it, and one in a later sprint is named, to be asked about before it's moved

@@ -1,7 +1,7 @@
 /**
  * @userStory Story 2: The board shows where each issue is
  * @covers AC.2.1.1 AC.2.1.2 AC.2.1.3 AC.2.1.4 AC.2.1.5 AC.2.1.6
- * @covers AC.2.2.1 AC.2.2.2
+ * @covers AC.2.2.1 AC.2.2.2 AC.2.2.4
  */
 // status.ts against a fake gh: the Project's fields and the issue's items are files in the fake's
 // directory, each call logged, so a test reads what was sent and what wasn't.
@@ -26,6 +26,16 @@ const status = (...args: string[]) => node(fake, '.wow/scripts/status.ts', args,
 
 const STATUS = { __typename: 'ProjectV2SingleSelectField', id: 'F_S', name: 'Status', options: ['Backlog', 'Ready', 'In progress', 'In review', 'Done', 'Parked'].map((name, i) => ({ id: `O${i}`, name })) };
 const SPRINT = { __typename: 'ProjectV2IterationField', id: 'F_IT', name: 'Sprint', configuration: { iterations: [{ id: '101', title: 'Week 7' }, { id: '102', title: 'Week 8' }] } };
+/** A day some days from today, in local time: from noon, so a change of clocks never moves it */
+const day = (offset: number) => {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + offset);
+  return d.toLocaleDateString('sv');
+};
+/** The sprints by their dates: Week 8 is today's, Week 9 a later one; Week 7 is over, so GitHub lists it
+ * among the completed ones, not here */
+const DATED = { ...SPRINT, configuration: { iterations: [{ id: '102', title: 'Week 8', startDate: day(-2), duration: 7 }, { id: '103', title: 'Week 9', startDate: day(5), duration: 7 }] } };
 const FIELDS = [{ __typename: 'ProjectV2Field', id: 'F_T', name: 'Title' }, STATUS, SPRINT];
 
 /** The issue on the Project, or not, with its Status and iteration as GitHub answers them */
@@ -46,7 +56,7 @@ function answers({ on = true, was, sprint, fields = FIELDS, wowMd = '---\nrepo: 
 const mutations = () => gh.calls().split('\n').filter((l) => /mutation/.test(l));
 
 test('moves an issue forward by the option\'s name, on the Project WOW.md names', () => {
-  answers({ was: 'Ready' });
+  answers({ was: 'Ready', sprint: 'Week 7' });
   const r = status('12', 'in progress');
   assert.equal(r.status, 0, r.err);
   assert.equal(r.out, '#12 Status: In progress (was Ready)\n');
@@ -69,7 +79,7 @@ test("adds an issue that isn't on the Project yet, then sets it", () => {
 });
 
 test('writes nothing where the issue already has that Status', () => {
-  answers({ was: 'In review' });
+  answers({ was: 'In review', sprint: 'Week 7' });
   const r = status('12', 'In review');
   assert.equal(r.status, 0, r.err);
   assert.equal(r.out, '#12 Status: already In review\n');
@@ -230,4 +240,57 @@ test("says which of wow's options the Project's Status lacks, unguarded, and sti
   assert.equal(r.out, '#12 Status: Todo (was In Progress)\n');
   assert.match(r.err, /^example\/3's Status has no "Backlog", "Ready", "In review": they aren't guarded; rename the Project's options to wow's \(adoption, github\.md\)$/m);
   assert.equal(mutations().length, 1);
+});
+
+test('puts an issue taken with no iteration into the current sprint, and says so', () => {
+  for (const to of ['In progress', 'In review']) {
+    answers({ was: 'Ready', fields: [STATUS, DATED] });
+    const r = status('12', to);
+    assert.equal(r.status, 0, r.err);
+    assert.equal(r.out, `#12 Status: ${to} (was Ready)\n#12 Sprint: Week 8, the current one (it had none): the sprint\'s issue records it as taken outside the plan\n`);
+    assert.match(mutations()[1], /iterationId:\$it.* -f f=F_IT -f it=102$/);
+  }
+  answers({ was: 'In review', fields: [STATUS, DATED] });
+  const back = status('12', 'In progress');
+  assert.match(back.out, /^#12 Status: In review, not moved back to In progress/m);
+  assert.match(back.out, /^#12 Sprint: Week 8, the current one/m);
+  assert.equal(mutations().length, 1);
+  answers({ was: 'In review', fields: [STATUS, DATED] });
+  assert.equal(status('12', 'In review').out, '#12 Status: already In review\n#12 Sprint: Week 8, the current one (it had none): the sprint\'s issue records it as taken outside the plan\n');
+  assert.equal(mutations().length, 1);
+  answers({ on: false, fields: [STATUS, DATED] });
+  assert.equal(status('12', 'In progress').out, '#12 added to example/3\n#12 Status: In progress\n#12 Sprint: Week 8, the current one (it had none): the sprint\'s issue records it as taken outside the plan\n');
+  assert.match(mutations()[2], /-f i=ITEM_NEW -f f=F_IT -f it=102$/);
+});
+
+test("leaves the iteration of an issue taken that has one, naming a later sprint to ask about", () => {
+  for (const sprint of ['Week 8', 'Week 7']) {
+    answers({ was: 'Ready', sprint, fields: [STATUS, DATED] });
+    assert.equal(status('12', 'In progress').out, '#12 Status: In progress (was Ready)\n');
+    assert.equal(mutations().length, 1);
+  }
+  answers({ was: 'Ready', sprint: 'Week 9', fields: [STATUS, DATED] });
+  const r = status('12', 'In progress');
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, /^#12 Sprint: Week 9, a later sprint than Week 8: it moves only once the product owner agrees \(status\.ts 12 "In progress" --iteration "Week 8"\)$/m);
+  assert.equal(mutations().length, 1);
+});
+
+test('gives no iteration to an issue taken where none is current, nor where the Project has no iteration field, nor where it is Ready', () => {
+  const ended = { ...DATED, configuration: { iterations: [{ id: '103', title: 'Week 9', startDate: day(5), duration: 7 }] } };
+  answers({ was: 'Ready', fields: [STATUS, ended] });
+  assert.equal(status('12', 'In progress').out, '#12 Status: In progress (was Ready)\n#12 Sprint: none is current, so it stays in none\n');
+  assert.equal(mutations().length, 1);
+  answers({ was: 'Ready', fields: [STATUS] });
+  assert.equal(status('12', 'In progress').out, '#12 Status: In progress (was Ready)\n');
+  answers({ was: 'Backlog', fields: [STATUS, DATED] });
+  assert.equal(status('12', 'Ready').out, '#12 Status: Ready (was Backlog)\n');
+  answers({ was: 'Ready', fields: [STATUS, SPRINT, { ...SPRINT, id: 'F_Q', name: 'Quarter' }] });
+  let r = status('12', 'In progress');
+  assert.equal(r.status, 0, r.err);
+  assert.equal(r.out, "#12 Status: In progress (was Ready)\n#12: example/3 has more than one iteration field, so its sprint isn't set (issues, project.md)\n");
+  assert.equal(mutations().length, 1);
+  answers({ was: 'Done', fields: [STATUS, DATED] });
+  assert.match(status('12', 'In progress').out, /^#12 Status: Done, not moved back to In progress[^\n]*\n$/);
+  assert.deepEqual(mutations(), []);
 });

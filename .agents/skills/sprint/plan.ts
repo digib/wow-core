@@ -18,7 +18,7 @@
 // It only reads: GitHub refusing is said with the permission it needs, never taken for an empty plan.
 import { existsSync, readFileSync } from 'node:fs';
 import { parse, projectOf } from '../../../.wow/scripts/front-matter.ts';
-import { gh, iterationField, Refused } from '../../../.wow/scripts/status.ts';
+import { current, gh, iterationField, plus, Refused } from '../../../.wow/scripts/status.ts';
 
 const USAGE = 'Usage: plan.ts [--snapshot] [--iteration <title>]';
 /** The Priority's levels, first first (issues, Types and fields) */
@@ -69,13 +69,6 @@ function items(owner: string, number: string): { url: string; priority: boolean;
   return { url, priority, items: found };
 }
 
-/** A day as YYYY-MM-DD, in local time, some days after another */
-const plus = (date: string, days: number) => {
-  const d = new Date(`${date}T12:00:00`);
-  d.setDate(d.getDate() + days);
-  return d.toLocaleDateString('sv');
-};
-const current = (it: Iteration, day: string) => it.startDate <= day && day < plus(it.startDate, it.duration);
 const rank = (item: Item) => (item.priority && LEVELS.includes(item.priority) ? LEVELS.indexOf(item.priority) : LEVELS.length);
 const waiting = (item: Item) => item.labels.filter((l) => l.startsWith('needs:'));
 const taken = (item: Item) => item.assignees.length > 0 && waiting(item).length === 0;
