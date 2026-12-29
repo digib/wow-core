@@ -1,8 +1,8 @@
 // The product's other repositories (digib/wow-core#217): WOW.md's `repos:`, each `owner/name` with its clone's path from
 // this repository, `../<name>` where none is written; whether each clone can be read, never taken for an
 // empty repository; and its WOW.md as its origin/HEAD has it, compared with this one's where both plan on
-// one Project. Read by sync.ts, which opens each clone it can read to the coding agents, as each one's
-// adapter says (.wow/scripts/coding-agents.ts); setup-github.ts, grooming and the gate read it next (digib/wow-core#181).
+// one Project. Read by sync.ts, which opens each listed clone to the coding agents, cloned on the machine or
+// not, so the settings committed are the same on every machine, as each one's adapter says (.wow/scripts/coding-agents.ts); setup-github.ts, grooming and the gate read it next (digib/wow-core#181).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
