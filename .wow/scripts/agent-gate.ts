@@ -332,7 +332,8 @@ function deletesOutside(command: string, cwd: string, root: string): string[] {
     if (!name) continue;
     if (name.value === 'cd' || name.value === 'pushd') {
       const target = args[0];
-      dir = !target || target.value === '~' ? homedir() : target.value === '-' ? null : where(target, dir);
+      // A cd into a glob lands where its match is, which the gate can't know (#26)
+      dir = !target || target.value === '~' ? homedir() : target.value === '-' || target.glob ? null : where(target, dir);
     } else if (/^(ba|da|k|z)?sh$/.test(name.value) && args.some((arg) => /^-\w*c$/.test(arg.value))) {
       const body = args[args.findIndex((arg) => /^-\w*c$/.test(arg.value)) + 1];
       if (body) problems.push(...deletesOutside(body.value, dir ?? cwd, root));
