@@ -356,7 +356,7 @@ test("the default branch is the remote's HEAD where it has one", () => {
 });
 
 const outside = /reaches outside the repository \(.+\): delete only within it or the temp directory, or ask the person to run it$/m;
-const unchecked = /can't be checked before the command runs \(a variable, ~user, \$\(…\) or a glob outside the root\): write the literal path$/m;
+const unchecked = /can't be checked before the command runs \(a variable, ~user, \$\(…\), a brace or a parenthesis, a glob outside the root or one that can match it, or a cd into a glob before it\): write the literal path$/m;
 
 test('rm -rf, git clean -f and git reset --hard reaching outside the root are refused, ~ and absolute paths included', () => {
   for (const command of [
@@ -421,6 +421,36 @@ test("rm -rf of the root itself, or a directory holding it, is refused, and git 
     assert.match(err, /removes the repository's root \(.+\) with it: delete what's within it, or ask the person to run it$/m, command);
   }
   assert.equal(gate('git clean -fdx .').status, 0);
+});
+
+// A checkout in a directory of the temp directory (a scratch clone, an agent's sandbox), where a glob's
+// base is let through: one that can reach the root is refused before that (#26)
+test('a glob that can reach the root from the temp directory is refused, one within it passes', () => {
+  const clone = join(scratch(), 'events');
+  mkdirSync(join(clone, 'docs'), { recursive: true });
+  git(clone, 'init', '-q', '-b', 'main');
+  writeFileSync(join(clone, 'WOW.md'), '---\nrepo: example/events\n---\n');
+  const gated = (command: string) => node(repo, '.wow/scripts/agent-gate.ts', [], JSON.stringify({ tool_input: { command }, cwd: clone }));
+  for (const command of ['rm -rf ../*', 'rm -rf ../ev*', `rm -rf ${join(clone, '..')}/*`, 'cd docs && rm -rf ../../*', 'rm -rf */..', 'rm -rf docs/*/..', 'rm -rf ../{events,x}', 'rm -rf ../{events,}', 'rm -rf {.,..}', 'rm -rf .{,.}', 'rm -rf ../ev{a..z}nts', 'rm -rf ../*(N)', 'rm -rf ../ev*(/)', 'rm -rf ../(events|x)']) {
+    const { status, err } = gated(command);
+    assert.equal(status, 2, command);
+    assert.match(err, unchecked, command);
+  }
+  for (const command of ['rm -rf ../e[!x]ents', 'rm -rf ../e[^x]ents', 'rm -rf ../?vents/docs', 'cd ../e* && rm -rf ../events', 'cd -P ../e* && rm -rf ../events', 'cd -- .. && rm -rf events', 'cd -L -- .. && rm -rf events']) {
+    assert.equal(gated(command).status, 2, command);
+  }
+  for (const command of [
+    'rm -rf *',
+    'rm -rf docs/*',
+    'rm -rf ../other*',
+    'rm -rf ../*.log',
+    'rm -rf ../e[x]ents',
+    `rm -rf ${join(tmpdir(), 'wow-example')}/*`,
+    `rm -rf ${join(clone, '..', '..')}/wow-example/*`,
+  ]) {
+    const { status, err } = gated(command);
+    assert.equal(status, 0, `${command}\n${err}`);
+  }
 });
 
 test("a path the gate can't read before the shell expands it is refused, saying why", () => {

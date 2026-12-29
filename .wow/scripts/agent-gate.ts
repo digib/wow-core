@@ -21,7 +21,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, matchesGlob, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { problems as bodyProblems, type Key, keysOf, reviews, sections, titleProblem } from './check-message.ts';
 import { setting, type Settings, settings } from './front-matter.ts';
@@ -270,7 +270,7 @@ interface Word { value: string; expands: boolean; glob: boolean; tilde: boolean 
  * the repository's root (digib/wow#220): another checkout, ~ or / are never a session's to delete. Within the
  * root they pass, and so does the temp directory, where a session keeps its scratch files; rm -rf of
  * the root itself, or a directory holding it, doesn't. A path the gate can't read before the shell
- * expands it (a variable, ~user, $(…), a glob outside the root) is refused, saying so. Each command is
+ * expands it (a variable, ~user, $(…), a brace or a parenthesis, a glob outside the root or one that can match it, a cd into a glob before it) is refused, saying so. Each command is
  * read where the shell runs it, from the directory a `cd` before it in the same command left. */
 function deletesOutside(command: string, cwd: string, root: string): string[] {
   const problems: string[] = [];
@@ -294,12 +294,24 @@ function deletesOutside(command: string, cwd: string, root: string): string[] {
       path = homedir() + path.slice(1);
     }
     if (word.glob) {
-      // Only what's before the first glob's directory is known, and .* may match ..
+      // Only what's before the first glob's directory is known, and .* may match ..; a .. after a glob
+      // climbs from what it matched, a link's parent among them (#26)
       if (path.split('/').some((part) => /^\.[^/]*[*?[]/.test(part))) return null;
-      path = path.slice(0, path.slice(0, path.search(/[*?[]/)).lastIndexOf('/') + 1) || '.';
+      const known = path.slice(0, path.slice(0, path.search(/[*?[]/)).lastIndexOf('/') + 1);
+      if (path.slice(known.length).split('/').includes('..')) return null;
+      path = known || '.';
     }
     if (!isAbsolute(path) && from === null) return null;
     return real(resolve(from ?? '/', path));
+  };
+
+  /** Whether a glob from its base, a directory holding the root, can match the directory on the way to
+   * it: ../ev* from events can, ../other* can't (#26) */
+  const reaches = (glob: string, base: string): boolean => {
+    if (!within(root, base)) return false;
+    const next = root.slice(base === sep ? 1 : base.length + 1).split(sep)[0];
+    const part = glob.slice(glob.slice(0, glob.search(/[*?[]/)).lastIndexOf('/') + 1).split('/')[0];
+    return matchesGlob(next, part.replace(/\[\^/g, '[!'));
   };
 
   // The commands are cut where the shell separates them, never at a ; or && in quoted text or a heredoc
@@ -319,8 +331,11 @@ function deletesOutside(command: string, cwd: string, root: string): string[] {
     const [name, ...args] = all.slice(i);
     if (!name) continue;
     if (name.value === 'cd' || name.value === 'pushd') {
-      const target = args[0];
-      dir = !target || target.value === '~' ? homedir() : target.value === '-' ? null : where(target, dir);
+      // Its options (-P, -L, --) come before the directory, - alone being the last one (#26)
+      const options = args.findIndex((arg) => !arg.value.startsWith('-') || arg.value === '-' || arg.value === '--');
+      const target = args[options < 0 ? args.length : args[options].value === '--' ? options + 1 : options];
+      // A cd into a glob lands where its match is, which the gate can't know (#26)
+      dir = !target || target.value === '~' ? homedir() : target.value === '-' || target.glob ? null : where(target, dir);
     } else if (/^(ba|da|k|z)?sh$/.test(name.value) && args.some((arg) => /^-\w*c$/.test(arg.value))) {
       const body = args[args.findIndex((arg) => /^-\w*c$/.test(arg.value)) + 1];
       if (body) problems.push(...deletesOutside(body.value, dir ?? cwd, root));
@@ -334,8 +349,9 @@ function deletesOutside(command: string, cwd: string, root: string): string[] {
       for (const arg of args.filter((arg) => !flags.includes(arg) && arg.value !== '--')) {
         const said = `rm -rf ${arg.value}`;
         const path = where(arg, dir);
-        // A glob matches only within what's before it: rm -rf * at the root leaves the root and .git
-        if (path === null || (arg.glob && !allowed(path))) problems.push(unchecked(said));
+        // A glob matches only within what's before it: rm -rf * at the root leaves the root and .git,
+        // but rm -rf ../* can match the root, even where the temp directory holds it (#26)
+        if (path === null || (arg.glob && (!allowed(path) || reaches(arg.value, path)))) problems.push(unchecked(said));
         else if (arg.glob) continue;
         else if (path === root || within(root, path)) problems.push(`${said} removes the repository's root (${root}) with it: delete what's within it, or ask the person to run it`);
         else if (!allowed(path)) problems.push(outside(said, root));
@@ -370,18 +386,26 @@ function outside(said: string, root: string): string {
 }
 
 function unchecked(said: string): string {
-  return `${said} can't be checked before the command runs (a variable, ~user, $(…) or a glob outside the root): write the literal path`;
+  return `${said} can't be checked before the command runs (a variable, ~user, $(…), a brace or a parenthesis, a glob outside the root or one that can match it, or a cd into a glob before it): write the literal path`;
 }
 
 /** A command's words as the shell splits them, each with what the gate can't know of it */
 function words(text: string): Word[] {
   const out: Word[] = [];
   let word: Word | null = null;
+  // An unquoted {a,b} or {a..z} expands to words the gate can't know, ., .. and the root among them
+  // (#26), read without its }, which a group's closing } may have taken
+  let braced = false;
+  const push = () => {
+    if (word && braced && /\{[^}]*(,|\.\.)/.test(word.value)) word.expands = true;
+    if (word) out.push(word);
+    word = null;
+    braced = false;
+  };
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (/\s/.test(c)) {
-      if (word) out.push(word);
-      word = null;
+      push();
       continue;
     }
     word ??= { value: '', expands: false, glob: false, tilde: c === '~' };
@@ -402,12 +426,15 @@ function words(text: string): Word[] {
       }
       i = j;
     } else {
-      if (c === '$' || c === '`') word.expands = true;
+      // An unquoted ( in a word is zsh's qualifier or alternation, ../*(N) or ../(a|b), which match
+      // what no glob of the gate's can tell (#26)
+      if (c === '$' || c === '`' || c === '(') word.expands = true;
       if (/[*?[]/.test(c)) word.glob = true;
+      if (c === '{') braced = true;
       word.value += c;
     }
   }
-  if (word) out.push(word);
+  push();
   return out;
 }
 
