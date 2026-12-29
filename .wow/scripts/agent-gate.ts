@@ -331,7 +331,9 @@ function deletesOutside(command: string, cwd: string, root: string): string[] {
     const [name, ...args] = all.slice(i);
     if (!name) continue;
     if (name.value === 'cd' || name.value === 'pushd') {
-      const target = args[0];
+      // Its options (-P, -L, --) come before the directory, - alone being the last one (#26)
+      const options = args.findIndex((arg) => !arg.value.startsWith('-') || arg.value === '-' || arg.value === '--');
+      const target = args[options < 0 ? args.length : args[options].value === '--' ? options + 1 : options];
       // A cd into a glob lands where its match is, which the gate can't know (#26)
       dir = !target || target.value === '~' ? homedir() : target.value === '-' || target.glob ? null : where(target, dir);
     } else if (/^(ba|da|k|z)?sh$/.test(name.value) && args.some((arg) => /^-\w*c$/.test(arg.value))) {

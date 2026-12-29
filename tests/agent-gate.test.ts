@@ -436,7 +436,7 @@ test('a glob that can reach the root from the temp directory is refused, one wit
     assert.equal(status, 2, command);
     assert.match(err, unchecked, command);
   }
-  for (const command of ['rm -rf ../e[!x]ents', 'rm -rf ../e[^x]ents', 'rm -rf ../?vents/docs', 'cd ../e* && rm -rf ../events']) {
+  for (const command of ['rm -rf ../e[!x]ents', 'rm -rf ../e[^x]ents', 'rm -rf ../?vents/docs', 'cd ../e* && rm -rf ../events', 'cd -P ../e* && rm -rf ../events', 'cd -- .. && rm -rf events', 'cd -L -- .. && rm -rf events']) {
     assert.equal(gated(command).status, 2, command);
   }
   for (const command of [
