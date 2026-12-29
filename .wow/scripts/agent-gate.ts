@@ -270,7 +270,7 @@ interface Word { value: string; expands: boolean; glob: boolean; tilde: boolean 
  * the repository's root (digib/wow#220): another checkout, ~ or / are never a session's to delete. Within the
  * root they pass, and so does the temp directory, where a session keeps its scratch files; rm -rf of
  * the root itself, or a directory holding it, doesn't. A path the gate can't read before the shell
- * expands it (a variable, ~user, $(…), a glob outside the root) is refused, saying so. Each command is
+ * expands it (a variable, ~user, $(…), a brace, a glob that can reach outside the root) is refused, saying so. Each command is
  * read where the shell runs it, from the directory a `cd` before it in the same command left. */
 function deletesOutside(command: string, cwd: string, root: string): string[] {
   const problems: string[] = [];
@@ -384,18 +384,26 @@ function outside(said: string, root: string): string {
 }
 
 function unchecked(said: string): string {
-  return `${said} can't be checked before the command runs (a variable, ~user, $(…) or a glob outside the root): write the literal path`;
+  return `${said} can't be checked before the command runs (a variable, ~user, $(…), a brace, or a glob that can reach outside the root): write the literal path`;
 }
 
 /** A command's words as the shell splits them, each with what the gate can't know of it */
 function words(text: string): Word[] {
   const out: Word[] = [];
   let word: Word | null = null;
+  // An unquoted {a,b} or {a..z} expands to words the gate can't know, ., .. and the root among them
+  // (#26), read without its }, which a group's closing } may have taken
+  let braced = false;
+  const push = () => {
+    if (word && braced && /\{[^}]*(,|\.\.)/.test(word.value)) word.expands = true;
+    if (word) out.push(word);
+    word = null;
+    braced = false;
+  };
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (/\s/.test(c)) {
-      if (word) out.push(word);
-      word = null;
+      push();
       continue;
     }
     word ??= { value: '', expands: false, glob: false, tilde: c === '~' };
@@ -418,10 +426,11 @@ function words(text: string): Word[] {
     } else {
       if (c === '$' || c === '`') word.expands = true;
       if (/[*?[]/.test(c)) word.glob = true;
+      if (c === '{') braced = true;
       word.value += c;
     }
   }
-  if (word) out.push(word);
+  push();
   return out;
 }
 

@@ -356,7 +356,7 @@ test("the default branch is the remote's HEAD where it has one", () => {
 });
 
 const outside = /reaches outside the repository \(.+\): delete only within it or the temp directory, or ask the person to run it$/m;
-const unchecked = /can't be checked before the command runs \(a variable, ~user, \$\(…\) or a glob outside the root\): write the literal path$/m;
+const unchecked = /can't be checked before the command runs \(a variable, ~user, \$\(…\), a brace, or a glob that can reach outside the root\): write the literal path$/m;
 
 test('rm -rf, git clean -f and git reset --hard reaching outside the root are refused, ~ and absolute paths included', () => {
   for (const command of [
@@ -431,7 +431,7 @@ test('a glob that can reach the root from the temp directory is refused, one wit
   git(clone, 'init', '-q', '-b', 'main');
   writeFileSync(join(clone, 'WOW.md'), '---\nrepo: example/events\n---\n');
   const gated = (command: string) => node(repo, '.wow/scripts/agent-gate.ts', [], JSON.stringify({ tool_input: { command }, cwd: clone }));
-  for (const command of ['rm -rf ../*', 'rm -rf ../ev*', `rm -rf ${join(clone, '..')}/*`, 'cd docs && rm -rf ../../*', 'rm -rf */..', 'rm -rf docs/*/..']) {
+  for (const command of ['rm -rf ../*', 'rm -rf ../ev*', `rm -rf ${join(clone, '..')}/*`, 'cd docs && rm -rf ../../*', 'rm -rf */..', 'rm -rf docs/*/..', 'rm -rf ../{events,x}', 'rm -rf ../{events,}', 'rm -rf {.,..}', 'rm -rf .{,.}', 'rm -rf ../ev{a..z}nts']) {
     const { status, err } = gated(command);
     assert.equal(status, 2, command);
     assert.match(err, unchecked, command);
