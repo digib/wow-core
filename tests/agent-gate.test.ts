@@ -431,7 +431,7 @@ test('a glob that can reach the root from the temp directory is refused, one wit
   git(clone, 'init', '-q', '-b', 'main');
   writeFileSync(join(clone, 'WOW.md'), '---\nrepo: example/events\n---\n');
   const gated = (command: string) => node(repo, '.wow/scripts/agent-gate.ts', [], JSON.stringify({ tool_input: { command }, cwd: clone }));
-  for (const command of ['rm -rf ../*', 'rm -rf ../ev*', `rm -rf ${join(clone, '..')}/*`, 'cd docs && rm -rf ../../*', 'rm -rf */..', 'rm -rf docs/*/..', 'rm -rf ../{events,x}', 'rm -rf ../{events,}', 'rm -rf {.,..}', 'rm -rf .{,.}', 'rm -rf ../ev{a..z}nts']) {
+  for (const command of ['rm -rf ../*', 'rm -rf ../ev*', `rm -rf ${join(clone, '..')}/*`, 'cd docs && rm -rf ../../*', 'rm -rf */..', 'rm -rf docs/*/..', 'rm -rf ../{events,x}', 'rm -rf ../{events,}', 'rm -rf {.,..}', 'rm -rf .{,.}', 'rm -rf ../ev{a..z}nts', 'rm -rf ../*(N)', 'rm -rf ../ev*(/)', 'rm -rf ../(events|x)']) {
     const { status, err } = gated(command);
     assert.equal(status, 2, command);
     assert.match(err, unchecked, command);

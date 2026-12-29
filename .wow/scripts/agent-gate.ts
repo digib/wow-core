@@ -424,7 +424,9 @@ function words(text: string): Word[] {
       }
       i = j;
     } else {
-      if (c === '$' || c === '`') word.expands = true;
+      // An unquoted ( in a word is zsh's qualifier or alternation, ../*(N) or ../(a|b), which match
+      // what no glob of the gate's can tell (#26)
+      if (c === '$' || c === '`' || c === '(') word.expands = true;
       if (/[*?[]/.test(c)) word.glob = true;
       if (c === '{') braced = true;
       word.value += c;
