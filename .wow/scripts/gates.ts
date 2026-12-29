@@ -71,9 +71,10 @@ export function content(text: string): string {
 }
 
 /** Each path a record of the sync (.wow/version's text) lists, with the hash it recorded: '' where the
- * project's own copy was there before wow's, kept. Its `sync` and `core` lines name no path */
+ * project's own copy was there before wow's, kept. Its `sync`, `core` and `opened` lines (the directories
+ * an agent's settings were given, digib/wow-core#217) name no path */
 export function recorded(text: string): Map<string, string> {
-  return new Map(text.split('\n').filter((line) => line.trim() && !/^(sync|core) /.test(line)).map((line) => {
+  return new Map(text.split('\n').filter((line) => line.trim() && !/^(sync|core|opened) /.test(line)).map((line) => {
     const parts = line.trim().split(/\s+/);
     return [parts.at(-1) ?? '', parts.length > 1 ? parts[0] : ''] as const;
   }));

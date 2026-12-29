@@ -26,6 +26,13 @@ learn.chatgpt.com that month. A session under Codex trying each refusal is still
 - **`.codex/rules/wow.rules`, copied:** the commands that print a tool's token and the `gh` commands
   that can't be undone, forbidden, as Claude Code's deny rules forbid them
   ([rules](https://learn.chatgpt.com/docs/agent-configuration/rules)).
+- **The product's other clones,** `WOW.md`'s `repos:` (`adoption`'s repos.md): nothing written.
+  Codex's read-only and workspace-write sandboxes read the whole file system, so its sessions read the
+  clones already; they write only in the workspace and its writable roots, so a session that edits in a
+  clone starts with `--add-dir <path>`, which the sync names
+  ([security](https://learn.chatgpt.com/docs/agent-approvals-security), read 29 December 2026). Its
+  rules here forbid commands, not reading a file: no deny rule of wow's keeps a clone's `.env` from it
+  (digib/wow-core#217).
 - **`.wow/coding-agents/codex/`:** this adapter, from which the gate reads Codex's input.
 
 ## Before anything holds
