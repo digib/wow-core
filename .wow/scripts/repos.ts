@@ -116,17 +116,22 @@ export function clones(root: string, here: Settings): Clone[] {
 }
 
 /** The repositories on this one's Project: this one first, then each listed one whose WOW.md, at its
- * clone's origin/HEAD, names the same project:, in WOW.md's order; and each listed one whose clone can't
- * be read, a line saying why, since whether it's on the Project can't be told. Only this one where WOW.md
- * names no Project */
+ * clone's origin/HEAD, names the same project:, in WOW.md's order, each once whatever its letter case;
+ * and each listed one whose clone can't be read, a line saying why, since whether it's on the Project
+ * can't be told. Only this one where WOW.md names no Project */
 export function onProject(root: string, here: Settings, own: string): { repos: string[]; unread: string[] } {
   const project = here.data.get('project');
   if (project === undefined) return { repos: [own], unread: [] };
   const found = [own];
   const unread: string[] = [];
+  // One repository however its letters are written, this one listed too
+  const known = (name: string) => found.some((r) => r.toLowerCase() === name.toLowerCase());
   for (const clone of clones(root, here)) {
-    if ('unread' in clone) unread.push(`${clone.name}: can't be read, ${clone.unread === 'parse' ? `its WOW.md at origin/HEAD doesn't read: ${clone.why}` : clone.why}`);
-    else if ('settings' in clone && clone.settings.data.get('project') === project && !found.includes(clone.name)) found.push(clone.name);
+    if (known(clone.name)) continue;
+    if ('unread' in clone) {
+      const why = clone.unread === 'parse' ? `its WOW.md at origin/HEAD doesn't read: ${clone.why}` : clone.why;
+      unread.push(`${clone.name}: can't be read, ${why}: whether it's on this Project can't be told`);
+    } else if ('settings' in clone && clone.settings.data.get('project') === project) found.push(clone.name);
   }
   return { repos: found, unread };
 }
@@ -139,7 +144,7 @@ if (import.meta.main) {
       || execFileSync('gh', ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
     const on = onProject('.', here, own);
     for (const name of on.repos) console.log(name);
-    for (const line of on.unread) console.error(`${line}: whether it's on this Project can't be told`);
+    for (const line of on.unread) console.error(line);
     if (on.unread.length) process.exitCode = 1;
   } catch (error) {
     console.error((error as Error).message.split('\n')[0]);

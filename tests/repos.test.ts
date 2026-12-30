@@ -219,3 +219,13 @@ test("a sibling on the same Project whose repos: doesn't read is named as differ
   assert.equal(list.status, 1);
   assert.match(list.err, /^example\/infra: can't be read, its WOW.md at origin\/HEAD doesn't read: WOW.md's repos:/m);
 });
+
+// @covers AC.17.1.1
+test('a repository listed in another letter case, this one too, is on the list once', () => {
+  const root = scratch();
+  const p = project(root, ['  example/infra:', '  Example/Infra: ../infra', '  Example/Events: ../events']);
+  sibling(join(root, 'infra'), 'git@github.com:example/infra.git', { 'WOW.md': front(['repo: example/infra', 'project: example/3']) });
+  const list = run(p, process.execPath, [join(clone, '.wow/scripts/repos.ts')]);
+  assert.equal(list.status, 0, list.err);
+  assert.equal(list.out, 'example/events\nexample/infra\n');
+});

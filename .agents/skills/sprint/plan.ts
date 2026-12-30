@@ -105,7 +105,7 @@ function main(): void {
   const own = (settings.get('repo') as string | undefined) || gh(['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'], name).trim();
   const citeOthers = settings.get('cite-private') === 'on';
   const on = onProject('.', { data: settings, text: wowMd, from: 'file', note: '' }, own);
-  if (on.unread.length) throw new Refused(on.unread.map((l) => `${l}: whether it's on this Project can't be told`).join('\n'));
+  if (on.unread.length) throw new Refused(on.unread.join('\n'));
   const ours = (item: Item) => on.repos.some((r) => r.toLowerCase() === item.repo.toLowerCase());
   const all = items(project.owner, project.number);
   if (!all.priority) console.error(`${name} shows no Priority field, so the order is the cards' position alone: add the organisation's Priority to the Project (issues, project.md).`);

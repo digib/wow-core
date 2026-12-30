@@ -68,7 +68,7 @@ function main(): void {
   }
 
   const on = onProject('.', here, own);
-  if (on.unread.length) throw new Refused(on.unread.map((l) => `${l}: whether it's on this Project can't be told`).join('\n'));
+  if (on.unread.length) throw new Refused(on.unread.join('\n'));
   const name = `${project.owner}/${project.number}`;
   const data = JSON.parse(projectGh(['api', 'graphql', '-f', `query=${QUERY}`, '-f', `owner=${project.owner}`, '-F', `number=${project.number}`], name)).data;
   const fields = data?.repositoryOwner?.projectV2?.fields?.nodes;
