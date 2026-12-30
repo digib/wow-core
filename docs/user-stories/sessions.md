@@ -52,8 +52,8 @@ branch, however the push names it
 - [x] `AC.16.1.1` A forced push to the default branch is refused, forced by a flag (`--force`, `-f`,
   `--force-with-lease`) or by a `+` refspec, naming it, as `HEAD`, by `--mirror` or `--all`, or from
   it with no refspec
-- [x] `AC.16.1.2` A forced push whose destination is a pattern that can match the default branch
-  (`refs/heads/*`) is refused, as git would expand it to the default branch too
-- [x] `AC.16.1.3` A forced push to another branch or to a pattern that can't match the default
+- [x] `AC.16.1.2` A forced push of a pattern (`refs/heads/*:refs/heads/*`) is refused where git,
+  expanding it from the checkout's refs, would push to the default branch
+- [x] `AC.16.1.3` A forced push to another branch or of a pattern that doesn't reach the default
   branch, and a push that doesn't force, pattern or not, are let through
 - [x] `AC.16.1.4` A push deleting the default branch is refused

@@ -311,7 +311,7 @@ test('a force push to the default branch is refused, by flag, by +refspec and fr
     "git push origin '+refs/heads/*:refs/heads/*'",
     "git push --force origin 'refs/heads/*:refs/heads/*'",
     "git push --force-with-lease origin 'refs/heads/*'",
-    "git push -f origin 'refs/heads/GH-*:refs/heads/m*'",
+    "git push -f origin 'refs/heads/ma*:refs/heads/ma*'",
     "git push origin '+refs/*:refs/*'",
     "git push origin '+*:*'",
   ]) {
@@ -334,6 +334,8 @@ test("a force push to another branch, and a push to the default branch that does
     "git push origin 'refs/heads/*:refs/heads/*'",
     "git push --force origin 'refs/heads/GH-*:refs/heads/GH-*'",
     "git push origin '+refs/heads/*:refs/heads/archive/*'",
+    "git push origin '+refs/heads/*:*'",
+    "git push origin '+m*:m*'",
   ]) {
     const { status, err } = push(command);
     assert.equal(status, 0, `${command}\n${err}`);

@@ -204,7 +204,7 @@ async function main(): Promise<number> {
 /** What each `git push` in the command does to its remote's branches: those it deletes (after --delete
  * or -d and the remote, or a refspec with nothing before its colon) and those it forces (--force, -f,
  * --force-with-lease, a +refspec, --mirror, --all with a force; with no refspec, the current branch;
- * the default branch where a forced pattern's destination can match it).
+ * the default branch where a forced pattern, expanded from the checkout's refs, reaches it).
  * Its words are read where the shell runs them, as the PR command's are. */
 function pushes(text: string, masked: string): { deleted: string[]; forced: string[] } {
   const deleted: string[] = [];
@@ -241,10 +241,16 @@ function pushes(text: string, masked: string): { deleted: string[]; forced: stri
       if (!source) deleted.push(branch(target));
       else if (!force && !plus) continue;
       else if (target.includes('*')) {
-        // A pattern git expands to every branch it matches: it forces the default one where it can match it
+        // A pattern, expanded as git does: each local ref its source matches goes to its destination with
+        // the * replaced by what matched. *:* reaches main, refs/heads/*:* a ref named main beside it.
         const main = defaultBranch();
-        const pattern = new RegExp(`^${target.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
-        if (pattern.test(`refs/heads/${main}`) || pattern.test(main)) forced.push(main);
+        const pattern = new RegExp(`^${source.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('(.*)')}$`);
+        const reaches = (ref: string) => {
+          const matched = pattern.exec(ref);
+          return !!matched && target.replace('*', () => matched[1]) === `refs/heads/${main}`;
+        };
+        // Refs git couldn't list are taken to reach it
+        if (localRefs()?.some(reaches) ?? true) forced.push(main);
       } else forced.push(target === 'HEAD' ? currentBranch() : branch(target));
     }
   }
@@ -257,6 +263,15 @@ function defaultBranch(): string {
     return execFileSync('git', ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().replace(/^origin\//, '');
   } catch {
     return 'main';
+  }
+}
+
+/** Every ref the checkout holds, by its full name: what a push's pattern can match; null where git can't say */
+function localRefs(): string[] | null {
+  try {
+    return execFileSync('git', ['for-each-ref', '--format=%(refname)'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean);
+  } catch {
+    return null;
   }
 }
 
