@@ -726,6 +726,227 @@ test('git-workflow, synced before it split (digib/wow#428), is checked as git, i
   }
 });
 
+/** A project synced before `now` was renamed from `old`: its folder and its records under the old name */
+function syncedBefore(old: string, now: string): string {
+  const p = emptyProject();
+  sync(p);
+  const lock = join(p, '.wow/version');
+  renameSync(join(p, '.agents/skills', now), join(p, '.agents/skills', old));
+  writeFileSync(lock, readFileSync(lock, 'utf8').replaceAll(`  .agents/skills/${now}/`, `  .agents/skills/${old}/`));
+  return p;
+}
+/** A recorded copy's hash, as .wow/version holds it: the file without its stamp */
+const hashOf = (path: string) => execFileSync('sh', ['-c', `grep -v 'Synced from wow@' "${path}" | shasum -a 256 | cut -d' ' -f1`], { encoding: 'utf8' }).trim();
+
+// @covers AC.21.1.1
+// @covers AC.21.1.5
+test('an edited copy at a path wow moved is named edited, never gone, and a plain sync exits 1 until it is resolved (#256)', () => {
+  const p = syncedBefore('adopting', 'adoption');
+  const old = join(p, '.agents/skills/adopting/SKILL.md');
+  writeFileSync(old, `${readFileSync(old, 'utf8')}\nA project's line.\n`);
+  const edited = /^edited {4}\.agents\/skills\/adopting\/SKILL\.md: changed in the project, and wow has it at \.agents\/skills\/adoption\/SKILL\.md now; move the change to WOW\.md's differences or a lesson for wow/m;
+
+  const check = sync(p, '--check');
+  assert.equal(check.status, 1, check.out);
+  assert.match(check.out, edited);
+  assert.doesNotMatch(check.out, /^gone {6}\.agents\/skills\/adopting\/SKILL\.md/m);
+  // A copy as the sync wrote it is gone, as before
+  assert.match(check.out, /^gone {6}\.agents\/skills\/adopting\/agents-account\.md: wow no longer ships it/m);
+
+  for (const round of ['first', 'again']) {
+    const plain = sync(p);
+    assert.equal(plain.status, 1, `${round}: ${plain.out}`);
+    assert.match(plain.err, edited, round);
+    assert.doesNotMatch(plain.out, /^gone {6}\.agents\/skills\/adopting\/SKILL\.md/m);
+  }
+  assert.ok(existsSync(join(p, '.agents/skills/adoption/SKILL.md')), 'the skill at its new path not copied');
+  assert.match(readFileSync(old, 'utf8'), /A project's line\./, 'the edited copy changed');
+
+  const forced = sync(p, '--force');
+  assert.equal(forced.status, 0, forced.err);
+  assert.match(forced.err, edited);
+  assert.match(readFileSync(old, 'utf8'), /A project's line\./, 'the edited copy changed by --force');
+
+  // The project keeps its own and skips wow's at its new path: named, and the sync passes
+  writeFileSync(join(p, 'WOW.md'), '---\nskip:\n  - .agents/skills/adoption/\n---\n');
+  const skipped = sync(p);
+  assert.equal(skipped.status, 0, skipped.err);
+  assert.match(skipped.out, /^edited {4}\.agents\/skills\/adopting\/SKILL\.md: changed in the project, and wow has it at \.agents\/skills\/adoption\/SKILL\.md now; kept by WOW\.md's skip, the project's own from now on$/m);
+  // Its own from then on: no longer recorded, so a commit changing it isn't refused as a copy's, and it isn't named again
+  assert.doesNotMatch(readFileSync(join(p, '.wow/version'), 'utf8'), /adopting\/SKILL\.md/);
+  const later = sync(p);
+  assert.equal(later.status, 0, later.err);
+  assert.doesNotMatch(later.out + later.err, /adopting\/SKILL\.md/);
+});
+
+// @covers AC.21.1.2
+test('an edited copy in a folder wow split names both halves (#256)', () => {
+  const p = syncedBefore('git-workflow', 'git');
+  const old = join(p, '.agents/skills/git-workflow/SKILL.md');
+  writeFileSync(old, `${readFileSync(old, 'utf8')}\nA project's line.\n`);
+  const check = sync(p, '--check');
+  assert.match(check.out, /^edited {4}\.agents\/skills\/git-workflow\/SKILL\.md: changed in the project, and wow has it at \.agents\/skills\/git\/ and \.agents\/skills\/issues\/ now; /m);
+  assert.doesNotMatch(check.out, /^gone {6}\.agents\/skills\/git-workflow\/SKILL\.md/m);
+});
+
+// @covers AC.21.1.3
+// @covers AC.21.1.5
+test("a project's own file at a path wow moved is named own, and wow's renamed skill is held as its decision (#256)", () => {
+  const p = syncedBefore('adopting', 'adoption');
+  const lock = join(p, '.wow/version');
+  const old = join(p, '.agents/skills/adopting/SKILL.md');
+  // As a sync leaves a file that was there before wow: refused, recorded with no hash. wow's other files beside it were copied
+  writeFileSync(old, "# The project's own\n");
+  writeFileSync(lock, readFileSync(lock, 'utf8').replace(/^\S+ {2}\.agents\/skills\/adopting\/SKILL\.md$/m, '  .agents/skills/adopting/SKILL.md'));
+  // A script of its own beside wow's old ones never holds wow's scripts back
+  mkdirSync(join(p, '.github/scripts'), { recursive: true });
+  writeFileSync(join(p, '.github/scripts/mine.ts'), 'export {};\n');
+  writeFileSync(lock, `${readFileSync(lock, 'utf8')}  .github/scripts/mine.ts\n`);
+  const own = /^own {7}\.agents\/skills\/adopting\/SKILL\.md: the project's own, where wow had the skill it has at \.agents\/skills\/adoption\/ now, which is held back: list \.agents\/skills\/adoption\/ under skip in WOW\.md to keep its own, or rename or remove its own to take wow's/m;
+
+  const check = sync(p, '--check');
+  assert.equal(check.status, 1, check.out);
+  assert.match(check.out, own);
+  assert.doesNotMatch(check.out, /^gone {6}\.agents\/skills\/adopting\/SKILL\.md/m);
+  assert.match(check.out, /^new {7}\.agents\/skills\/adoption\/SKILL\.md$/m);
+  assert.match(check.out, /^New in wow, not taken yet: adoption\. /m);
+  assert.doesNotMatch(check.out, /^new {7}\.wow\/scripts\//m);
+  assert.match(check.out, /^own {7}\.github\/scripts\/mine\.ts: the project's own; kept/m);
+
+  for (const round of ['first', 'again']) {
+    const plain = sync(p);
+    assert.equal(plain.status, 1, `${round}: ${plain.out}`);
+    assert.match(plain.err, own, round);
+    assert.ok(!existsSync(join(p, '.agents/skills/adoption')), `${round}: wow's renamed skill copied beside the project's own`);
+  }
+  assert.equal(readFileSync(old, 'utf8'), "# The project's own\n");
+
+  // Skipped: the project keeps its own, and the sync passes
+  writeFileSync(join(p, 'WOW.md'), '---\nskip:\n  - .agents/skills/adoption/\n---\n');
+  const skipped = sync(p);
+  assert.equal(skipped.status, 0, skipped.err);
+  assert.ok(!existsSync(join(p, '.agents/skills/adoption')));
+  assert.doesNotMatch(skipped.out + skipped.err, /^gone {6}\.agents\/skills\/adopting\/SKILL\.md/m);
+
+  // Its own renamed instead, wow's is taken
+  const q = syncedBefore('adopting', 'adoption');
+  const qLock = join(q, '.wow/version');
+  writeFileSync(join(q, '.agents/skills/adopting/SKILL.md'), "# The project's own\n");
+  writeFileSync(qLock, readFileSync(qLock, 'utf8').replace(/^\S+ {2}\.agents\/skills\/adopting\/SKILL\.md$/m, '  .agents/skills/adopting/SKILL.md'));
+  assert.equal(sync(q).status, 1);
+  renameSync(join(q, '.agents/skills/adopting'), join(q, '.agents/skills/our-adopting'));
+  const taken = sync(q);
+  assert.equal(taken.status, 0, taken.err);
+  assert.ok(existsSync(join(q, '.agents/skills/adoption/SKILL.md')), "wow's skill not taken once the project's own was renamed");
+});
+
+// @covers AC.21.1.3
+test("a project's own file skipped by its own path holds nothing back, and the sync passes at once (#256)", () => {
+  const p = syncedBefore('adopting', 'adoption');
+  const lock = join(p, '.wow/version');
+  writeFileSync(join(p, '.agents/skills/adopting/SKILL.md'), "# The project's own\n");
+  writeFileSync(lock, readFileSync(lock, 'utf8').replace(/^\S+ {2}\.agents\/skills\/adopting\/SKILL\.md$/m, '  .agents/skills/adopting/SKILL.md'));
+  writeFileSync(join(p, 'WOW.md'), '---\nskip:\n  - .agents/skills/adopting/SKILL.md\n---\n');
+  const plain = sync(p);
+  assert.equal(plain.status, 0, plain.err + plain.out);
+  assert.match(plain.out, /^own {7}\.agents\/skills\/adopting\/SKILL\.md: the project's own; kept$/m);
+});
+
+// @covers AC.21.1.4
+test("a record carried to a path wow doesn't ship never makes the project's own file there a copy (#256)", () => {
+  const p = emptyProject();
+  sync(p);
+  const lock = join(p, '.wow/version');
+  // An old script's record, its copy removed; the project's own script where wow's scripts moved to
+  writeFileSync(lock, `${readFileSync(lock, 'utf8')}abc  .github/scripts/mine.ts\n`);
+  writeFileSync(join(p, '.wow/scripts/mine.ts'), 'export {};\n');
+  const plain = sync(p);
+  assert.equal(plain.status, 0, plain.err);
+  assert.doesNotMatch(plain.out + plain.err, /mine\.ts/);
+  assert.doesNotMatch(readFileSync(lock, 'utf8'), /\.wow\/scripts\/mine\.ts/);
+
+  // An edited old script wow dropped on the way is no longer shipped, and wow's scripts are never offered to skip
+  const q = emptyProject();
+  sync(q);
+  mkdirSync(join(q, '.github/scripts'), { recursive: true });
+  writeFileSync(join(q, '.github/scripts/next-version.sh'), '#!/usr/bin/env bash\n');
+  writeFileSync(join(q, '.wow/version'), `${readFileSync(join(q, '.wow/version'), 'utf8')}${hashOf(join(q, '.github/scripts/next-version.sh'))}  .github/scripts/next-version.sh\n`);
+  writeFileSync(join(q, '.github/scripts/next-version.sh'), '#!/usr/bin/env bash\necho changed\n');
+  const edited = sync(q);
+  assert.equal(edited.status, 1, edited.out);
+  assert.match(edited.err, /^edited {4}\.github\/scripts\/next-version\.sh: changed in the project, and wow no longer ships it; /m);
+  assert.doesNotMatch(edited.err, /\.wow\/scripts\/ under skip/);
+});
+
+// @covers AC.21.1.3
+test("a project's own skill in a folder wow split holds both halves (#256)", () => {
+  const p = emptyProject();
+  mkdirSync(join(p, '.agents/skills/git-workflow'), { recursive: true });
+  writeFileSync(join(p, '.agents/skills/git-workflow/SKILL.md'), "# The project's own\n");
+  mkdirSync(join(p, '.wow'), { recursive: true });
+  writeFileSync(join(p, '.wow/version'), '  .agents/skills/git-workflow/SKILL.md\n');
+  const plain = sync(p);
+  assert.equal(plain.status, 1, plain.out);
+  assert.match(plain.err, /^own {7}\.agents\/skills\/git-workflow\/SKILL\.md: .* \.agents\/skills\/git\/ and \.agents\/skills\/issues\/ now, which are held back: /m);
+  for (const half of ['git', 'issues']) assert.ok(!existsSync(join(p, '.agents/skills', half)), `${half} copied beside the project's own`);
+  assert.ok(existsSync(join(p, '.agents/skills/testing/SKILL.md')), 'the other skills not synced');
+
+  // One half skipped, the line names only the other, still held
+  writeFileSync(join(p, 'WOW.md'), '---\nskip:\n  - .agents/skills/git/\n---\n');
+  const half = sync(p);
+  assert.equal(half.status, 1, half.out);
+  assert.match(half.err, /^own {7}\.agents\/skills\/git-workflow\/SKILL\.md: .* it has at \.agents\/skills\/issues\/ now, which is held back: list \.agents\/skills\/issues\/ under skip/m);
+  assert.ok(!existsSync(join(p, '.agents/skills/issues')), 'issues copied, though held');
+  // --force takes wow's beside its own
+  const forced = sync(p, '--force');
+  assert.equal(forced.status, 0, forced.err);
+  assert.ok(existsSync(join(p, '.agents/skills/issues/SKILL.md')), 'issues not taken by --force');
+  assert.equal(readFileSync(join(p, '.agents/skills/git-workflow/SKILL.md'), 'utf8'), "# The project's own\n");
+});
+
+// @covers AC.21.1.4
+// @covers AC.21.1.5
+test('a file wow no longer ships at all is compared too: edited named edited at every sync, its own named own (#256)', () => {
+  const p = emptyProject();
+  sync(p);
+  const lock = join(p, '.wow/version');
+  const file = '.wow/scripts/next-version.sh';
+  writeFileSync(join(p, file), '#!/usr/bin/env bash\n');
+  writeFileSync(lock, `${readFileSync(lock, 'utf8')}${hashOf(join(p, file))}  ${file}\n`);
+  writeFileSync(join(p, file), '#!/usr/bin/env bash\necho changed\n');
+  const edited = /^edited {4}\.wow\/scripts\/next-version\.sh: changed in the project, and wow no longer ships it; /m;
+  assert.match(sync(p, '--check').out, edited);
+  for (const round of ['first', 'again']) {
+    const plain = sync(p);
+    assert.equal(plain.status, 1, `${round}: ${plain.out}`);
+    assert.match(plain.err, edited, round);
+  }
+  // Skipped, it's the project's to keep
+  writeFileSync(join(p, 'WOW.md'), `---\nskip:\n  - ${file}\n---\n`);
+  const skipped = sync(p);
+  assert.equal(skipped.status, 0, skipped.err);
+  assert.match(skipped.out, /^edited {4}\.wow\/scripts\/next-version\.sh: changed in the project, and wow no longer ships it; kept by WOW\.md's skip/m);
+  assert.doesNotMatch(sync(p).out, /next-version\.sh/);
+
+  // A folder where a file was recorded is no copy, and stops nothing
+  const d = emptyProject();
+  sync(d);
+  mkdirSync(join(d, '.wow/scripts/old.ts'));
+  writeFileSync(join(d, '.wow/version'), `${readFileSync(join(d, '.wow/version'), 'utf8')}abc  .wow/scripts/old.ts\n`);
+  const folder = sync(d);
+  assert.equal(folder.status, 0, folder.err);
+
+  // The project's own, never a copy
+  const q = emptyProject();
+  sync(q);
+  writeFileSync(join(q, file), '#!/usr/bin/env bash\n');
+  writeFileSync(join(q, '.wow/version'), `${readFileSync(join(q, '.wow/version'), 'utf8')}  ${file}\n`);
+  const own = sync(q);
+  assert.equal(own.status, 0, own.err);
+  assert.match(own.out, /^own {7}\.wow\/scripts\/next-version\.sh: the project's own; kept/m);
+  assert.doesNotMatch(own.out, /^gone {6}\.wow\/scripts\/next-version\.sh/m);
+});
+
 test("WOW.md's skip, in block and flow style: a skipped skill's files and a skipped file stay out", () => {
   for (const list of ['skip:\n  - .agents/skills/ux/   # no users but its team\n  - .github/pull_request_template.md',
     'skip: [.agents/skills/ux/, .github/pull_request_template.md]']) {
@@ -1060,7 +1281,7 @@ test('an edited copy is refused, a file wow no longer ships is named, and .wow/v
   // A file a sync brought before and wow no longer ships (the bash scripts this replaced)
   const lock = join(p, '.wow/version');
   writeFileSync(join(p, '.wow/scripts/next-version.sh'), '#!/usr/bin/env bash\n');
-  writeFileSync(lock, `${readFileSync(lock, 'utf8')}abc  .wow/scripts/next-version.sh\n`);
+  writeFileSync(lock, `${readFileSync(lock, 'utf8')}${hashOf(join(p, '.wow/scripts/next-version.sh'))}  .wow/scripts/next-version.sh\n`);
   assert.match(sync(p, '--check').out, /^gone {6}\.wow\/scripts\/next-version\.sh: wow no longer ships it/m);
 
   // The hash of a copy without its stamp, as `grep -v | shasum -a 256` made it for .wow-version
@@ -1169,6 +1390,11 @@ test("a project's own file at the path of a technology's or a place's README.md,
       const r = run(p, process.execPath, ['.wow/scripts/check.ts', '--commit', own]);
       assert.equal(r.status, 0, r.err);
     }
+    // Its technology and place no longer listed, each is still the project's own file, never named (#256)
+    // @covers AC.21.1.4
+    writeFileSync(join(p, 'WOW.md'), '---\n---\n');
+    const unlisted = sync(p, '--check');
+    assert.doesNotMatch(unlisted.out + unlisted.err, /(stack\/cms|places\/ee)\/README\.md/);
   } finally {
     removeStack();
   }
@@ -1353,6 +1579,18 @@ test("a project synced before the gate was renamed moves to agent-gate.ts, the o
   assert.equal(kept.status, 0, kept.err);
   assert.match(kept.out, /^kept {6}\.wow\/scripts\/claude-gate\.ts: \.claude\/settings\.json still calls it/m);
   assert.doesNotMatch(kept.out, /^gone {6}\.wow\/scripts\/claude-gate\.ts/m);
+
+  // Edited there, it's named edited, its advice kept (#256)
+  // @covers AC.21.1.6
+  edit(join(r, '.wow/scripts/claude-gate.ts'), (text) => `${text}\n// A project's line\n`);
+  const edited = sync(r);
+  assert.equal(edited.status, 1, edited.out);
+  assert.match(edited.err, /^edited {4}\.wow\/scripts\/claude-gate\.ts: changed in the project, and wow has it at \.wow\/scripts\/agent-gate\.ts now; .*\.claude\/settings\.json still calls it, so remove it only once it doesn't, then restart the agent's session/m);
+  edit(join(p, '.wow/scripts/claude-gate.ts'), (text) => `${text}\n// A project's line\n`);
+  const old = sync(p);
+  assert.match(old.err, /^edited {4}\.wow\/scripts\/claude-gate\.ts: .*; restart the agent's session before removing it/m);
+  // wow's scripts are taken whole: never offered to skip
+  assert.doesNotMatch(old.err + edited.err, /under skip/);
 });
 
 test("the settings a project had from a commit before adapters are read from wow's own file then (digib/wow#402)", () => {
