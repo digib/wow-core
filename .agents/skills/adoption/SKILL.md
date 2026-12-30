@@ -110,7 +110,8 @@ Needs Node 26 or later, which `pnpm install` in wow brings (`package.json`'s `de
 [GitHub CLI](https://cli.github.com), signed in with the `project` scope for step 5 and the `workflow`
 scope to push the sync's branch, which changes `.github/workflows/` (the person runs `gh auth refresh -s project,workflow`).
 Once synced, `node .wow/scripts/doctor.ts` in the project checks these, pnpm, lefthook's hooks and
-`WOW.md`'s `check`, saying what to do for each that fails; it changes nothing. A Node too old to run it
+`WOW.md`'s `check`, saying what to do for each that fails, and warns where the pnpm on the PATH is of
+another major than `package.json` pins; it changes nothing. A Node too old to run it
 at all stops with `ERR_UNKNOWN_FILE_EXTENSION`.
 
 **A new repository starts its default branch, `main`, first,** so the sync's PR has a base: the

@@ -1,3 +1,7 @@
+/**
+ * @userStory Story 15: The pinned pnpm writes the lockfile
+ * @covers AC.15.1.3
+ */
 // The doctor (.wow/scripts/doctor.ts) in a scratch repository, on a PATH holding only git and the fake
 // gh and pnpm a test puts there: each requirement passing or failing with what to do, a non-zero
 // exit when one fails, Node's version read from package.json, and nothing changed.
@@ -93,6 +97,15 @@ test("fails when Node is older than package.json's devEngines asks", () => {
   const r = doctor();
   assert.equal(r.status, 1);
   assert.match(r.out, /^fail +Node\b.*999 or later/m);
+});
+
+test("warns where the pnpm on PATH is of another major than package.json's packageManager pins, saying how to run that one (GH-98)", () => {
+  machine({ pkg: JSON.stringify({ packageManager: 'pnpm@12.30.1' }) });
+  const r = doctor();
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /^warn +pnpm +10\.32\.1 on PATH, and package\.json pins 12\.30\.1\b.*\n +→ .*pnpm --package=pnpm@12\.30\.1 dlx pnpm/m);
+  machine({ pkg: JSON.stringify({ packageManager: 'pnpm@10.30.0' }) });
+  assert.match(doctor().out, /^ok +pnpm +10\.32\.1$/m, 'the same major');
 });
 
 test('reads the minimum Node from devEngines, then engines, else 26', () => {
