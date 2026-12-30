@@ -9,7 +9,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { listAt, withList } from '../scripts/sync.ts';
-import { named } from '../.wow/scripts/repos.ts';
+import { named, sameProject } from '../.wow/scripts/repos.ts';
 import { copyTree, git, run, scratch, sibling, wow } from './helpers.ts';
 
 const clone = scratch();
@@ -228,4 +228,11 @@ test('a repository listed in another letter case, this one too, is on the list o
   const list = run(p, process.execPath, [join(clone, '.wow/scripts/repos.ts')]);
   assert.equal(list.status, 0, list.err);
   assert.equal(list.out, 'example/events\nexample/infra\n');
+});
+
+test("two project: settings name one Project in any letter case, and none never matches none", () => {
+  assert.ok(sameProject('example/3', 'Example/3 '));
+  assert.ok(!sameProject('example/3', 'example/4'));
+  assert.ok(!sameProject(undefined, undefined));
+  assert.ok(!sameProject('', ''));
 });

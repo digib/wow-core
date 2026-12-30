@@ -22,7 +22,8 @@ case "$*" in
   *issue-fields*select*) echo IFSS_1 ;;
   "api orgs/"*issue-fields*) printf 'Priority\\nTarget date\\n' ;;
   "api orgs/"*) printf 'Task\\nBug\\n' ;;
-  "label list -R "*) k=$(key "$4"); if [ -f "${fake}/labels-$k" ]; then cat "${fake}/labels-$k"; fi ;;
+  "label list -R "*) k=$(key "$4"); if [ -f "${fake}/labels403-$k" ]; then echo "gh: Resource not accessible by personal access token (HTTP 403)" >&2; exit 1; fi
+    if [ -f "${fake}/labels-$k" ]; then cat "${fake}/labels-$k"; fi ;;
   "label "*) ;;
   *subIssuesSummary*) ;;
   *repositoryOwner*) cat "${fake}/project.json" ;;
@@ -104,6 +105,18 @@ test("each listed repository is read from GitHub: a 404 named absent or unseen, 
   assert.match(r.err, /^example\/locked: GitHub refused to read its WOW\.md: the token needs Contents: Read on it/m);
   // Every step is still done, and the setup fails at its end
   assert.match(r.out.trim().split('\n').at(-1)!, /^By hand \(GitHub's API can't\)/);
+  assert.equal(r.status, 1);
+});
+
+test("a sibling whose WOW.md doesn't read, or whose labels GitHub refuses, is named with it, the permission said; one naming this Project in another letter case is on it", () => {
+  const r = run({ extra: {
+    'wow-example_site': '---\nproject: example/seven\n---\n',
+    'wow-example_events-business': '---\nproject: Example/7\n---\n',
+    'labels403-example_infra': '',
+  } });
+  assert.match(r.err, /^example\/site: its WOW\.md on its default branch doesn't read: WOW\.md's project "example\/seven"/m);
+  assert.match(r.err, /^example\/infra: GitHub refused to read its labels: the token needs Issues: Read on it/m);
+  assert.match(r.out, /^example\/events-business: on this Project, set up$/m);
   assert.equal(r.status, 1);
 });
 

@@ -58,6 +58,12 @@ export function unreadable(root: string, name: string, path: string): string | u
   return undefined;
 }
 
+/** Whether two WOW.md's project: settings name one Project, owner/number in any letter case: the one rule
+ * sync.ts, onProject and setup-github.ts tell a repository on this Project by (digib/wow-core#218) */
+export function sameProject(a: Value | undefined, b: Value | undefined): boolean {
+  return typeof a === 'string' && typeof b === 'string' && a.trim() !== '' && a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
 /** A clone's WOW.md as its origin/HEAD has it, as last fetched: its text, none where it has none, or why
  * it can't be read */
 export function siblingWow(dir: string): { text: string } | { none: true } | { why: string } {
@@ -131,7 +137,7 @@ export function onProject(root: string, here: Settings, own: string): { repos: s
     if ('unread' in clone) {
       const why = clone.unread === 'parse' ? `its WOW.md at origin/HEAD doesn't read: ${clone.why}` : clone.why;
       unread.push(`${clone.name}: can't be read, ${why}: whether it's on this Project can't be told`);
-    } else if ('settings' in clone && clone.settings.data.get('project') === project) found.push(clone.name);
+    } else if ('settings' in clone && sameProject(clone.settings.data.get('project'), project)) found.push(clone.name);
   }
   return { repos: found, unread };
 }

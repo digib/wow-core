@@ -27,7 +27,7 @@ import { keysOf } from '../.wow/scripts/check-message.ts';
 import { ciOn, parse, projectOf } from '../.wow/scripts/front-matter.ts';
 import { tokenLacks, tokenRefused } from '../.wow/scripts/issue-field.ts';
 import { AUTO_ADD, AUTO_ADD_FILTER, autoAdd, OFF, ORDER, type View, VIEWS, WORKFLOWS as NEEDED } from '../.wow/scripts/project.ts';
-import { repos as listed } from '../.wow/scripts/repos.ts';
+import { repos as listed, sameProject } from '../.wow/scripts/repos.ts';
 import { gh as projectGh, lacks } from '../.wow/scripts/status.ts';
 
 const gh = (...args: string[]) => execFileSync('gh', args, { encoding: 'utf8' }).trim();
@@ -461,9 +461,15 @@ export function siblings(repo: string, wowMd: string, project: { owner: string; 
         lines.push(`${name}: no WOW.md on its default branch, its adoption not merged yet, so whether it's on this Project can't be told: run the setup again once it is`);
         continue;
       }
-      const theirs = projectOf(name.split('/')[0], undefined, text);
-      if (!theirs || !same(theirs.owner, project.owner) || theirs.number !== project.number) {
-        lines.push(`${name}: its WOW.md names ${theirs ? `${theirs.owner}/${theirs.number}` : 'no Project'}, so it's read only, not on this Project`);
+      let theirs: string | undefined;
+      try {
+        const named = projectOf(name.split('/')[0], undefined, text);
+        theirs = named && `${named.owner}/${named.number}`;
+      } catch (error) {
+        throw new Error(`${name}: its WOW.md on its default branch doesn't read: ${(error as Error).message}`);
+      }
+      if (!sameProject(theirs, `${project.owner}/${project.number}`)) {
+        lines.push(`${name}: its WOW.md names ${theirs ?? 'no Project'}, so it's read only, not on this Project`);
         continue;
       }
       onIt.push(name);
@@ -471,7 +477,9 @@ export function siblings(repo: string, wowMd: string, project: { owner: string; 
       try {
         there = execFileSync('gh', ['label', 'list', '-R', name, '--limit', '200', '--json', 'name', '--jq', '.[].name'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).split('\n');
       } catch (error) {
-        throw new Error(`${name}: couldn't read its labels: ${stderrOf(error) || (error as Error).message}`);
+        const err = stderrOf(error);
+        if (tokenRefused(err)) throw new Error(`${name}: GitHub refused to read its labels: the token needs Issues: Read on it (adoption skill, agents-account.md)`);
+        throw new Error(`${name}: couldn't read its labels: ${err || (error as Error).message}`);
       }
       const lacks = WOW_LABELS.map(([label]) => label).filter((label) => !there.some((t) => same(t, label)));
       lines.push(lacks.length
