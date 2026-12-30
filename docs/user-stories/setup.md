@@ -96,3 +96,34 @@ repository is said, never read as an empty one
   have none, what its users do instead is named
 - [x] `AC.14.1.5` For each agent whose adapter opens the clones, a test shows that wow's deny rules
   for it reach the files there, or its adapter's `README.md` says they don't
+
+## Story 18: Each repository on a Project is set up from its own checkout
+
+**As an** organisation admin, setting up a team whose work spans several repositories planned on one
+Project  
+**I want to** run the setup in each repository, and have it name what the others still lack  
+**So that** every repository's issues reach the Project and its views, and a repository left out is
+named rather than found missing weeks later
+
+- [ ] `AC.18.1.1` wow's labels are made in the setup's own repository only; each repository
+  `WOW.md`'s `repos:` lists whose `WOW.md` names the same `project:` and lacks one of wow's labels is
+  named as not set up yet, with the command that sets it up
+- [ ] `AC.18.1.2` Each listed repository is read from GitHub, not from a clone: one GitHub refuses
+  (403) is named with the permission it needs, one GitHub doesn't know (404) is named absent or
+  unseen, and one with no `WOW.md` on its default branch, its adoption not merged yet, is named, never
+  left off unsaid
+- [ ] `AC.18.1.3` The setup links its repository to the Project where it isn't linked, read first; a
+  refusal names the permission it needs, the rest is still done, and the setup fails at its end
+- [ ] `AC.18.1.4` Each repository on the Project needs its own `Auto-add to project: <repo>` workflow,
+  matched by its name in any case: one missing or off is named, and one still named
+  `Auto-add to project`, GitHub's own name, is named to be renamed for the repository it serves
+- [ ] `AC.18.1.5` The setup counts its own repository's open issues that aren't on the Project, names
+  them, and says how they're added, since a workflow's name can't show its filter works
+- [ ] `AC.18.1.6` `issues`' project.md and `adoption`'s github.md say: one Auto-add per repository, its
+  filter `is:issue is:open` in place of GitHub's example; it's matched by name only, since the API
+  shows neither its filter nor its repository; how many a Project may have on each plan, and that
+  past them `status.ts` adds an issue, or a person does; Item reopened for issues only; and a
+  repository joining an existing Project adds its own Auto-add, its open issues added by hand
+- [ ] `AC.18.1.7` project.md says who the team is for a Project, the people who share one sprint,
+  whatever the organisation calls them; and `adoption`'s wow-repository.md says an organisation's wow
+  repository is planned on its quality assurance team's Project
