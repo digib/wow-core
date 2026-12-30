@@ -40,6 +40,8 @@ refuse
   are let through while it doesn't parse, under Claude Code's adapter and Codex's
 - [x] `AC.9.1.5` Any other error in the gate, or in `check.ts` under git's hooks, is refused in one line
   naming the file, never a stack trace
+- [x] `AC.9.1.6` Outside a repository the gate goes on by the hooks' rule alone and prints nothing of
+  git's; where git fails there for any other reason, its line is still said
 
 ## Story 16: The default branch is never rewritten from a session
 
