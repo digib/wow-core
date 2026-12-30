@@ -80,3 +80,24 @@ whole, and a repository it can't read is said, never taken for one with nothing 
   the command that sets each Ready, even with `cite-private` off, each by `owner/name#n`
 - [x] `AC.17.1.5` A repository GitHub refuses is said with the permission it needs, and one it doesn't
   find as absent or not visible to the account, never as one with no sprint's issue
+
+## Story 19: A session works in the product's other repositories by their own rules
+
+**As a** developer, whose session works in the clones of the product's other repositories that
+`WOW.md`'s `repos:` lists  
+**I want to** have the gate judge each edit and deletion by the repository it reaches, wherever the
+session started  
+**So that** a sibling's synced copies are as safe from an edit as this repository's, and its build
+caches can be cleared without asking, while a folder no repository lists stays out of reach
+
+- [x] `AC.19.1.1` An edit of a file the sync recorded is refused in the repository the file is in, by
+  that repository's `.wow/version`, whichever repository the session started in; a file in a
+  repository with no record passes
+- [x] `AC.19.1.2` `rm -rf`, `git clean -f` and `git reset --hard` pass within a clone `repos:` lists,
+  reached by its path or after a `cd` into it, once the clone's `origin` is the repository listed;
+  `rm -rf` of the clone's own root is refused, as this root's is
+- [x] `AC.19.1.3` They're refused in a folder `repos:` doesn't list, and in a listed one that isn't a
+  clone of the repository listed, saying why; the clone's `origin` is read only for a deletion
+  reaching outside this root
+- [x] `AC.19.1.4` A command run in a sibling's checkout is judged by that sibling's `WOW.md` and its
+  own list
