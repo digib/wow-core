@@ -92,5 +92,6 @@ test('a later round reads only what changed since, and its comment names the ear
 
 test("where the session ends before a PR, the report is on the issue and in the handoff (AC.24.2.4)", () => {
   assert.match(part('Its report'), /ends before a PR is asked for.*comment on the issue.*handoff/);
+  assert.match(part('Its report'), /PR is already open.*posted once its fixes are committed.*waits for the person's ask/);
   assert.match(flat(read('.agents/skills/session/handoff-comment.md')), /review round's report/);
 });

@@ -87,6 +87,9 @@ address (`gh pr edit <n> --body-file <file>`):
   - review round 1 read `main..<sha>`: [its report](<the comment's address>)
 ```
 
+**Where the PR is already open** when the round runs, its report is posted once its fixes are
+committed, and pushing them waits for the person's ask as any push does.
+
 **Where the session ends before a PR is asked for,** the report is a comment on the issue, named in
 the handoff's **Done**, and the PR's line links it there once it opens.
 
