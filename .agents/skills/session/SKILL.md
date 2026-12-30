@@ -51,7 +51,7 @@ and `sonnet`, as `/model` lists them; the names change.
 names, in whichever repository on the Project holds it (`sprint`, The sprint's issue):
 
 - **The day's check-in,** when the person has none there today: drafted as `sprint`'s Check-in
-  says.
+  says, and posted with `-R <owner>/<name>` where the sprint's issue is a sibling's.
 - **No issue given:** the plan's first open item no one else has taken (assigned for its work, not
   for a `needs:` label) is proposed, saying
   why any earlier one is skipped (taken, waiting on something, named for someone else), and the
