@@ -40,3 +40,20 @@ refuse
   are let through while it doesn't parse, under Claude Code's adapter and Codex's
 - [x] `AC.9.1.5` Any other error in the gate, or in `check.ts` under git's hooks, is refused in one line
   naming the file, never a stack trace
+
+## Story 16: The default branch is never rewritten from a session
+
+**As a** developer, whose coding agent pushes for me, in a repository whose default branch GitHub may
+not protect  
+**I want to** have the gate refuse any push from the session that would rewrite or delete the default
+branch, however the push names it  
+**So that** the history everyone builds on changes only by a merged PR
+
+- [x] `AC.16.1.1` A forced push to the default branch is refused, forced by a flag (`--force`, `-f`,
+  `--force-with-lease`) or by a `+` refspec, naming it, as `HEAD`, by `--mirror` or `--all`, or from
+  it with no refspec
+- [x] `AC.16.1.2` A forced push of a pattern (`refs/heads/*:refs/heads/*`) is refused where git,
+  expanding it from the checkout's refs, would push to the default branch
+- [x] `AC.16.1.3` A forced push to another branch or of a pattern that doesn't reach the default
+  branch, and a push that doesn't force, pattern or not, are let through
+- [x] `AC.16.1.4` A push deleting the default branch is refused
