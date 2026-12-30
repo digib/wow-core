@@ -222,7 +222,8 @@ in one sprint are a topic for the retro.
 - The product owner accepts it or says what's missing: a new issue, not a reopened one.
 - The milestone's progress in one sentence, from its own open and closed counts, upkeep included
   (`issues`, Milestone): `node .wow/scripts/milestones.ts` prints them, summed across the repositories
-  on the Project, with GitHub's search giving the same sum.
+  on the Project, with GitHub's search listing their issues there (a milestone's counts include its
+  pull requests, which the search lists apart).
 - **A product owner who is the developer** accepts each issue by merging its PR: no meeting, the
   review written before the retro from the sprint's merged PRs.
 

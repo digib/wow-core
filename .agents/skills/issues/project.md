@@ -39,7 +39,8 @@ the Project that isn't set up yet, each it can't read (a 404 absent or unseen, a
 permission it needs), and each whose adoption hasn't merged (digib/wow-core#218).
 
 **A stage's goal** is its milestone's one sentence, read on the Roadmap (`issues`, Milestone). A
-milestone's progress is its own open and closed counts, not the view's, which drops what closed over
+milestone's progress is its own open and closed counts, summed across the repositories on the
+Project by `node .wow/scripts/milestones.ts`, not the view's, which drops what closed over
 two weeks ago. `closed:` isn't in GitHub's filter documentation, but was tried on a Project: it leaves
 out an issue closed before the date and keeps the open ones (digib/wow-core#167).
 
