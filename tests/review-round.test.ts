@@ -39,7 +39,7 @@ test("the round reads what's committed, and each fix is a commit of its own, nev
   assert.ok(fixes, 'no "Its fixes" in review.md');
   assert.match(fixes, /a commit of its own, its message naming the finding/);
   assert.match(fixes, /never amended, squashed or rebased/);
-  assert.match(fixes, /`git merge main`/);
+  assert.match(fixes, /`git merge main`\), once no round is left to read it/);
 });
 
 test('the check runs again after the fixes (AC.24.1.3)', () => {

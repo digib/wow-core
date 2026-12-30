@@ -48,7 +48,8 @@ stays on the cheaper model.
   history shows what the review changed. A fix to an earlier commit's test or story is a new commit
   too.
 - **A commit a round has read is never amended, squashed or rebased,** or what the round read is no
-  longer there to compare. A branch behind `main` takes it by a merge (`git merge main`).
+  longer there to compare. A branch behind `main` takes it by a merge (`git merge main`), once no round is left to
+  read it: a later round's diff would hold what `main` brought.
 - **The check runs again after the fixes:** its record is what the gate reads before the PR, and it
   has to cover what's pushed.
 
