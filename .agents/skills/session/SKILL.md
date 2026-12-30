@@ -191,9 +191,10 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
    - **It's on the test environment,** where the sprint's review shows it; where there's none, the real check
      `WOW.md` names has run, changing nothing (`testing` skill, Where there's no test environment), and
      the PR says what it showed.
-2. **Review the diff against `main`** before proposing the PR, a review round (Building), briefed
-   and looking for what [review.md](review.md) says: correctness and simplicity always; security,
-   privacy, performance, architecture, legal statements and consistency where the change touches them.
+2. **Review the branch against `main`** before proposing the PR, a review round (Building), as
+   [review.md](review.md) says: the work committed first, not pushed, and the check passed, which
+   starting the round asks for; correctness and simplicity always; security, privacy, performance,
+   architecture, legal statements and consistency where the change touches them.
 
    Its findings come back to the session, which fixes each one that holds, as commits of their own,
    asks the person about one that's their call, and gives one that doesn't hold a line in the PR.
@@ -215,14 +216,15 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
    while the PR is open (its body edited once it's opened), the handoff's **Found** before it's
    posted, a short comment under the handoff after that (`handoff-comment.md`). Said only in the
    conversation, it reaches neither the next session nor the retro.
-4. Once the person asks (commits, pushes and PRs only when asked): commit, run `WOW.md`'s `check` by
+4. Once the person asks (pushes and PRs only when asked): run `WOW.md`'s `check` by
    `node .wow/scripts/check.ts`, which records it passed (the gate refuses a PR before it,
    `git`), push with `-u` (where a sandbox refuses writing the upstream to `.git/config`,
    `git branch -u origin/<branch>` runs outside it, or the editor offers to publish a branch already
    pushed), and open the PR with its body from `.github/pull_request_template.md`, saying what was run and
    seen, which reviews ran and what they found, and how to try it. The body is written to a file with
-   the file tool and passed to `--body-file` by its literal path (`git`, Pull requests); then its Status
-   is In review (`status.ts <n> "In review"`). Where
+   the file tool and passed to `--body-file` by its literal path (`git`, Pull requests); then each
+   round's report is its comment there, linked under **Review** (review.md, Its report), and its
+   Status is In review (`status.ts <n> "In review"`). Where
    `WOW.md` names `agents:`, the PR is the agents' account's: where `gh api user` names anyone else,
    stop and ask. The person who approves it reads every line before approving and merging it; without
    it, the person who opens it has, before asking for a review. The review asks the same questions

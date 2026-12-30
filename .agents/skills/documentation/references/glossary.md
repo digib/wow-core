@@ -86,7 +86,7 @@ neighbours. A skill named in backticks (`session`) is the skill of that name.
 | footer | A line at the end of a commit message, as Conventional Commits names it (`Projects:`, `BREAKING CHANGE:`) | "Trailer", only for what git or a tool appends (`Co-authored-by`) |
 | agents' account | The organisation's own GitHub account the agents work as, named by `WOW.md`'s `agents:` | "Machine user", GitHub's name for it |
 | round | One reading by a reader who didn't write the work: a subagent on the most capable model | |
-| review round | A round reading a branch's diff before its PR; the PR's **Review** section records it | A person's review |
+| review round | A round reading a branch's commits before its PR; its report is a comment on the PR, which the PR's **Review** section links | A person's review |
 | analysis round | A round reading an analysis's options before they reach the decider | |
 | second opinion | An analysis round a person asks for | |
 | constraint | What an analysis takes as given, confirmed by the decider before options are compared | An option |
