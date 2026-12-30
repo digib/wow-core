@@ -162,22 +162,10 @@ branch has them, since a workflow that ran wow's from `main` on a fork's code wo
 writing token. A PR that changes its `check:`, `.wow/` or a skill's `gate.ts` can pass by changing
 them, so the person approving reads a change there as a change to the check itself.
 
-**What it records:** each copy is stamped with wow's commit, and `.wow/version` holds what it wrote, so
-`--check` tells a copy edited in the project from one that's only behind, and a sync refuses to
-overwrite an edited copy (`--force` does). It records wow's commit too, so each later run prints what
-wow merged since, every change with what it asks of the project beyond the copy (its `Projects:`
-lines); `--asks` prints only those lines, each a task under its PR and the version it was released in,
-oldest first, for the sync's PR. A file a sync brought before and wow no longer ships is named, for
-the project to remove. A renamed skill is taken at its new path, a `skip` of the old one holding;
-its old copies are named `gone` until removed. Where the repository it syncs from took the core by a
-hop ([wow-repository.md](wow-repository.md#taking-the-core-the-hop)), it records the core's version and
-commit, and names the versions taken since the last sync.
-
-**The first run** starts `WOW.md`, `lefthook.yml`, `.markdownlint-cli2.jsonc` and `docs/glossary.md` from `templates/`, and makes
-each coding agent's links (Claude Code's `.claude/skills` to `.agents/skills`); those are the project's from then on. A file the project already
-had counts as edited: list it under `skip` in `WOW.md` to keep its own, or `--force` to take wow's.
-Sync never deletes: a skill synced before and skipped now stays until the project removes it in its
-own branch.
+**What it records and says:** each copy is stamped with wow's commit, and `.wow/version` holds what
+it wrote, so a copy the project changed is never overwritten, and never called gone where wow moved
+or dropped it. Each line the sync prints with what the project does about it, the first run, and what
+`--check`, `--force` and `--asks` do: [sync.md](sync.md). Sync never deletes.
 
 **The gate** holds an agent to the checks a person is held to, and wow's deny rules keep
 secrets and destructive `gh` commands out of its reach. The sync merges both into the settings of each

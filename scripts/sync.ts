@@ -29,13 +29,15 @@
 // project with a package manifest at its root (package.json, pyproject.toml, …) is refused, where wow ships it. A skill (or other file) never synced
 // there is new, for the project to weigh before it's taken or skipped. Sync never deletes: a file wow
 // no longer ships is named, for the project to remove; a folder wow moved (a renamed skill) is taken at
-// its new path, a skip of the old one still holding. What it wrote, and from which commit of wow, it
+// its new path, a skip of the old one still holding. A copy there the project changed is named edited
+// and refused until its change is moved, and the project's own file there holds wow's renamed skill back
+// as its decision (#256). What it wrote, and from which commit of wow, it
 // records in .wow/version. The product's other repositories, WOW.md's `repos:`, are checked: each clone there
 // and its origin that repository, its WOW.md at origin/HEAD compared where it plans on the same Project; each
 // one listed is opened to each coding agent as its adapter says, an agent with no way named (#217).
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { type Adapter, adapter, codingAgents } from '../.wow/scripts/coding-agents.ts';
 import { releasedIn } from '../.wow/scripts/commits.ts';
@@ -341,6 +343,12 @@ const moved = (p: string) => MOVED.reduce((path, [from, to]) => path.startsWith(
  * folder keeps both halves out (digib/wow#428) */
 const SPLIT: [string, string][] = [['.agents/skills/git-workflow/', '.agents/skills/issues/']];
 
+/** Where wow has a file now: its path after every move, and the folder its other half went to where its folder was split */
+const nowAt = (p: string) => [moved(p), ...SPLIT.filter(([from]) => p.startsWith(from)).map(([, to]) => to)];
+
+/** wow's scripts, taken as a whole */
+const SCRIPTS = '.wow/scripts/';
+
 /** What's taken or skipped as a whole: a skill, by its directory, and wow's scripts, which every
  * project runs (digib/wow#202); any other file by itself */
 const unit = (file: string) => /^(\.agents\/skills\/[^/]+\/|\.wow\/scripts\/)/.exec(file)?.[0] ?? file;
@@ -451,13 +459,26 @@ async function main(): Promise<number> {
   const sha = gitWow('rev-parse', '--short', 'HEAD');
   const stamp = `${STAMP}${sha} by its scripts/sync.ts: don't edit here. A difference goes in WOW.md.`;
   const recorded = recordedIn(lock.join('\n'));
+  // The project's own file at a path wow moved (recorded with no hash: there before wow, and refused)
+  // holds wow's renamed skill back, both halves of a split one, as the project's decision: copying it
+  // would pass the refusal by. Not once the new folder has a hash of its own, and never wow's scripts,
+  // which every project runs (#256)
+  const had = new Set([...recorded].filter(([, h]) => h).map(([p]) => unit(p)));
+  const held = new Set<string>();
+  // What the project's record holds itself, before a moved file's is carried to where wow has it now
+  const before = new Map(recorded);
+  const written = list('skip', join(target, 'WOW.md'));
+  for (const [p, h] of recorded) {
+    // Its own file skipped by its path is already decided
+    if (h || moved(p) === p || isSkipped(p, written) || !existsSync(join(target, p))) continue;
+    for (const u of nowAt(p).map(unit)) if (u !== SCRIPTS && !had.has(u)) held.add(u);
+  }
   // A file wow moved is the same one at its new path: taken, not new. The old path stays recorded, so
   // the copy left there is named as gone.
   for (const [p, h] of [...recorded]) {
-    if (moved(p) !== p && !recorded.has(moved(p))) recorded.set(moved(p), h);
+    if (moved(p) !== p && !recorded.has(moved(p)) && !held.has(unit(moved(p)))) recorded.set(moved(p), h);
   }
   // A skip written for the old path still keeps the file out where it's now, both halves of a split folder
-  const written = list('skip', join(target, 'WOW.md'));
   const skips = written.flatMap((s) => [moved(s), ...SPLIT.filter(([from]) => s === from).map(([, to]) => to)]);
   const refusal = untakeable(target, written);
   if (refusal) {
@@ -503,6 +524,15 @@ async function main(): Promise<number> {
       // Synced while ci was on: it still runs, and the ruleset may still require it
       const left = existsSync(join(target, f)) ? ": still there from an earlier sync; remove it from the project, and `wow check` from the default branch's ruleset" : '';
       console.log(`skipped   ${f} (WOW.md's ci: off)${left}`);
+      continue;
+    }
+    if (held.has(unit(f)) && mode !== '--force') {
+      // Held back beside the project's own file, which the lines below name: nothing of it copied or recorded
+      status = 1;
+      if (mode === '--check') {
+        added.add(unit(f));
+        console.log(`new       ${f}`);
+      }
       continue;
     }
     const rendered = render(source, stamp);
@@ -686,19 +716,57 @@ async function main(): Promise<number> {
     newLock.push(`${want}  ${f}`);
   }
   // What a sync brought before and wow no longer ships: left in place, named. A copy at a moved path
-  // stays recorded until it's removed, so every sync names it, not only the first after the move. An
+  // stays recorded until it's removed, so every sync names it, not only the first after the move. One
+  // changed in the project is edited, not gone, and refused as an edited copy wow still ships is, until
+  // its change is moved or the project skips the path; one recorded with no hash is the project's own
+  // (#256). A technology's or a place's README.md is recorded and never copied, so a file there is the
+  // project's. An
   // agent's settings are the project's, never named. A copy the project's settings still call isn't
   // named, and the old gate is removed only after a restart: a hook calling a missing file refuses every
   // command and edit, the one fixing the settings too, and a session keeps the hooks it started with (digib/wow#402)
   const settingsFiles = new Set(knownAgents.flatMap((a) => [...agentSettings(a).keys()]));
   const callers = [...settingsFiles].filter((f) => existsSync(join(target, f))).map((f) => [f, readFileSync(join(target, f), 'utf8')]);
-  for (const [f, h] of recorded) {
-    if (files.has(f) || settingsFiles.has(f) || !existsSync(join(target, f))) continue;
+  const say = (line: string, refused: boolean) => (refused && mode !== '--check' ? console.error : console.log)(line);
+  // Whether wow ships a file, or anything in a folder: a path it moved a file to may hold nothing now
+  const ships = (p: string) => p.endsWith('/') ? [...files.keys()].some((k) => k.startsWith(p)) : files.has(p);
+  for (const [f, h] of before) {
+    if (files.has(f) || settingsFiles.has(f) || /^(stack|places)\/[^/]+\/README\.md$/.test(f)) continue;
+    if (!statSync(join(target, f), { throwIfNoEntry: false })?.isFile()) continue;
     const caller = callers.find(([, text]) => text.includes(f))?.[0];
+    const isMoved = moved(f) !== f;
+    // Where wow has it now, if it ships it there: the file, or both folders where its folder was split
+    const now = (nowAt(f).length > 1 ? nowAt(f).map(unit) : [moved(f)]).filter((p) => p !== f && ships(p));
+    const skipped = isSkipped(f, written) || (now.length > 0 && now.every((p) => isSkipped(p, skips)));
+    if (!h) {
+      // wow's renamed skill, each half the project hasn't skipped, waits on the project's decision
+      const waiting = mode === '--force' ? [] : nowAt(f).map(unit).filter((u) => held.has(u) && ships(u) && !isSkipped(u, skips));
+      if (waiting.length) {
+        const units = waiting.join(' and ');
+        say(`own       ${f}: the project's own, where wow had the skill it has at ${units} now, which ${waiting.length > 1 ? 'are' : 'is'} held back: list ${units} under skip in WOW.md to keep its own, or rename or remove its own to take wow's`, true);
+        newLock.push(`  ${f}`);
+      } else console.log(`own       ${f}: the project's own; kept`);
+      continue;
+    }
+    if (content(readFileSync(join(target, f), 'utf8')) !== h) {
+      const where = now.length ? `wow has it at ${now.join(' and ')} now` : 'wow no longer ships it';
+      // Kept by a skip of the skill where wow has it now, or of the file itself; never of wow's scripts, taken whole
+      const keep = now.length ? now.map(unit).filter((u) => u !== SCRIPTS).join(' and ') : f;
+      const then = caller ? `; ${caller} still calls it, so remove it only once it doesn't, then restart the agent's session`
+        : moved(f) === GATE ? "; restart the agent's session before removing it" : '';
+      if (skipped) {
+        // The project keeps it: its own from here on, no longer recorded, so its commits aren't refused as a copy's
+        console.log(`edited    ${f}: changed in the project, and ${where}; kept by WOW.md's skip, the project's own from now on`);
+        continue;
+      }
+      say(`edited    ${f}: changed in the project, and ${where}; move the change to WOW.md's differences or a lesson for wow, then remove it${keep ? `, or list ${keep} under skip in WOW.md to keep it` : ''}${then}`, true);
+      if (mode !== '--force') status = 1;
+      newLock.push(`${h}  ${f}`);
+      continue;
+    }
     if (caller) console.log(`kept      ${f}: ${caller} still calls it; remove it once it doesn't, then restart the agent's session`);
     else if (moved(f) === GATE) console.log(`gone      ${f}: now ${GATE}; restart the agent's session, then remove it from the project`);
     else console.log(`gone      ${f}: wow no longer ships it; remove it from the project`);
-    if (moved(f) !== f) newLock.push(`${h}  ${f}`);
+    if (isMoved) newLock.push(`${h}  ${f}`);
   }
   if (added.size) {
     const names = [...added].map((u) => u.replace(/^\.agents\/skills\/(.+)\/$/, '$1'));
