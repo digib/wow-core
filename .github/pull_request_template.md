@@ -24,7 +24,7 @@ Closes #
      service, consistency only where it adds or changes a page).
      An agent's review counts as a check, not as the reviewer: a person approves (git, Pull requests).
      A review round (session, review.md, Its report): a line under Correctness saying what it read
-     and linking its report, a comment of its own on this PR; no line where there was none.
+     and linking its report's comment; no line where there was none.
      Way of working: what the session's look back found for wow's repository: wow's issue and its
      companion here, "seen again" on an issue, what was dropped and why, or "nothing" (`session`,
      Finishing 3, Look back). -->
