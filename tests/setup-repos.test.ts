@@ -152,19 +152,19 @@ test("a repository of another owner than the Project's isn't linked, and why is 
   assert.match(r.out, /^The Project isn't linked to other\/events: GitHub links a Project only to its owner's repositories$/m);
 });
 
-test("each repository on the Project needs its own Auto-add, matched by name in any case; GitHub's own name on is named to be copied under the repository's", () => {
+test("each repository on the Project needs its own Auto-add, matched by name in any case; GitHub's own name is named to be renamed for its repository", () => {
   const onIt = ['example/events', 'example/infra', 'example/events-business'];
   const lines = workflowLines([...NEEDED, workflow('auto-add to project: Example/Events'), workflow('Auto-add to project: example/infra', false), workflow('Auto-add to project')], onIt).join('\n');
   assert.doesNotMatch(lines, /Auto-add to project: example\/events[: ]/i);
   assert.match(lines, /^Workflow Auto-add to project: example\/infra is off: turn it on \(the Project's ⋯ → Workflows; issues, project\.md\)$/m);
   assert.match(lines, /^Workflow Auto-add to project: example\/events-business: make it, adding example\/events-business's issues, filtered is:issue is:open in place of GitHub's example /m);
-  assert.match(lines, /^Workflow Auto-add to project is on under GitHub's own name, which says neither its repository nor its filter: duplicate it as Auto-add to project: <repo> for the repository it adds from, then turn it off /m);
+  assert.match(lines, /^Workflow Auto-add to project has GitHub's own name, which says neither its repository nor its filter: rename it Auto-add to project: <repo> for the repository it adds from \(the pencil beside its name\) /m);
   // With one repository on the Project, the name to copy it as is that repository's
   const one = workflowLines([...NEEDED, workflow('Auto-add to project')], ['example/events']).join('\n');
-  assert.match(one, /duplicate it as Auto-add to project: example\/events, then turn it off/);
+  assert.match(one, /rename it Auto-add to project: example\/events \(the pencil beside its name\)/);
   assert.match(one, /^Workflow Auto-add to project: example\/events: make it/m);
-  // Off under GitHub's own name, it's left alone
-  assert.doesNotMatch(workflowLines([...NEEDED, workflow('Auto-add to project', false)], ['example/events']).join('\n'), /GitHub's own name/);
+  // Off under GitHub's own name, it's still named: renamed, it's the repository's, and no copy takes a place the plan limits
+  assert.match(workflowLines([...NEEDED, workflow('Auto-add to project', false)], ['example/events']).join('\n'), /^Workflow Auto-add to project has GitHub's own name/m);
 });
 
 test("the whole setup names the Auto-add each repository on the Project lacks, and none for one read only", () => {

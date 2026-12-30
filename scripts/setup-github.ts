@@ -299,8 +299,8 @@ const WORKFLOWS = "(the Project's ⋯ → Workflows; issues, project.md)";
 /** A line for each workflow wow needs that's off, or that GitHub's API doesn't read yet (it reads one only
  * once it's been set up in the page), and for Auto-archive on; no API turns one on or off (AC.8.1.6). Auto-add
  * is one for each repository on the Project, told apart by its name alone, since the API shows neither its
- * repository nor its filter: one missing or off is named, and GitHub's own name on, which says neither, is
- * named to be copied under a repository's (AC.18.1.4) */
+ * repository nor its filter: one missing or off is named, and GitHub's own name, which says neither, is
+ * named to be renamed for its repository (AC.18.1.4) */
 export function workflowLines(workflows: { name: string; enabled: boolean }[], repos: string[]): string[] {
   const lines: string[] = [];
   for (const repo of repos) {
@@ -308,9 +308,9 @@ export function workflowLines(workflows: { name: string; enabled: boolean }[], r
     if (!there) lines.push(`Workflow ${autoAdd(repo)}: make it, adding ${repo}'s issues, filtered ${AUTO_ADD_FILTER} in place of GitHub's example ${WORKFLOWS}`);
     else if (!there.enabled) lines.push(`Workflow ${autoAdd(repo)} is off: turn it on ${WORKFLOWS}`);
   }
-  if (workflows.some((w) => same(w.name, AUTO_ADD) && w.enabled)) {
+  if (workflows.some((w) => same(w.name, AUTO_ADD))) {
     const as = repos.length === 1 ? autoAdd(repos[0]) : `${autoAdd('<repo>')} for the repository it adds from`;
-    lines.push(`Workflow ${AUTO_ADD} is on under GitHub's own name, which says neither its repository nor its filter: duplicate it as ${as}, then turn it off ${WORKFLOWS}`);
+    lines.push(`Workflow ${AUTO_ADD} has GitHub's own name, which says neither its repository nor its filter: rename it ${as} (the pencil beside its name) ${WORKFLOWS}`);
   }
   for (const [name, what] of NEEDED) {
     const there = workflows.find((w) => same(w.name, name));

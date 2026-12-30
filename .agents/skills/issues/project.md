@@ -119,8 +119,9 @@ Its built-in workflows (`project.ts` lists them):
   `is:issue is:open` in place of GitHub's example, which adds only bugs, and pull requests. GitHub's
   API shows neither its filter nor its repository, so `setup-github.ts` matches it by its name only,
   and names each repository on the Project without one, or with one that's off. One still under
-  GitHub's own name, `Auto-add to project`, is named to be duplicated under the repository's and
-  turned off, even on a Project with one repository. Whether the filter works isn't told by a name:
+  GitHub's own name, `Auto-add to project`, is named to be renamed for its repository (the pencil
+  beside its name in the workflow's page), even on a Project with one repository: renamed, not
+  copied, so no copy takes a place the plan limits. Whether the filter works isn't told by a name:
   the setup counts its own repository's open issues that aren't on the Project, and names them.
 - **A repository that joins an existing Project** adds its own Auto-add. GitHub adds no issue that's
   already open when a workflow is turned on, so its open issues are added by hand, as the setup names

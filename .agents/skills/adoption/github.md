@@ -35,8 +35,8 @@ its adoption, by script where GitHub's API allows and by hand where it doesn't.
       ([`issues`' project.md](../issues/project.md#what-githubs-apis-make-of-it)): the workflows
       (Project → ⋯ → Workflows) on: `Auto-add to project: <repo>` for each repository on the Project, its
       filter `is:issue is:open` in place of GitHub's example, matched by that name only, since GitHub's API
-      shows neither its filter nor its repository (the first is GitHub's `Auto-add to project` duplicated
-      under the repository's name and turned off; a repository that joins an existing Project adds its own,
+      shows neither its filter nor its repository (the first is GitHub's `Auto-add to project` renamed
+      for its repository, by the pencil beside its name; a repository that joins an existing Project adds its own,
       and its open issues by hand; past the plan's limit, `status.ts` adds an issue, or a person does);
       Item added to project, Item closed, Pull request merged, and Item reopened for issues only
       (Auto-archive items stays off: [`issues`' project.md](../issues/project.md#its-workflows-and-insights)
