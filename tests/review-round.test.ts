@@ -43,7 +43,8 @@ test("the round reads what's committed, and each fix is a commit of its own, nev
 });
 
 test('the check runs again after the fixes (AC.24.1.3)', () => {
-  assert.match(part('Its fixes'), /check runs again/);
+  assert.match(part('Its fixes'), /check runs again after the fixes/);
+  assert.ok(step(4).indexOf('check.ts') > 0 && step(4).indexOf('check.ts') < step(4).indexOf('push with'), 'Finishing 4 pushes before the check');
 });
 
 test("session's Finishing 2 and 4 keep the order: commits and the check, the round, then the push and the PR (AC.24.1.4)", () => {
