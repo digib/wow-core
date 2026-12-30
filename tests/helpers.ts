@@ -80,3 +80,16 @@ export function filled(template: string): string {
 export function edit(file: string, change: (text: string) => string): void {
   writeFileSync(file, change(readFileSync(file, 'utf8')));
 }
+
+/** A repository at a path, its origin the address given, origin/HEAD at its one commit, which holds the files given */
+export function sibling(dir: string, origin: string, files: Record<string, string> = {}): void {
+  mkdirSync(dir, { recursive: true });
+  git(dir, 'init', '-q', '-b', 'main');
+  for (const [f, text] of Object.entries(files)) writeFileSync(join(dir, f), text);
+  git(dir, 'commit', '-q', '--allow-empty', '-m', 'start');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '--allow-empty', '-m', 'files');
+  git(dir, 'remote', 'add', 'origin', origin);
+  git(dir, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+  git(dir, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+}

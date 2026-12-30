@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { listAt, withList } from '../scripts/sync.ts';
 import { named } from '../.wow/scripts/repos.ts';
-import { copyTree, git, run, scratch, wow } from './helpers.ts';
+import { copyTree, git, run, scratch, sibling, wow } from './helpers.ts';
 
 const clone = scratch();
 const sync = (project: string, ...args: string[]) => run(project, process.execPath, [join(clone, 'scripts/sync.ts'), project, ...args]);
@@ -26,19 +26,6 @@ before(() => {
 const front = (lines: string[]) => ['---', ...lines, '---', '', '# How it works', ''].join('\n');
 const ours = (repos: string[], agents = '[claude-code]') => front(['repo: example/events', 'project: example/3', 'sprint:', '  length: 1 week', '  starts: Monday',
   'roles:', '  developer: dev', `coding-agents: ${agents}`, 'repos:', ...repos]);
-
-/** A repository at a path, its origin the address given, origin/HEAD at its one commit, which holds the files given */
-function sibling(dir: string, origin: string, files: Record<string, string> = {}): void {
-  mkdirSync(dir, { recursive: true });
-  git(dir, 'init', '-q', '-b', 'main');
-  for (const [f, text] of Object.entries(files)) writeFileSync(join(dir, f), text);
-  git(dir, 'commit', '-q', '--allow-empty', '-m', 'start');
-  git(dir, 'add', '-A');
-  git(dir, 'commit', '-q', '--allow-empty', '-m', 'files');
-  git(dir, 'remote', 'add', 'origin', origin);
-  git(dir, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
-  git(dir, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
-}
 
 function project(root: string, repos: string[], agents?: string): string {
   const p = join(root, 'events');
@@ -186,4 +173,59 @@ test("each of Claude Code's deny rules keeping secret files is a bare file name 
   const files = (settings.permissions.deny as string[]).map((rule) => /^(?:Read|Edit)\((.*)\)$/.exec(rule)?.[1]).filter((path): path is string => path !== undefined);
   assert.ok(files.includes('.env'));
   for (const path of files) assert.match(path, /^(!?[^/]+|~\/.+)$/, `${path}: anchored at the project alone, not at the directories added beside it`);
+});
+
+// @covers AC.17.1.1
+test('the repositories on this Project are this one and each listed one whose WOW.md names the same project:, one a line; a clone that can\'t be read fails it', () => {
+  const root = scratch();
+  const p = project(root, ['  example/infra:', '  example/wow:', '  example/docs:']);
+  sibling(join(root, 'infra'), 'git@github.com:example/infra.git', { 'WOW.md': front(['repo: example/infra', 'project: example/3']) });
+  sibling(join(root, 'wow'), 'git@github.com:example/wow.git', { 'WOW.md': front(['repo: example/wow', 'project: example/9']) });
+  sibling(join(root, 'docs'), 'git@github.com:example/docs.git');
+  const list = run(p, process.execPath, [join(clone, '.wow/scripts/repos.ts')]);
+  assert.equal(list.status, 0, list.err);
+  assert.equal(list.out, 'example/events\nexample/infra\n');
+  rmSync(join(root, 'docs'), { recursive: true });
+  const missing = run(p, process.execPath, [join(clone, '.wow/scripts/repos.ts')]);
+  assert.equal(missing.status, 1);
+  assert.equal(missing.out, 'example/events\nexample/infra\n');
+  assert.match(missing.err, /^example\/docs: can't be read, no clone at \.\.\/docs: .*: whether it's on this Project can't be told$/m);
+});
+
+// @covers AC.17.1.1
+test('where WOW.md names no Project, the list is this repository alone, its clones not read', () => {
+  const root = scratch();
+  const p = join(root, 'events');
+  mkdirSync(p);
+  git(p, 'init', '-q');
+  writeFileSync(join(p, 'WOW.md'), front(['repo: example/events', 'repos:', '  example/infra:']));
+  const list = run(p, process.execPath, [join(clone, '.wow/scripts/repos.ts')]);
+  assert.equal(list.status, 0, list.err);
+  assert.equal(list.out, 'example/events\n');
+});
+
+// @covers AC.14.1.3 AC.17.1.1
+test("a sibling on the same Project whose repos: doesn't read is named as differing, the rest still read, never a stack trace", () => {
+  const root = scratch();
+  const p = project(root, ['  example/infra:', '  example/site:']);
+  sibling(join(root, 'infra'), 'git@github.com:example/infra.git', { 'WOW.md': front(['repo: example/infra', 'project: example/3', 'repos:', '  - example/events']) });
+  sibling(join(root, 'site'), 'git@github.com:example/site.git', { 'WOW.md': front(['repo: example/site', 'project: example/9']) });
+  const check = sync(p, '--check');
+  assert.equal(check.status, 1);
+  assert.doesNotMatch(check.err, /at .*\.ts:\d+/, 'a stack trace');
+  assert.match(check.out, /^differs {3}example\/infra's WOW.md at origin\/HEAD doesn't read: WOW.md's repos: write each as owner\/name/m);
+  assert.match(check.out, /^read only example\/site: not on this one's Project/m);
+  const list = run(p, process.execPath, [join(clone, '.wow/scripts/repos.ts')]);
+  assert.equal(list.status, 1);
+  assert.match(list.err, /^example\/infra: can't be read, its WOW.md at origin\/HEAD doesn't read: WOW.md's repos:/m);
+});
+
+// @covers AC.17.1.1
+test('a repository listed in another letter case, this one too, is on the list once', () => {
+  const root = scratch();
+  const p = project(root, ['  example/infra:', '  Example/Infra: ../infra', '  Example/Events: ../events']);
+  sibling(join(root, 'infra'), 'git@github.com:example/infra.git', { 'WOW.md': front(['repo: example/infra', 'project: example/3']) });
+  const list = run(p, process.execPath, [join(clone, '.wow/scripts/repos.ts')]);
+  assert.equal(list.status, 0, list.err);
+  assert.equal(list.out, 'example/events\nexample/infra\n');
 });

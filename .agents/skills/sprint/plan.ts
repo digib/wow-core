@@ -9,7 +9,10 @@
 // The Project is WOW.md's `project:`; where it names none, the plan is the sprint's issue's checklist and
 // this says so. The iteration is the Project's one field of that type, whatever it's named; a Project
 // with two is refused, since which is the sprint can't be told. Taken is assigned for its work; an issue
-// with a `needs:` label is waiting, whoever is assigned (session, Starting). Another repository's issue
+// with a `needs:` label is waiting, whoever is assigned (session, Starting). The issues of the
+// repositories on this Project (repos.ts's onProject: each listed one whose WOW.md names the same
+// `project:`) are the plan's own, its title and fix command, even with `cite-private` off, each named
+// owner/name#n (digib/wow-core#219); a listed clone that can't be read fails it. Another repository's issue
 // is named by its reference alone, so its title never reaches a public post, and where WOW.md's
 // `cite-private` is off, not even that (issues, Citing issues). PRs and draft items aren't the plan's. A
 // Project that doesn't show Priority is said, its order then the cards' position alone. An open issue of
@@ -18,6 +21,7 @@
 // It only reads: GitHub refusing is said with the permission it needs, never taken for an empty plan.
 import { existsSync, readFileSync } from 'node:fs';
 import { parse, projectOf } from '../../../.wow/scripts/front-matter.ts';
+import { onProject } from '../../../.wow/scripts/repos.ts';
 import { current, gh, iterationField, plus, Refused } from '../../../.wow/scripts/status.ts';
 
 const USAGE = 'Usage: plan.ts [--snapshot] [--iteration <title>]';
@@ -100,6 +104,9 @@ function main(): void {
   const name = `${project.owner}/${project.number}`;
   const own = (settings.get('repo') as string | undefined) || gh(['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'], name).trim();
   const citeOthers = settings.get('cite-private') === 'on';
+  const on = onProject('.', { data: settings, text: wowMd, from: 'file', note: '' }, own);
+  if (on.unread.length) throw new Refused(on.unread.join('\n'));
+  const ours = (item: Item) => on.repos.some((r) => r.toLowerCase() === item.repo.toLowerCase());
   const all = items(project.owner, project.number);
   if (!all.priority) console.error(`${name} shows no Priority field, so the order is the cards' position alone: add the organisation's Priority to the Project (issues, project.md).`);
   const day = new Date().toLocaleDateString('sv');
@@ -111,7 +118,7 @@ function main(): void {
   const it = chosen[0].iteration!;
   // Stable: within a level, the cards' order stays
   const plan = chosen.map((item, at) => ({ item, at })).sort((a, b) => rank(a.item) - rank(b.item) || a.at - b.at).map(({ item }) => item);
-  const ref = (item: Item) => (item.repo === own ? `#${item.number}` : citeOthers ? `${item.repo}#${item.number}` : "another repository's issue");
+  const ref = (item: Item) => (item.repo === own ? `#${item.number}` : ours(item) || citeOthers ? `${item.repo}#${item.number}` : "another repository's issue");
 
   if (snapshot) {
     const now = new Date();
@@ -129,7 +136,7 @@ function main(): void {
   const width = Math.max(...open.map((item) => ref(item).length)) + 1;
   for (const item of open) {
     const why = waiting(item).length ? `waiting: ${waiting(item).join(', ')}` : taken(item) ? `taken by ${item.assignees.map((a) => `@${a}`).join(', ')}` : '';
-    const title = item.repo === own ? item.title : '';
+    const title = ours(item) ? item.title : '';
     console.log(`  ${ref(item).padEnd(width)} ${(item.priority ?? '(none)').padEnd(8)} ${[title, why].filter(Boolean).join(', ')}`);
   }
   const closed = plan.filter((item) => item.state !== 'OPEN');
@@ -140,7 +147,7 @@ function main(): void {
     const at = Math.max(...behind.map((item) => ref(item).length)) + 1;
     for (const item of behind) {
       const fix = item.repo === own ? `node .wow/scripts/status.ts ${item.number} Ready`
-        : citeOthers ? `node .wow/scripts/status.ts --repo ${item.repo} ${item.number} Ready` : 'set it Ready from its own repository';
+        : ours(item) || citeOthers ? `node .wow/scripts/status.ts --repo ${item.repo} ${item.number} Ready` : 'set it Ready from its own repository';
       console.log(`  ${ref(item).padEnd(at)} ${(item.status ?? 'no Status').padEnd(10)} ${fix}`);
     }
   }
@@ -151,7 +158,7 @@ function main(): void {
 try {
   main();
 } catch (error) {
-  if (!(error instanceof Refused) && !(error instanceof Error && /WOW\.md's project/.test(error.message))) throw error;
+  if (!(error instanceof Refused) && !(error instanceof Error && /WOW\.md's (project|repos)/.test(error.message))) throw error;
   console.error(error.message);
   process.exitCode = 1;
 }

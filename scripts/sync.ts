@@ -41,7 +41,7 @@ import { type Adapter, adapter, codingAgents } from '../.wow/scripts/coding-agen
 import { releasedIn } from '../.wow/scripts/commits.ts';
 import { problems } from '../.wow/scripts/check-message.ts';
 import { ciOn, list, parse as parseFront, setting } from '../.wow/scripts/front-matter.ts';
-import { differences, repos, siblingWow, unreadable } from '../.wow/scripts/repos.ts';
+import { clones, differences, repos } from '../.wow/scripts/repos.ts';
 import { content, isSkipped, recorded as recordedIn, STAMP } from '../.wow/scripts/gates.ts';
 import { changes, releaseNotes } from '../.wow/scripts/release-notes.ts';
 import { parse as parseCore, RECORD as CORE } from '../.wow/scripts/core.ts';
@@ -611,30 +611,18 @@ async function main(): Promise<number> {
   const paths = [...listed.values()];
   const here = { data: existsSync(join(target, 'WOW.md')) ? parseFront(readFileSync(join(target, 'WOW.md'), 'utf8')).data : new Map(), text: '', from: 'file' as const, note: '' };
   const project = here.data.get('project');
-  for (const [name, path] of listed) {
-    const why = unreadable(target, name, path);
-    if (why) {
-      console.log(`unread    ${name}: can't be read, ${why}`);
+  for (const clone of clones(target, here)) {
+    const { name } = clone;
+    if ('unread' in clone) {
+      console.log(clone.unread === 'clone' ? `unread    ${name}: can't be read, ${clone.why}`
+        : clone.unread === 'head' ? `unread    ${name}'s WOW.md: can't be read, ${clone.why}`
+        : `differs   ${name}'s WOW.md at origin/HEAD doesn't read: ${clone.why}`);
       status = 1;
-      continue;
-    }
-    const sibling = siblingWow(resolve(target, path));
-    if ('why' in sibling) {
-      console.log(`unread    ${name}'s WOW.md: can't be read, ${path} ${sibling.why}`);
-      status = 1;
-    } else if ('none' in sibling) console.log(`read only ${name}: no WOW.md at its origin/HEAD`);
+    } else if ('none' in clone) console.log(`read only ${name}: no WOW.md at its origin/HEAD`);
+    else if (!project || clone.settings.data.get('project') !== project) console.log(`read only ${name}: not on this one's Project`);
     else {
-      try {
-        const there = { data: parseFront(sibling.text).data, text: sibling.text, from: 'file' as const, note: '' };
-        if (!project || there.data.get('project') !== project) console.log(`read only ${name}: not on this one's Project`);
-        else {
-          for (const difference of differences(here, there)) {
-            console.log(`differs   ${name}'s WOW.md at origin/HEAD: ${difference}`);
-            status = 1;
-          }
-        }
-      } catch (error) {
-        console.log(`differs   ${name}'s WOW.md at origin/HEAD doesn't read: ${(error as Error).message}`);
+      for (const difference of differences(here, clone.settings)) {
+        console.log(`differs   ${name}'s WOW.md at origin/HEAD: ${difference}`);
         status = 1;
       }
     }

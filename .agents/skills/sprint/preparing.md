@@ -7,7 +7,11 @@ steps, and the technical lead checks it.
 1. **Last sprint's iteration:** what closed and what didn't, each with why (blocked, grew, bumped), from
    the Project: its items whose `Iteration` is last sprint's (`issues`'s `project.md` on reading it).
    Read from the record, never asked of people (`principles`, What the record shows, nobody reports).
-2. **Grooming**, fixing what's plain bookkeeping and commenting on each issue changed:
+2. **Grooming**, fixing what's plain bookkeeping and commenting on each issue changed. Where the
+   product's repositories plan on one Project, each command below runs once for each repository
+   `node .wow/scripts/repos.ts` prints: `gh issue list` with `-R <owner>/<name>`, `gh api` with it in
+   place of `<owner>/<repo>`, and `priorities.ts` (Priorities, below) from that repository's clone. It
+   fails naming a clone it can't read, which is cloned or fetched before grooming goes on:
 
    ```bash
    gh issue list --state open --limit 300 --json number,title,labels,milestone,assignees
