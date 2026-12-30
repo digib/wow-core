@@ -203,7 +203,8 @@ async function main(): Promise<number> {
 
 /** What each `git push` in the command does to its remote's branches: those it deletes (after --delete
  * or -d and the remote, or a refspec with nothing before its colon) and those it forces (--force, -f,
- * --force-with-lease, a +refspec, --mirror, --all with a force; with no refspec, the current branch).
+ * --force-with-lease, a +refspec, --mirror, --all with a force; with no refspec, the current branch;
+ * the default branch where a forced pattern's destination can match it).
  * Its words are read where the shell runs them, as the PR command's are. */
 function pushes(text: string, masked: string): { deleted: string[]; forced: string[] } {
   const deleted: string[] = [];
@@ -238,7 +239,13 @@ function pushes(text: string, masked: string): { deleted: string[]; forced: stri
       const plus = spec.startsWith('+');
       const [source, target = source] = spec.slice(plus ? 1 : 0).split(/:(.*)/s);
       if (!source) deleted.push(branch(target));
-      else if (force || plus) forced.push(target === 'HEAD' ? currentBranch() : branch(target));
+      else if (!force && !plus) continue;
+      else if (target.includes('*')) {
+        // A pattern git expands to every branch it matches: it forces the default one where it can match it
+        const main = defaultBranch();
+        const pattern = new RegExp(`^${target.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
+        if (pattern.test(`refs/heads/${main}`) || pattern.test(main)) forced.push(main);
+      } else forced.push(target === 'HEAD' ? currentBranch() : branch(target));
     }
   }
   return { deleted, forced };

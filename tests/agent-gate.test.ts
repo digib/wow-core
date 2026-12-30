@@ -1,3 +1,7 @@
+/**
+ * @userStory Story 16: The default branch is never rewritten from a session
+ * @covers AC.16.1.1 AC.16.1.2 AC.16.1.3 AC.16.1.4
+ */
 // Claude Code's hook before a Bash command (.wow/scripts/agent-gate.ts): a PR's body file it can't read
 // yet is a refusal saying what to do, never a crash; only a command that opens a PR, or marks one
 // ready, is held to the PR's checks, never words naming it in a heredoc, quoted text or a comment; the
@@ -303,6 +307,13 @@ test('a force push to the default branch is refused, by flag, by +refspec and fr
     'git push --mirror origin',
     'git push --all --force origin',
     'git status && git push "--force" origin main',
+    // A pattern git expands to every branch it matches, the default one included (GH-22)
+    "git push origin '+refs/heads/*:refs/heads/*'",
+    "git push --force origin 'refs/heads/*:refs/heads/*'",
+    "git push --force-with-lease origin 'refs/heads/*'",
+    "git push -f origin 'refs/heads/GH-*:refs/heads/m*'",
+    "git push origin '+refs/*:refs/*'",
+    "git push origin '+*:*'",
   ]) {
     const { status, err } = push(command);
     assert.equal(status, 2, command);
@@ -320,6 +331,9 @@ test("a force push to another branch, and a push to the default branch that does
     'git push --force-with-lease origin main:GH-12-search',
     'git commit -m "never git push --force origin main"',
     'echo git push -f origin main',
+    "git push origin 'refs/heads/*:refs/heads/*'",
+    "git push --force origin 'refs/heads/GH-*:refs/heads/GH-*'",
+    "git push origin '+refs/heads/*:refs/heads/archive/*'",
   ]) {
     const { status, err } = push(command);
     assert.equal(status, 0, `${command}\n${err}`);
