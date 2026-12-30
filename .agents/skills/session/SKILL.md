@@ -223,8 +223,8 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
    pushed), and open the PR with its body from `.github/pull_request_template.md`, saying what was run and
    seen, which reviews ran and what they found, and how to try it. The body is written to a file with
    the file tool and passed to `--body-file` by its literal path (`git`, Pull requests); then each
-   round's report is its comment there, linked under **Review** (review.md, Its report), and its
-   Status is In review (`status.ts <n> "In review"`). Where
+   round's report is its comment there, linked under **Review** (review.md, Its report), and the
+   issue's Status is In review (`status.ts <n> "In review"`). Where
    `WOW.md` names `agents:`, the PR is the agents' account's: where `gh api user` names anyone else,
    stop and ask. The person who approves it reads every line before approving and merging it; without
    it, the person who opens it has, before asking for a review. The review asks the same questions
