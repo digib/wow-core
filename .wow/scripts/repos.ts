@@ -105,7 +105,11 @@ export function clones(root: string, here: Settings): Clone[] {
     const sibling = siblingWow(resolve(root, path));
     if ('why' in sibling) return { name, path, unread: 'head', why: `${path} ${sibling.why}` };
     if ('none' in sibling) return { name, path, none: true };
-    try { return { name, path, settings: { data: parse(sibling.text).data, text: sibling.text, from: 'file', note: '' } }; } catch (error) {
+    try {
+      const settings: Settings = { data: parse(sibling.text).data, text: sibling.text, from: 'file', note: '' };
+      repos(settings); // its own list read now, so a sibling's that doesn't read is said here, not thrown later
+      return { name, path, settings };
+    } catch (error) {
       return { name, path, unread: 'parse', why: (error as Error).message };
     }
   });

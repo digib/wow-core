@@ -203,3 +203,19 @@ test('where WOW.md names no Project, the list is this repository alone, its clon
   assert.equal(list.status, 0, list.err);
   assert.equal(list.out, 'example/events\n');
 });
+
+// @covers AC.14.1.3 AC.17.1.1
+test("a sibling on the same Project whose repos: doesn't read is named as differing, the rest still read, never a stack trace", () => {
+  const root = scratch();
+  const p = project(root, ['  example/infra:', '  example/site:']);
+  sibling(join(root, 'infra'), 'git@github.com:example/infra.git', { 'WOW.md': front(['repo: example/infra', 'project: example/3', 'repos:', '  - example/events']) });
+  sibling(join(root, 'site'), 'git@github.com:example/site.git', { 'WOW.md': front(['repo: example/site', 'project: example/9']) });
+  const check = sync(p, '--check');
+  assert.equal(check.status, 1);
+  assert.doesNotMatch(check.err, /at .*\.ts:\d+/, 'a stack trace');
+  assert.match(check.out, /^differs {3}example\/infra's WOW.md at origin\/HEAD doesn't read: WOW.md's repos: write each as owner\/name/m);
+  assert.match(check.out, /^read only example\/site: not on this one's Project/m);
+  const list = run(p, process.execPath, [join(clone, '.wow/scripts/repos.ts')]);
+  assert.equal(list.status, 1);
+  assert.match(list.err, /^example\/infra: can't be read, its WOW.md at origin\/HEAD doesn't read: WOW.md's repos:/m);
+});
