@@ -12,8 +12,9 @@
 // sync would overwrite or report as drift, where the project has a record of the sync (.wow/version). It
 // refuses a push deleting a branch that an open PR has as its head, and one gh can't check; a force
 // push to the default branch or one deleting it; an approval (gh pr review --approve); and rm -rf, git clean -f or git reset --hard reaching
-// outside the repository's root, the temp directory aside, or a path it can't read before the shell
-// expands it. A
+// outside the repository's root, the temp directory and the clones WOW.md's repos: lists aside, or a path it can't read before the shell
+// expands it. An edit is judged by the record of the repository its file is in, so a sibling's synced
+// copies are held from any session (digib/wow-core#220). A
 // refusal (exit 2) says on stderr what's missing, which the agent reads. A person may skip git's hooks in
 // an emergency; an agent never does. What a project adds goes in its own scripts/gate.local.ts, outside
 // .wow/: its default export is given the command, the PR command's kind ('create', 'ready' or null) and
@@ -23,6 +24,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, matchesGlob, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { repos, unreadable } from './repos.ts';
 import { problems as bodyProblems, type Key, keysOf, reviews, sections, titleProblem } from './check-message.ts';
 import { setting, type Settings, settings } from './front-matter.ts';
 import { adapter, codingAgents, DEFAULT_AGENTS } from './coding-agents.ts';
@@ -60,8 +62,7 @@ async function main(): Promise<number> {
   if (wow.note) console.error(`- ${wow.note}`);
 
   if (action.kind === 'edit') {
-    const exempt = await agentSettings(wow);
-    const copies = action.files.map((file) => syncedCopy(file, root, exempt)).filter(Boolean);
+    const copies = (await Promise.all(action.files.map((file) => syncedCopy(file)))).filter(Boolean);
     if (copies.length) {
       console.error(copies.map((copy) => `- ${copy} is synced from wow: a difference goes in \`WOW.md\`, or propose wow's issue (\`session\`)`).join('\n'));
       return 2;
@@ -183,7 +184,7 @@ async function main(): Promise<number> {
     }
   }
 
-  problems.push(...deletesOutside(command, process.cwd(), real(root)));
+  problems.push(...deletesOutside(command, process.cwd(), real(root), listedClones(root, wow)));
 
   // The project's own rules, in a file the sync never writes
   const local = join(root, 'scripts/gate.local.ts');
@@ -288,17 +289,47 @@ function currentBranch(): string {
  * *, ? or [ is in it, `tilde` where it starts with an unquoted ~ */
 interface Word { value: string; expands: boolean; glob: boolean; tilde: boolean }
 
+/** A clone WOW.md's repos: lists: its repository, its path as written, and where it leads */
+interface Listed { name: string; path: string; dir: string }
+
+/** The clones WOW.md's repos: lists, each where it leads from the root; none where the list doesn't read,
+ * which the sync names (repos.ts) */
+function listedClones(root: string, wow: Settings): Listed[] {
+  try {
+    return [...repos(wow)].map(([name, path]) => ({ name, path, dir: real(resolve(root, path)) }));
+  } catch {
+    return [];
+  }
+}
+
 /** The problems with each rm -rf, git clean -f and git reset --hard in the command that reaches outside
  * the repository's root (digib/wow#220): another checkout, ~ or / are never a session's to delete. Within the
- * root they pass, and so does the temp directory, where a session keeps its scratch files; rm -rf of
- * the root itself, or a directory holding it, doesn't. A path the gate can't read before the shell
+ * root they pass, and so does the temp directory, where a session keeps its scratch files, and a clone
+ * WOW.md's repos: lists, once its origin is the repository listed, read only for a deletion that
+ * reaches it (digib/wow-core#220); rm -rf of the root itself, a clone's, or a directory holding the
+ * root, doesn't. A path the gate can't read before the shell
  * expands it (a variable, ~user, $(…), a brace or a parenthesis, a glob outside the root or one that can match it, a cd into a glob before it) is refused, saying so. Each command is
  * read where the shell runs it, from the directory a `cd` before it in the same command left. */
-function deletesOutside(command: string, cwd: string, root: string): string[] {
+function deletesOutside(command: string, cwd: string, root: string, clones: Listed[] = []): string[] {
   const problems: string[] = [];
   const temp = [...new Set([tmpdir(), '/tmp', '/private/tmp'].map(real))];
   const within = (path: string, base: string) => path.startsWith(base === sep ? base : base + sep) && path !== base;
-  const allowed = (path: string) => path === root || within(path, root) || temp.some((dir) => within(path, dir));
+  // Why each listed clone a deletion reaches can't be deleted in, '' where it can: its origin read once
+  const checked = new Map<Listed, string>();
+  const why = (clone: Listed) => {
+    if (!checked.has(clone)) checked.set(clone, unreadable(root, clone.name, clone.path) ?? '');
+    return checked.get(clone)!;
+  };
+  // The deepest listed clone holding the path, so one listed within another is judged by its own origin
+  const clone = (path: string) => clones.filter((one) => path === one.dir || within(path, one.dir)).sort((a, b) => b.dir.length - a.dir.length)[0];
+  const inRoot = (path: string) => path === root || within(path, root) || temp.some((dir) => within(path, dir));
+  // Where a path reached outside the root is in a listed clone that isn't that repository's, the problem
+  const notClone = (said: string, path: string): string | undefined => {
+    const found = inRoot(path) ? undefined : clone(path);
+    const wrong = found && why(found);
+    return wrong ? `${said} reaches ${found.path}, which WOW.md's repos: lists as ${found.name}, but ${wrong.replace(/: .*$/s, '')}: delete there once it's that repository's clone, or ask the person to run it` : undefined;
+  };
+  const allowed = (path: string) => inRoot(path) || !!clone(path);
   const quotes: [number, number][] = [];
   const masked = mask(command, quotes);
   const quoted = new Uint8Array(command.length);
@@ -324,7 +355,7 @@ function deletesOutside(command: string, cwd: string, root: string): string[] {
       path = known || '.';
     }
     if (!isAbsolute(path) && from === null) return null;
-    return real(resolve(from ?? '/', path));
+    return follow(from ?? '/', path);
   };
 
   /** Whether a glob from its base, a directory holding the root, can match the directory on the way to
@@ -360,9 +391,9 @@ function deletesOutside(command: string, cwd: string, root: string): string[] {
       dir = !target || target.value === '~' ? homedir() : target.value === '-' || target.glob ? null : where(target, dir);
     } else if (/^(ba|da|k|z)?sh$/.test(name.value) && args.some((arg) => /^-\w*c$/.test(arg.value))) {
       const body = args[args.findIndex((arg) => /^-\w*c$/.test(arg.value)) + 1];
-      if (body) problems.push(...deletesOutside(body.value, dir ?? cwd, root));
+      if (body) problems.push(...deletesOutside(body.value, dir ?? cwd, root, clones));
     } else if (name.value === 'eval') {
-      problems.push(...deletesOutside(args.map((arg) => arg.value).join(' '), dir ?? cwd, root));
+      problems.push(...deletesOutside(args.map((arg) => arg.value).join(' '), dir ?? cwd, root, clones));
     } else if (name.value === 'rm') {
       const flags = args.filter((arg, at) => arg.value.startsWith('-') && !args.slice(0, at).some((before) => before.value === '--'));
       const recursive = flags.some((flag) => flag.value === '--recursive' || /^-[a-zA-Z]*[rR]/.test(flag.value));
@@ -373,9 +404,12 @@ function deletesOutside(command: string, cwd: string, root: string): string[] {
         const path = where(arg, dir);
         // A glob matches only within what's before it: rm -rf * at the root leaves the root and .git,
         // but rm -rf ../* can match the root, even where the temp directory holds it (#26)
+        const wrong = path === null ? undefined : notClone(said, path);
         if (path === null || (arg.glob && (!allowed(path) || reaches(arg.value, path)))) problems.push(unchecked(said));
+        else if (wrong) problems.push(wrong);
         else if (arg.glob) continue;
         else if (path === root || within(root, path)) problems.push(`${said} removes the repository's root (${root}) with it: delete what's within it, or ask the person to run it`);
+        else if (!inRoot(path) && clones.some((one) => one.dir === path)) problems.push(`${said} removes ${clone(path)!.name}'s clone (${path}) with it: delete what's within it, or ask the person to run it`);
         else if (!allowed(path)) problems.push(outside(said, root));
       }
     } else if (name.value === 'git') {
@@ -396,7 +430,9 @@ function deletesOutside(command: string, cwd: string, root: string): string[] {
       }
       const paths = clean ? rest.filter((arg, k) => !arg.value.startsWith('-') && !/^(-e|--exclude)$/.test(rest[k - 1]?.value ?? '')) : [];
       const reached = [at, ...paths.map((arg) => where(arg, at))];
+      const wrong = reached.map((path) => path && notClone(said, path)).find(Boolean);
       if (reached.includes(null)) problems.push(unchecked(said));
+      else if (wrong) problems.push(wrong);
       else if (!reached.every((path) => allowed(path as string))) problems.push(outside(`${said} in ${at}`, root));
     }
   }
@@ -404,7 +440,7 @@ function deletesOutside(command: string, cwd: string, root: string): string[] {
 }
 
 function outside(said: string, root: string): string {
-  return `${said} reaches outside the repository (${root}): delete only within it or the temp directory, or ask the person to run it`;
+  return `${said} reaches outside the repository (${root}): delete only within it, a clone \`WOW.md\`'s \`repos:\` lists, or the temp directory, or ask the person to run it`;
 }
 
 function unchecked(said: string): string {
@@ -519,18 +555,45 @@ async function agentSettings(wow: Settings): Promise<string[]> {
   return loaded.flatMap((one) => typeof one === 'string' ? [] : one.settings);
 }
 
-/** The file's path in the project where the project's record of the sync (.wow/version) lists it with
- * wow's hash, its agents' settings, its own beside the gate's hooks, aside. The record, not the stamp: a copy the
+/** The file's path in its repository where that repository's record of the sync (.wow/version) lists it with
+ * wow's hash, its agents' settings, its own beside the gate's hooks, aside. The repository is the one
+ * the file is in, whichever the session started in, so a sibling's copies are held too (digib/wow-core#220). The record, not the stamp: a copy the
  * project skipped keeps its stamp and is its own, and so is one it kept from before wow, listed with
  * no hash until it's reconciled (digib/wow#272), as the pre-commit hook's `synced` lets it through. wow, whose
  * files are the sources, has no record. Paths through a link (.claude/skills) are the files they
  * lead to. */
-function syncedCopy(file: string, root: string, settings: string[]): string | undefined {
-  const record = join(root, '.wow/version');
-  if (!file || !existsSync(record)) return undefined;
-  const at = relative(real(root), real(resolve(file))).split(sep).join('/');
-  if (settings.includes(at)) return undefined;
-  return recorded(readFileSync(record, 'utf8')).get(at) ? at : undefined;
+async function syncedCopy(file: string): Promise<string | undefined> {
+  if (!file) return undefined;
+  const path = real(resolve(file));
+  const root = repository(dirname(path));
+  const record = root && join(root, '.wow/version');
+  if (!record || !existsSync(record)) return undefined;
+  const at = relative(root, path).split(sep).join('/');
+  if (!recorded(readFileSync(record, 'utf8')).get(at)) return undefined;
+  return (await agentSettings(settings(join(root, 'WOW.md')))).includes(at) ? undefined : at;
+}
+
+/** The root of the repository a directory is in, its nearest one that's there asked, with its links
+ * followed; undefined outside any. Its config runs no program of its own here (core.fsmonitor) */
+function repository(dir: string): string | undefined {
+  let at = dir;
+  while (!existsSync(at) && dirname(at) !== at) at = dirname(at);
+  try {
+    return real(execFileSync('git', ['-C', at, '-c', 'core.fsmonitor=false', 'rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim());
+  } catch {
+    return undefined;
+  }
+}
+
+/** Where a path leads from a directory as the shell finds it: each .. climbs from where the links before
+ * it led, not from the path as written, so link/.. is the link's target's parent (digib/wow-core#220) */
+function follow(from: string, path: string): string {
+  let at = isAbsolute(path) ? sep : from;
+  for (const part of path.split('/')) {
+    if (part === '' || part === '.') continue;
+    at = part === '..' ? dirname(real(at)) : join(at, part);
+  }
+  return real(at);
 }
 
 /** A path with its links followed, a file not written yet through the nearest directory that is */

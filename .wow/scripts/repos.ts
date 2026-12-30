@@ -9,7 +9,8 @@
 // searches (sprint, preparing.md), one a line (digib/wow-core#219):
 //   node .wow/scripts/repos.ts
 // A listed clone that can't be read fails it, named, since whether it's on the Project can't be told.
-// setup-github.ts reads the list too, each repository from GitHub (digib/wow-core#218); the gate next (digib/wow-core#181).
+// setup-github.ts reads the list too, each repository from GitHub (digib/wow-core#218), and so does the
+// gate, which lets a session delete within a listed clone whose origin is that repository (digib/wow-core#220).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';

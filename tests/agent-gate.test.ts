@@ -7,11 +7,11 @@
 // check, the repository and the body's sections are the project's (WOW.md, its PR template); and what
 // the project adds in scripts/gate.local.ts is refused too
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
-import { fakeGh, filled, git, node, scratch, wow } from './helpers.ts';
+import { after, test } from 'node:test';
+import { fakeGh, filled, git, node, scratch, sibling, wow } from './helpers.ts';
 
 const repo = scratch();
 git(repo, 'init', '-q', '-b', 'main');
@@ -374,7 +374,7 @@ test("the default branch is the remote's HEAD where it has one", () => {
   }
 });
 
-const outside = /reaches outside the repository \(.+\): delete only within it or the temp directory, or ask the person to run it$/m;
+const outside = /reaches outside the repository \(.+\): delete only within it, a clone `WOW\.md`'s `repos:` lists, or the temp directory, or ask the person to run it$/m;
 const unchecked = /can't be checked before the command runs \(a variable, ~user, \$\(…\), a brace or a parenthesis, a glob outside the root or one that can match it, or a cd into a glob before it\): write the literal path$/m;
 
 test('rm -rf, git clean -f and git reset --hard reaching outside the root are refused, ~ and absolute paths included', () => {
@@ -661,4 +661,131 @@ exit 0
   signed.forget();
   open("gh pr create --draft --title 'GH-1: Add'");
   assert.doesNotMatch(signed.calls(), /api user/);
+});
+
+// The product's other repositories (digib/wow-core#220): each edit and deletion is judged by the
+// repository it reaches. Their clones sit outside the temp directory here, which the gate lets every
+// deletion into, so that what's refused there is seen.
+/** A directory beside the product's clones, outside the temp directory, removed when the tests end */
+function product(): string {
+  const base = join(wow, 'node_modules/.wow-test');
+  mkdirSync(base, { recursive: true });
+  const dir = mkdtempSync(join(base, 'product-'));
+  after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+/** The hook run on a command in a checkout, as Claude Code runs it */
+const gateIn = (cwd: string, command: string) => node(cwd, '.wow/scripts/agent-gate.ts', [], JSON.stringify({ tool_input: { command }, cwd }));
+
+// @covers AC.19.1.1
+test("an edit is judged by the record of the repository its file is in, whichever one the session started in", () => {
+  const dir = scratch();
+  const events = join(dir, 'events');
+  sibling(events, 'git@github.com:example/events.git', { 'WOW.md': '---\nrepo: example/events\nrepos:\n  example/infra:\n---\n' });
+  const stamped = "<!-- Synced from wow@abc1234 by its scripts/sync.ts: don't edit here. A difference goes in WOW.md. -->\n";
+  const infra = join(dir, 'infra');
+  sibling(infra, 'git@github.com:example/infra.git', { 'WOW.md': '---\nrepo: example/infra\n---\n' });
+  mkdirSync(join(infra, '.agents/skills/testing'), { recursive: true });
+  mkdirSync(join(infra, '.wow'));
+  writeFileSync(join(infra, '.agents/skills/testing/SKILL.md'), stamped);
+  writeFileSync(join(infra, '.wow/version'), 'sync abc1234\n0123  .agents/skills/testing/SKILL.md\n');
+  // An unlisted checkout's record holds as well: the file's own repository is what judges it
+  const site = join(dir, 'site');
+  sibling(site, 'git@github.com:example/site.git');
+  mkdirSync(join(site, '.wow'));
+  writeFileSync(join(site, '.wow/version'), 'sync abc1234\n0123  README.md\n');
+
+  for (const file of [join(infra, '.agents/skills/testing/SKILL.md'), join(site, 'README.md')]) {
+    const { status, err } = write('Edit', file, events);
+    assert.equal(status, 2, file);
+    assert.match(err, /^- (\.agents\/skills\/testing\/SKILL|README)\.md is synced from wow: a difference goes in `WOW\.md`, or propose wow's issue \(`session`\)$/m, file);
+  }
+  assert.equal(write('Write', join(events, '../infra/.agents/skills/testing/SKILL.md'), events).status, 2, 'reached through ..');
+
+  // The sibling's own files, and a repository with no record, pass
+  for (const file of [join(infra, 'WOW.md'), join(infra, 'docs/new.md'), join(events, 'README.md'), join(dir, 'loose.md')]) {
+    const { status, err } = write('Write', file, events);
+    assert.equal(status, 0, `${file}\n${err}`);
+  }
+});
+
+// @covers AC.19.1.2 AC.19.1.3
+test("deleting passes within a listed clone whose origin is the repository listed, and nowhere else outside the root", () => {
+  const dir = product();
+  const events = join(dir, 'events');
+  sibling(events, 'git@github.com:example/events.git', {
+    'WOW.md': '---\nrepo: example/events\nrepos:\n  example/infra:\n  example/site: ../web\n  example/notes: ../notes\n  example/vendor: vendor\n  example/docs: ../infra/docs\n  example/odd: ../odd\n---\n',
+  });
+  sibling(join(dir, 'infra'), 'https://github.com/example/infra.git');
+  sibling(join(dir, 'web'), 'git@github.com:example/site.git');
+  sibling(join(dir, 'notes'), 'git@github.com:example/other.git');
+  // A clone listed within another, cloned from a third repository; one whose origin names no owner/name
+  sibling(join(dir, 'infra/docs'), 'git@github.com:example/third.git');
+  sibling(join(dir, 'odd'), 'git@host:odd');
+  mkdirSync(join(dir, 'stray/cache'), { recursive: true });
+  mkdirSync(join(dir, 'infra/node_modules/.astro'), { recursive: true });
+
+  for (const command of [
+    'rm -rf ../infra/node_modules/.astro',
+    `rm -rf ${join(dir, 'infra/dist')}`,
+    'rm -rf ../infra/dist/*',
+    'cd ../infra && rm -rf node_modules/.astro',
+    'cd ../web && rm -rf dist',
+    'git -C ../infra clean -fdx',
+    'git -C ../infra reset --hard origin/main',
+    'cd ../infra && git reset --hard',
+    "bash -c 'rm -rf ../infra/dist'",
+    'cd ../infra && eval rm -rf dist',
+    // Within the root, a listed path isn't read as a clone at all
+    'rm -rf vendor/cache',
+  ]) {
+    const { status, err } = gateIn(events, command);
+    assert.equal(status, 0, `${command}\n${err}`);
+  }
+
+  // An unlisted folder, a listed one cloned from another repository, the clone's own root
+  for (const command of ['rm -rf ../stray/cache', 'cd ../stray && rm -rf cache', 'git -C ../stray reset --hard']) {
+    const { status, err } = gateIn(events, command);
+    assert.equal(status, 2, command);
+    assert.match(err, outside, command);
+  }
+  assert.match(gateIn(events, 'rm -rf ../infra/docs/dist').err, /reaches ..\/infra\/docs, which WOW\.md's repos: lists as example\/docs, but ..\/infra\/docs's origin is example\/third, not example\/docs:/);
+  assert.match(gateIn(events, 'rm -rf ../odd/dist').err, /but ..\/odd's origin is git@host:odd, not example\/odd: delete there/);
+  // A link in a clone, or in the root, leading outside: its .. climbs from where it leads
+  symlinkSync(join(dir, 'stray/cache'), join(dir, 'infra/link'));
+  symlinkSync(join(dir, 'stray/cache'), join(events, 'link'));
+  for (const command of ['rm -rf ../infra/link/../x', 'rm -rf link/../x', 'cd link/.. && rm -rf x']) {
+    const { status, err } = gateIn(events, command);
+    assert.equal(status, 2, command);
+    assert.match(err, outside, command);
+  }
+  for (const command of ['rm -rf ../notes/dist', 'git -C ../notes clean -fd']) {
+    const { status, err } = gateIn(events, command);
+    assert.equal(status, 2, command);
+    assert.match(err, /^- .+ reaches ..\/notes, which WOW\.md's repos: lists as example\/notes, but ..\/notes's origin is example\/other, not example\/notes: delete there once it's that repository's clone, or ask the person to run it$/m, command);
+  }
+  for (const command of ['rm -rf ../infra', `rm -rf ${join(dir, 'web')}`, 'cd ../infra && rm -rf .']) {
+    const { status, err } = gateIn(events, command);
+    assert.equal(status, 2, command);
+    assert.match(err, /removes example\/(infra|site)'s clone \(.+\) with it: delete what's within it, or ask the person to run it$/m, command);
+  }
+  rmSync(join(dir, 'web'), { recursive: true });
+  const { status, err } = gateIn(events, 'rm -rf ../web/dist');
+  assert.equal(status, 2);
+  assert.match(err, /reaches ..\/web, which WOW\.md's repos: lists as example\/site, but no clone at ..\/web/);
+});
+
+// @covers AC.19.1.4
+test("a command run in a sibling's checkout is judged by that sibling's WOW.md and its own list", () => {
+  const dir = product();
+  sibling(join(dir, 'events'), 'git@github.com:example/events.git', { 'WOW.md': '---\nrepo: example/events\nrepos:\n  example/infra:\n---\n' });
+  const infra = join(dir, 'infra');
+  sibling(infra, 'git@github.com:example/infra.git', { 'WOW.md': '---\nrepo: example/infra\ncheck: make test\nrepos:\n  example/events:\n---\n' });
+  mkdirSync(join(dir, 'stray'));
+
+  assert.equal(gateIn(infra, 'rm -rf ../events/dist').status, 0);
+  assert.match(gateIn(infra, 'rm -rf ../stray').err, outside);
+  writeFileSync(join(infra, 'pr.md'), filled(readFileSync(join(wow, '.github/pull_request_template.md'), 'utf8')));
+  assert.match(gateIn(infra, "gh pr create --title 'GH-1: Add' --body-file pr.md").err, /make test hasn't passed on this branch's last commit/);
 });

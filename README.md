@@ -166,7 +166,7 @@ Some rules are held on every machine, others only under a coding agent with an a
   - a PR before the check has passed;
   - deleting an open PR's branch;
   - force-pushing the default branch;
-  - deleting outside the repository;
+  - deleting outside the repository and the clones of its product's other repositories;
   - editing a synced file.
 
   Under another agent, only git's hooks and GitHub hold.
