@@ -113,7 +113,11 @@ retitled. Where `WOW.md` names no Project, it's this repository's newest open on
 **The plan is the Project's iteration:** each chosen issue's `Iteration`, in `issues`' order.
 [plan.ts](plan.ts) lists it in that order (`node .agents/skills/sprint/plan.ts`): what's open, taken
 or waiting, any still in Backlog or No Status with the command that sets it Ready, and the next to
-take. The This sprint view, which the issue links, shows each one's
+take. The issues of every repository on the Project are the plan's own, each named `owner/name#n`,
+with its title and the command that sets it Ready, even with `cite-private` off. In a public
+repository, the issues gate still refuses a comment citing a private sibling's issue: such a team turns
+`cite-private` on, its organisation agreeing that its repository's name is published, or keeps its
+sprint's issue in a private repository (digib/wow-core#219). The This sprint view, which the issue links, shows each one's
 status. A closed issue goes to Done on its own, so nothing is ticked. At planning, `plan.ts --snapshot`
 prints the plan as agreed, posted as a comment on the issue as it prints and never edited after: what
 comes in or leaves is a grooming's comment. Where `WOW.md` names no Project, the plan is the issue's

@@ -18,3 +18,13 @@ a list of directories in its settings, the sync merges the clones into it, the p
 kept (`../infra/` the same as `../infra`) and one the sync added that's no longer listed removed; where
 it has none, the sync names what its users do instead. What that is for each agent, and whether wow's
 deny rules reach the files there, is its adapter's `README.md`, under What the sync writes.
+
+**The repositories on this Project** are this one and each listed one whose `WOW.md` names the same
+`project:`, read once in `.wow/scripts/repos.ts` and printed by `node .wow/scripts/repos.ts`, one a
+line (digib/wow-core#219). The sprint's issue is found among them (`sprint`'s `sprint-issue.ts`),
+`plan.ts` names their issues as its own, and grooming's searches run in each (`sprint`'s
+`preparing.md`). A listed clone that can't be read fails each of them, since whether its repository
+is on the Project can't be told: clone it, or `git fetch` it where its `origin/HEAD` is missing. A
+public repository whose sibling on the Project is private turns `cite-private` on, its organisation
+agreeing that the sibling's name is published, or keeps its sprint's issue in a private repository:
+the issues gate refuses the sibling's name in a public record otherwise (`sprint`, The sprint's issue).

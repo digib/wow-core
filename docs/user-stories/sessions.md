@@ -76,7 +76,7 @@ whole, and a repository it can't read is said, never taken for one with nothing 
 - [x] `AC.17.1.3` Two open sprint's issues of one iteration are refused, and so is one whose title
   starts with no iteration's; where `WOW.md` names no Project, the sprint's issue is this repository's
   newest open one
-- [ ] `AC.17.1.4` The plan names the issues of the repositories on this Project as its own, title and
+- [x] `AC.17.1.4` The plan names the issues of the repositories on this Project as its own, title and
   the command that sets each Ready, even with `cite-private` off, each by `owner/name#n`
 - [x] `AC.17.1.5` A repository GitHub refuses is said with the permission it needs, and one it doesn't
   find as absent or not visible to the account, never as one with no sprint's issue

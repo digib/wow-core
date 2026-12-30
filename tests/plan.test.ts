@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { fakeGh, node } from './helpers.ts';
+import { fakeGh, node, scratch, sibling } from './helpers.ts';
 
 const gh = fakeGh((fake) => `case "$*" in
   *graphql*) [ -f "${fake}/refused" ] && { cat "${fake}/refused" >&2; exit 1; }
@@ -245,4 +245,47 @@ test("names another repository's issue left in Backlog without its reference whe
   assert.equal(r.status, 0, r.err);
   assert.match(r.out, /^ {2}another repository's issue +Backlog +set it Ready from its own repository$/m);
   assert.doesNotMatch(r.out, /internal|Something private/);
+});
+
+/** A sibling clone, example/infra, whose WOW.md names the Project given; the project's WOW.md lists it by
+ * its path, with cite-private off */
+function withSibling(project = 'example/3', more = ''): string {
+  const dir = join(scratch(), 'infra');
+  sibling(dir, 'git@github.com:example/infra.git', { 'WOW.md': `---\nrepo: example/infra\nproject: ${project}\n---\n` });
+  return `---\nrepo: example/events\nproject: example/3\nrepos:\n  example/infra: ${dir}\n${more}---\n`;
+}
+
+// @covers AC.17.1.4
+test("names a repository's issues as its own where its WOW.md names the same Project, by owner/name#n, title and fix command, even with cite-private off", () => {
+  project([
+    { n: 5, priority: 'High', sprint: THIS },
+    { n: 4, title: 'Servers moved', repo: 'example/infra', priority: 'Medium', sprint: THIS, status: 'Backlog' },
+    { n: 6, title: 'Something private', repo: 'example/internal', priority: 'Low', sprint: THIS },
+  ], [], withSibling());
+  const r = plan();
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, /^ {2}example\/infra#4 +Medium +Servers moved$/m);
+  assert.match(r.out, /^ {2}example\/infra#4 +Backlog +node \.wow\/scripts\/status\.ts --repo example\/infra 4 Ready$/m);
+  assert.match(r.out, /^ {2}another repository's issue +Low *$/m);
+  assert.doesNotMatch(r.out, /internal|Something private/);
+  const snapshot = plan('--snapshot');
+  assert.match(snapshot.out, /^2\. example\/infra#4 \(`Medium`\)$/m);
+  assert.match(snapshot.out, /^3\. another repository's issue \(`Low`\)$/m);
+});
+
+// @covers AC.17.1.4
+test("a listed repository on another Project stays another repository's issue", () => {
+  project([{ n: 4, title: 'Servers moved', repo: 'example/infra', sprint: THIS }], [], withSibling('example/9'));
+  const r = plan();
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, /^ {2}another repository's issue/m);
+  assert.doesNotMatch(r.out, /Servers moved/);
+});
+
+// @covers AC.17.1.1
+test("a listed clone that can't be read fails the plan, named, since whether it's on the Project can't be told", () => {
+  project([{ n: 5, sprint: THIS }], [], '---\nrepo: example/events\nproject: example/3\nrepos:\n  example/infra: /nowhere/infra\n---\n');
+  const r = plan();
+  assert.equal(r.status, 1);
+  assert.match(r.err, /^example\/infra: can't be read, no clone at \/nowhere\/infra/m);
 });
