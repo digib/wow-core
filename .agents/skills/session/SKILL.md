@@ -192,8 +192,8 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
      `WOW.md` names has run, changing nothing (`testing` skill, Where there's no test environment), and
      the PR says what it showed.
 2. **Review the branch against `main`** before proposing the PR, a review round (Building), as
-   [review.md](review.md) says: the work committed first, not pushed, and the check passed, which
-   starting the round asks for; correctness and simplicity always; security, privacy, performance,
+   [review.md](review.md) says: the work committed first, not pushed, which starting the round
+   asks for, and the check passed; correctness and simplicity always; security, privacy, performance,
    architecture, legal statements and consistency where the change touches them.
 
    Its findings come back to the session, which fixes each one that holds, as commits of their own,
