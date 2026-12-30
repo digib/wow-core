@@ -8,6 +8,10 @@
 // links it there (WOW.md's keys), and where WOW.md's ci is on, the ruleset requiring wow's check (wow-check.yml) on
 // the default branch. Safe to run again: what exists is left as it is,
 // but a week label, the sprint's before digib/wow#439, is renamed sprint.
+// Where the Project has several repositories (WOW.md's repos: whose WOW.md names the same project:), each is
+// set up from its own checkout: this one names each other that isn't set up yet, links its own repository to
+// the Project, names each one's Auto-add to project: <repo> that's missing or off, and counts its own open
+// issues that aren't on the Project (digib/wow-core#218).
 //
 //   node scripts/setup-github.ts <owner>/<repo> [project number] [WOW.md file]
 //
@@ -22,7 +26,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { keysOf } from '../.wow/scripts/check-message.ts';
 import { ciOn, parse, projectOf } from '../.wow/scripts/front-matter.ts';
 import { tokenLacks, tokenRefused } from '../.wow/scripts/issue-field.ts';
-import { OFF, ORDER, type View, VIEWS, WORKFLOWS as NEEDED } from '../.wow/scripts/project.ts';
+import { AUTO_ADD, AUTO_ADD_FILTER, autoAdd, OFF, ORDER, type View, VIEWS, WORKFLOWS as NEEDED } from '../.wow/scripts/project.ts';
+import { repos as listed, sameProject } from '../.wow/scripts/repos.ts';
 import { gh as projectGh, lacks } from '../.wow/scripts/status.ts';
 
 const gh = (...args: string[]) => execFileSync('gh', args, { encoding: 'utf8' }).trim();
@@ -196,14 +201,14 @@ export function requireCheck(repo: string, wowMd: string): string {
 interface Option { id?: string; name: string; color: string; description: string }
 interface Field { id: string; databaseId: number; name: string; dataType: string; options?: Option[] }
 interface ProjectView { name: string; layout: View['layout']; filter: string; groupBy?: string; columns?: string; sort: [string, string][] }
-interface Project { id: string; owner: 'Organization' | 'User'; userId?: number; fields: Field[]; views: ProjectView[]; workflows: { name: string; enabled: boolean }[] }
+interface Project { id: string; owner: 'Organization' | 'User'; userId?: number; fields: Field[]; views: ProjectView[]; workflows: { name: string; enabled: boolean }[]; repositories: string[] }
 
-/** What setup-github.ts reads of a Project, in one query: its fields, views and workflows */
+/** What setup-github.ts reads of a Project, in one query: its fields, views, workflows and the repositories it's linked to */
 const PROJECT = `query($owner:String!,$number:Int!){repositoryOwner(login:$owner){__typename ... on User{databaseId} ... on ProjectV2Owner{projectV2(number:$number){id
   fields(first:50){nodes{... on ProjectV2FieldCommon{id databaseId name dataType} ... on ProjectV2SingleSelectField{options{id name color description}}}}
   views(first:50){nodes{name layout filter groupByFields(first:1){nodes{... on ProjectV2FieldCommon{name}}}
     verticalGroupByFields(first:1){nodes{... on ProjectV2FieldCommon{name}}} sortByFields(first:5){nodes{direction field{... on ProjectV2FieldCommon{name}}}}}}
-  workflows(first:50){nodes{name enabled}}}}}}`;
+  workflows(first:50){nodes{name enabled}} repositories(first:100){nodes{nameWithOwner}}}}}}`;
 
 /** The Project read from GitHub's answer to PROJECT */
 export function readProject(answer: string): Project {
@@ -226,6 +231,7 @@ export function readProject(answer: string): Project {
       sort: v.sortByFields.nodes.map((s) => [s.field.name, s.direction.toLowerCase()] as [string, string]),
     })),
     workflows: p.workflows.nodes,
+    repositories: (p.repositories?.nodes ?? []).map((r: { nameWithOwner: string }) => r.nameWithOwner),
   };
 }
 
@@ -291,9 +297,21 @@ export function statusOptions(options: Option[]): Option[] | undefined {
 
 const WORKFLOWS = "(the Project's ⋯ → Workflows; issues, project.md)";
 /** A line for each workflow wow needs that's off, or that GitHub's API doesn't read yet (it reads one only
- * once it's been set up in the page), and for Auto-archive on; no API turns one on or off (AC.8.1.6) */
-export function workflowLines(workflows: { name: string; enabled: boolean }[]): string[] {
+ * once it's been set up in the page), and for Auto-archive on; no API turns one on or off (AC.8.1.6). Auto-add
+ * is one for each repository on the Project, told apart by its name alone, since the API shows neither its
+ * repository nor its filter: one missing or off is named, and GitHub's own name, which says neither, is
+ * named to be renamed for its repository (AC.18.1.4) */
+export function workflowLines(workflows: { name: string; enabled: boolean }[], repos: string[]): string[] {
   const lines: string[] = [];
+  for (const repo of repos) {
+    const there = workflows.find((w) => same(w.name, autoAdd(repo)));
+    if (!there) lines.push(`Workflow ${autoAdd(repo)}: make it, adding ${repo}'s issues, filtered ${AUTO_ADD_FILTER} in place of GitHub's example ${WORKFLOWS}`);
+    else if (!there.enabled) lines.push(`Workflow ${autoAdd(repo)} is off: turn it on ${WORKFLOWS}`);
+  }
+  if (workflows.some((w) => same(w.name, AUTO_ADD))) {
+    const as = repos.length === 1 ? autoAdd(repos[0]) : `${autoAdd('<repo>')} for the repository it adds from`;
+    lines.push(`Workflow ${AUTO_ADD} has GitHub's own name, which says neither its repository nor its filter: rename it ${as} (the pencil beside its name) ${WORKFLOWS}`);
+  }
   for (const [name, what] of NEEDED) {
     const there = workflows.find((w) => same(w.name, name));
     if (!there) lines.push(`Workflow ${name}: turn it on, ${what} ${WORKFLOWS}`);
@@ -303,10 +321,48 @@ export function workflowLines(workflows: { name: string; enabled: boolean }[]): 
   return lines.length ? lines : ["The Project's workflows wow needs are on"];
 }
 
+/** Why gh failed, from its standard error */
+const stderrOf = (error: unknown) => String((error as { stderr?: string }).stderr ?? '').trim();
+
+/** A repository's node id, read before it's linked; GitHub's 404, a refusal and any other failure each said */
+export function repoId(repo: string): string {
+  try {
+    return execFileSync('gh', ['api', `repos/${repo}`, '--jq', '.node_id'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  } catch (error) {
+    const err = stderrOf(error);
+    if (/\(HTTP 404\)/.test(err)) throw new Error(`${repo}: GitHub has no such repository, or this account can't see it (a private repository the token wasn't given): fix WOW.md's repos:, or give the token access to it`);
+    if (tokenRefused(err)) throw new Error(`${repo}: GitHub refused to read it: the token needs Metadata: Read on it (adoption skill, agents-account.md)`);
+    throw new Error(`Couldn't read ${repo}: ${err || (error as Error).message}`);
+  }
+}
+
+/** The repository's open issues that aren't on the Project, by number: what tells an Auto-add's filter works,
+ * which its name can't (AC.18.1.5). A refused read names the permission it needs */
+export function strays(repo: string, projectId: string): number[] {
+  const [owner, name] = repo.split('/');
+  try {
+    return execFileSync('gh', ['api', 'graphql', '--paginate', '-f', `owner=${owner}`, '-f', `name=${name}`, '-f',
+      'query=query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner,name:$name){issues(states:OPEN,first:100,after:$endCursor){nodes{number projectItems(first:50){nodes{project{id}}}} pageInfo{hasNextPage endCursor}}}}',
+      '--jq', `.data.repository.issues.nodes[] | select(any(.projectItems.nodes[]; .project.id == ${JSON.stringify(projectId)}) | not) | .number`],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).split('\n').filter(Boolean).map(Number);
+  } catch (error) {
+    const err = stderrOf(error);
+    if (tokenRefused(err)) throw new Error(`GitHub refused to read ${repo}'s issues: the token needs Issues: Read on the repository`);
+    throw new Error(`Couldn't read ${repo}'s open issues: ${err || (error as Error).message}`);
+  }
+}
+
+/** The line that names the open issues not on the Project, and how they're added (AC.18.1.5) */
+export function strayLine(repo: string, numbers: number[]): string {
+  if (!numbers.length) return `Every open issue of ${repo} is on the Project`;
+  const shown = numbers.slice(0, 20).map((n) => `#${n}`).join(', ') + (numbers.length > 20 ? `, and ${numbers.length - 20} more` : '');
+  return `${numbers.length} open issue${numbers.length > 1 ? 's' : ''} of ${repo} not on the Project: ${shown}. Add each with node .wow/scripts/status.ts <n> Backlog, or in the Project's page, and check ${autoAdd(repo)} is on, filtered ${AUTO_ADD_FILTER} (adoption skill, github.md)`;
+}
+
 /** The Project's setup, a line said as each step is done: its Priority, Status's options, Iteration field,
  * views and workflows, read before anything is made. A refused read stops it; a refused change is said
  * with the permission it needs and the rest still done, and it answers false at its end (AC.8.1.9) */
-function setupProject(where: { owner: string; number: string }, sprint: ReturnType<typeof sprintOf>, say: (line: string) => void, warn: (line: string) => void): boolean {
+function setupProject(where: { owner: string; number: string }, sprint: ReturnType<typeof sprintOf>, repo: string, onIt: string[], say: (line: string) => void, warn: (line: string) => void): boolean {
   let done = true;
   const step = (change: () => void) => { try { change(); } catch (error) { warn((error as Error).message); done = false; } };
   const name = `${where.owner}/${where.number}`;
@@ -352,9 +408,88 @@ function setupProject(where: { owner: string; number: string }, sprint: ReturnTy
     say(`View "${view}" made`);
   });
   for (const line of lines) say(line);
-  for (const line of workflowLines(project.workflows)) say(line);
-  say("By hand (GitHub's API can't): Auto-add to project for each repository whose issues go on the Project, a Roadmap's dates, markers and zoom, and Insights' chart, as the adoption skill's github.md says");
+
+  // The repository linked, so its Projects tab lists the Project (AC.18.1.3)
+  if (project.repositories.some((r) => same(r, repo))) say(`The Project is linked to ${repo}`);
+  else if (!same(repo.split('/')[0], where.owner)) say(`The Project isn't linked to ${repo}: GitHub links a Project only to its owner's repositories`);
+  else step(() => {
+    const repositoryId = repoId(repo);
+    mutate('mutation($projectId:ID!,$repositoryId:ID!){linkProjectV2ToRepository(input:{projectId:$projectId,repositoryId:$repositoryId}){repository{nameWithOwner}}}', { projectId: project.id, repositoryId });
+    say(`The Project linked to ${repo}: its Projects tab lists it`);
+  });
+
+  for (const line of workflowLines(project.workflows, onIt)) say(line);
+  // Whether the Auto-add's filter works, which its name can't tell (AC.18.1.5)
+  step(() => say(strayLine(repo, strays(repo, project.id))));
+  say(`By hand (GitHub's API can't): ${autoAdd('<repo>')} for each repository on the Project, a Roadmap's dates, markers and zoom, and Insights' chart, as the adoption skill's github.md says`);
   return done;
+}
+
+/** WOW.md's text as the settings repos.ts reads */
+const settingsOf = (wowMd: string) => ({ data: parse(wowMd).data, text: wowMd, from: 'file' as const, note: '' });
+
+/** wow's labels every repository gets, beside the type labels and the team's (the issues skill, Labels):
+ * what an issue needs before Ready, by whose move it is, then the rest */
+export const WOW_LABELS: [name: string, color: string, description: string][] = [
+  ['needs: assessment', 'fef2c0', 'The technical lead: fits a sprint or split, and what it depends on'],
+  ['assessed: agent', 'd4c5f9', 'An agent drafted the assessment; the technical lead confirms it'],
+  ['needs: product owner', 'f9d0c4', "Waits on the product owner's answer"],
+  ['needs: sponsor', 'e99695', "Waits on the sponsor's decision"],
+  ['needs: wow', 'd4e8c5', "Waits on wow's change, the issue it links"],
+  ['sprint', 'bfd4f2', "The sprint's issue: its plan, check-ins, review and retro"],
+  ['retro', 'c5def5', 'Decided at a retro: a lesson made into a rule, template, check or work'],
+  ['area:security', 'b60205', 'A security issue: its Priority from the advisory (the security skill, Dependencies)'],
+  ['epic', '5319e7', 'A goal bigger than a sprint, its work as sub-issues'],
+  ['milestone: none', 'ededed', 'How the repository is worked: serves no milestone (the issues skill, Milestone)'],
+  ['milestone: no goal yet', 'fef2c0', "New work that ships, not upkeep, which no open milestone's goal fits (the issues skill, Milestone)"],
+];
+
+/** The other repositories WOW.md's repos: lists, each read from GitHub rather than a clone, since the setup is
+ * often run from a checkout beside none of them (AC.18.1.1, AC.18.1.2): the repositories on the Project, this
+ * one first and each whose WOW.md names the same Project; a line for each, saying whether it's set up; and why
+ * each that couldn't be read wasn't, a refusal with the permission it needs, which fails the setup */
+export function siblings(repo: string, wowMd: string, project: { owner: string; number: string }): { onIt: string[]; lines: string[]; unread: string[] } {
+  const onIt = [repo];
+  const lines: string[] = [];
+  const unread: string[] = [];
+  for (const name of listed(settingsOf(wowMd)).keys()) {
+    if (onIt.some((r) => same(r, name))) continue;
+    try {
+      repoId(name);
+      const text = repoWowMd(name);
+      if (!text) {
+        lines.push(`${name}: no WOW.md on its default branch, its adoption not merged yet, so whether it's on this Project can't be told: run the setup again once it is`);
+        continue;
+      }
+      let theirs: string | undefined;
+      try {
+        const named = projectOf(name.split('/')[0], undefined, text);
+        theirs = named && `${named.owner}/${named.number}`;
+      } catch (error) {
+        throw new Error(`${name}: its WOW.md on its default branch doesn't read: ${(error as Error).message}`);
+      }
+      if (!sameProject(theirs, `${project.owner}/${project.number}`)) {
+        lines.push(`${name}: its WOW.md names ${theirs ?? 'no Project'}, so it's read only, not on this Project`);
+        continue;
+      }
+      onIt.push(name);
+      let there: string[];
+      try {
+        there = execFileSync('gh', ['label', 'list', '-R', name, '--limit', '200', '--json', 'name', '--jq', '.[].name'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).split('\n');
+      } catch (error) {
+        const err = stderrOf(error);
+        if (tokenRefused(err)) throw new Error(`${name}: GitHub refused to read its labels: the token needs Issues: Read on it (adoption skill, agents-account.md)`);
+        throw new Error(`${name}: couldn't read its labels: ${err || (error as Error).message}`);
+      }
+      const lacks = WOW_LABELS.map(([label]) => label).filter((label) => !there.some((t) => same(t, label)));
+      lines.push(lacks.length
+        ? `${name}: on this Project, not set up yet (no ${lacks.slice(0, 3).join(', ')}${lacks.length > 3 ? ', …' : ''} label): node scripts/setup-github.ts ${name}, from its checkout`
+        : `${name}: on this Project, set up`);
+    } catch (error) {
+      unread.push((error as Error).message);
+    }
+  }
+  return { onIt, lines, unread };
 }
 
 /** The WOW.md on the repository's default branch: '' only where GitHub answers there's none (404: an
@@ -365,6 +500,7 @@ export function repoWowMd(repo: string): string {
   } catch (error) {
     const err = String((error as { stderr?: string }).stderr ?? '').trim();
     if (/\(HTTP 404\)/.test(err)) return '';
+    if (tokenRefused(err)) throw new Error(`${repo}: GitHub refused to read its WOW.md: the token needs Contents: Read on it (adoption skill, agents-account.md)`);
     throw new Error(`Couldn't read ${repo}'s WOW.md: ${err || (error as Error).message}`);
   }
 }
@@ -402,7 +538,7 @@ function main(): number | undefined {
     return 1;
   }
   let sprint: ReturnType<typeof sprintOf>, project: ReturnType<typeof projectOf>;
-  try { sprint = sprintOf(wowMd); project = projectOf(owner, args.number, wowMd); keysOf(wowMd); ciOn(wowMd); } catch (error) {
+  try { sprint = sprintOf(wowMd); project = projectOf(owner, args.number, wowMd); keysOf(wowMd); ciOn(wowMd); listed(settingsOf(wowMd)); } catch (error) {
     console.error((error as Error).message);
     return 2;
   }
@@ -441,29 +577,22 @@ function main(): number | undefined {
     console.log(fields.includes(field) ? `Issue field ${field}: there`
       : `Issue field ${field}: missing; an organisation admin adds it in Organization settings → Planning`);
   }
-  // What an issue needs before Ready, by whose move it is (the issues skill, Labels)
-  label('needs: assessment', 'fef2c0', 'The technical lead: fits a sprint or split, and what it depends on');
-  label('assessed: agent', 'd4c5f9', 'An agent drafted the assessment; the technical lead confirms it');
-  label('needs: product owner', 'f9d0c4', "Waits on the product owner's answer");
-  label('needs: sponsor', 'e99695', "Waits on the sponsor's decision");
-  label('needs: wow', 'd4e8c5', "Waits on wow's change, the issue it links");
-  // The sprint's issue's label was week before digib/wow#439: renamed, so the issues it's on keep it
-  const sprintLabel = "The sprint's issue: its plan, check-ins, review and retro";
-  if (labels.includes('week') && !labels.includes('sprint')) {
-    // Refused, sprint isn't made beside week: the next run renames it
-    if (labelGh('week', 'edit', 'week', '-R', repo, '--name', 'sprint', '--description', sprintLabel)) {
-      labels.push('sprint');
-      console.log('Label week renamed sprint, the issues it was on with it');
+  // wow's labels (the issues skill, Labels), the sprint's renamed from week where it's there
+  const sprintLabel = WOW_LABELS.find(([name]) => name === 'sprint')!;
+  for (const [name, color, description] of WOW_LABELS) {
+    if (name !== 'sprint') { label(name, color, description); continue; }
+    // The sprint's issue's label was week before digib/wow#439: renamed, so the issues it's on keep it
+    if (labels.includes('week') && !labels.includes('sprint')) {
+      // Refused, sprint isn't made beside week: the next run renames it
+      if (labelGh('week', 'edit', 'week', '-R', repo, '--name', 'sprint', '--description', sprintLabel[2])) {
+        labels.push('sprint');
+        console.log('Label week renamed sprint, the issues it was on with it');
+      }
+    } else {
+      if (labels.includes('week')) console.log("Labels week and sprint both exist: relabel week's issues sprint, then delete week (a session looks for sprint)");
+      label(name, color, description);
     }
-  } else {
-    if (labels.includes('week')) console.log("Labels week and sprint both exist: relabel week's issues sprint, then delete week (a session looks for sprint)");
-    label('sprint', 'bfd4f2', sprintLabel);
   }
-  label('retro', 'c5def5', 'Decided at a retro: a lesson made into a rule, template, check or work');
-  label('area:security', 'b60205', 'A security issue: its Priority from the advisory (the security skill, Dependencies)');
-  label('epic', '5319e7', 'A goal bigger than a sprint, its work as sub-issues');
-  label('milestone: none', 'ededed', 'How the repository is worked: serves no milestone (the issues skill, Milestone)');
-  label('milestone: no goal yet', 'fef2c0', "New work that ships, not upkeep, which no open milestone's goal fits (the issues skill, Milestone)");
   // The roles the team agreed, from the given WOW.md or the repository's (the issues skill, Labels)
   const team = teamLabels(wowMd);
   if (!team.length) console.log("No roles in the WOW.md: run again once they're there (or give the file), for the team: labels");
@@ -493,7 +622,16 @@ function main(): number | undefined {
     console.log("No Project: its step is skipped (no number given, and no project: in the WOW.md), as for a project planning by milestone");
     return;
   }
-  try { if (!setupProject(project, sprint, (line) => console.log(line), (line) => console.error(line))) process.exitCode = 1; } catch (error) {
+  // The Project's other repositories, each set up from its own checkout: named, never set up from here
+  let found: ReturnType<typeof siblings>;
+  try { found = siblings(repo, wowMd, project); } catch (error) {
+    console.error((error as Error).message);
+    return 2;
+  }
+  for (const line of found.lines) console.log(line);
+  for (const line of found.unread) console.error(line);
+  if (found.unread.length) process.exitCode = 1;
+  try { if (!setupProject(project, sprint, repo, found.onIt, (line) => console.log(line), (line) => console.error(line))) process.exitCode = 1; } catch (error) {
     console.error((error as Error).message);
     process.exitCode = 1;
   }

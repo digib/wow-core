@@ -9,7 +9,7 @@
 // searches (sprint, preparing.md), one a line (digib/wow-core#219):
 //   node .wow/scripts/repos.ts
 // A listed clone that can't be read fails it, named, since whether it's on the Project can't be told.
-// setup-github.ts and the gate read the list next (digib/wow-core#181).
+// setup-github.ts reads the list too, each repository from GitHub (digib/wow-core#218); the gate next (digib/wow-core#181).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -56,6 +56,12 @@ export function unreadable(root: string, name: string, path: string): string | u
   const is = named(origin);
   if (is?.toLowerCase() !== name.toLowerCase()) return `${path}'s origin is ${is ?? origin}, not ${name}`;
   return undefined;
+}
+
+/** Whether two WOW.md's project: settings name one Project, owner/number in any letter case: the one rule
+ * sync.ts, onProject and setup-github.ts tell a repository on this Project by (digib/wow-core#218) */
+export function sameProject(a: Value | undefined, b: Value | undefined): boolean {
+  return typeof a === 'string' && typeof b === 'string' && a.trim() !== '' && a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
 /** A clone's WOW.md as its origin/HEAD has it, as last fetched: its text, none where it has none, or why
@@ -131,7 +137,7 @@ export function onProject(root: string, here: Settings, own: string): { repos: s
     if ('unread' in clone) {
       const why = clone.unread === 'parse' ? `its WOW.md at origin/HEAD doesn't read: ${clone.why}` : clone.why;
       unread.push(`${clone.name}: can't be read, ${why}: whether it's on this Project can't be told`);
-    } else if ('settings' in clone && clone.settings.data.get('project') === project) found.push(clone.name);
+    } else if ('settings' in clone && sameProject(clone.settings.data.get('project'), project)) found.push(clone.name);
   }
   return { repos: found, unread };
 }

@@ -25,10 +25,18 @@ one a Project hasn't, by its name, and names how one that's there differs withou
 The Roadmap's dates are set in its page: the Iteration field as its span, Target date as its marker,
 and its zoom.
 
+**The team,** for a Project, is the people who share one sprint, whatever the organisation calls them:
+a company, a department's unit, a product team. One team keeps one Project, and another team in the
+same organisation keeps its own.
+
 **A Project for several repositories:** a team whose work spans repositories (a product's code, its
-infrastructure, its business side) keeps one Project for them all. Each repository runs
-`setup-github.ts` with the same `project:`, for its own labels, which the views' filters read; the
-Project's steps make nothing twice. Its Auto-add to project workflow is set for each of them.
+infrastructure, its business side, or two sites with one team) plans them all on its one Project. A
+repository is on it when its own `WOW.md` names the same `project:`, and each lists the others in
+`repos:` (`adoption`'s repos.md). Each runs `setup-github.ts` from its own checkout, for its own
+labels, which the views' filters read; the Project's steps make nothing twice. It links its
+repository to the Project, so the repository's Projects tab lists it, and names each repository on
+the Project that isn't set up yet, each it can't read (a 404 absent or unseen, a 403 with the
+permission it needs), and each whose adoption hasn't merged (digib/wow-core#218).
 
 **A stage's goal** is its milestone's one sentence, read on the Roadmap (`issues`, Milestone). A
 milestone's progress is its own open and closed counts, not the view's, which drops what closed over
@@ -104,11 +112,29 @@ or No Status is named by `plan.ts` with the command that sets it Ready (`sprint`
 
 ## Its workflows and Insights
 
-Its built-in workflows (`project.ts` lists them): **Auto-add to project** (new issues from each
-repository whose issues go on the Project),
-**Item added to project → Backlog**, **Item closed → Done** and **Pull request merged → Done**,
-**Item reopened → In progress**. `setup-github.ts` names each that's off, or that GitHub's API can't
-read yet, since it reads one only once it's been set up in the page.
+Its built-in workflows (`project.ts` lists them):
+
+- **Auto-add to project: one for each repository on the Project,** named
+  `Auto-add to project: <repo>` (`Auto-add to project: example/events`), its filter
+  `is:issue is:open` in place of GitHub's example, which adds only bugs, and pull requests. GitHub's
+  API shows neither its filter nor its repository, so `setup-github.ts` matches it by its name only,
+  and names each repository on the Project without one, or with one that's off. One still under
+  GitHub's own name, `Auto-add to project`, is named to be renamed for its repository (the pencil
+  beside its name in the workflow's page), even on a Project with one repository: renamed, not
+  copied, so no copy takes a place the plan limits. Whether the filter works isn't told by a name:
+  the setup counts its own repository's open issues that aren't on the Project, and names them.
+- **A repository that joins an existing Project** adds its own Auto-add. GitHub adds no issue that's
+  already open when a workflow is turned on, so its open issues are added by hand, as the setup names
+  them.
+- **The plan limits them:** a Project may have one Auto-add on GitHub Free, five on Pro and Team, and
+  twenty on Enterprise Cloud (GitHub's documentation, Adding items automatically, read on
+  30 December 2026). Past them, a repository's issues are added by `status.ts`, which adds an issue
+  the Project lacks as it sets its Status, or by a person in the Project's page.
+- **Item added to project → Backlog**, **Item closed → Done** and **Pull request merged → Done**.
+- **Item reopened → In progress,** set for issues only, since only issues are on the Project.
+
+`setup-github.ts` names each that's off, or that GitHub's API can't read yet, since it reads one only
+once it's been set up in the page.
 **Auto-archive items stays off:** Insights doesn't count archived items, so archiving would take
 closed issues out of the chart below, and the Roadmap's filter already drops what closed over two
 weeks ago. GitHub's API can't turn a workflow off; it's done on the workflow's page

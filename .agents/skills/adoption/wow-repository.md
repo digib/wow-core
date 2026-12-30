@@ -37,6 +37,12 @@ of the core's, as a technology's and a place's skills are, when a second organis
 becomes a repository of its own only once it has a keeper of its own, and that repository then stands
 at an organisation's wow repository's tier in the table above, never a fourth.
 
+**Where an organisation's wow repository is planned:** on its quality assurance team's Project
+(`issues`' project.md, The team). That's a Project of its own where quality assurance is a team apart
+from the product teams, and the product team's where one team does both. A product's repository may
+list it in `repos:`, to clone and read it, without its being on the product's Project
+([repos.md](repos.md)).
+
 ## What reads it, and what else assumes whose wow it is
 
 To check when adopting wow outside the organisation it came from:

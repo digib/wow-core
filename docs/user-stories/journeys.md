@@ -104,6 +104,7 @@ setup, does the few steps it leaves by hand, and runs it again after a later syn
 | 5 | An organisation admin | Regroups a view by hand, then runs the setup again; nothing is made twice, and the regrouped view is named as differing from wow's, not changed | `AC.8.1.4`, `AC.7.1.4` |
 | 6 | An organisation admin | Prints `project.ts`'s views; they're what the setup made, and `project.md` says what each is for | `AC.8.1.5` |
 | 7 | An organisation admin | Without the project scope, sees the Project's step refused with the scope named; in a project with no Project, sees the step skipped and the setup passing | `AC.8.1.9`, `AC.8.1.8` |
+| 8 | An organisation admin | Adds a second repository to the Project in both `WOW.md`s' `repos:`, and runs the setup in the first; it names the second as not set up, links the first to the Project, and names the second's missing `Auto-add to project: <repo>` and the first's open issues not on the Project | `AC.18.1.1`, `AC.18.1.2`, `AC.18.1.3`, `AC.18.1.4`, `AC.18.1.5` |
 
 **Tests** (walking it): `tests/setup-github.test.ts`
 
@@ -119,3 +120,6 @@ In a repository that syncs wow, with `gh` signed in as an organisation admin wit
 3. Open the Project. Its views are the ones `node .wow/scripts/project.ts` prints, each with its filter
    and grouping, and Priority is a field.
 4. Run it again. Each thing is said to exist, and nothing is made twice.
+5. List a second repository of the organisation in `WOW.md`'s `repos:`, with the same `project:` in
+   its own `WOW.md`, and run the setup again. It names the second repository as not set up and its
+   `Auto-add to project: <repo>` as missing, and the repository's Projects tab now lists the Project.

@@ -10,14 +10,18 @@ its adoption, by script where GitHub's API allows and by hand where it doesn't.
 - [ ] The Project, made by an organisation admin before the setup, where the team has none: in the
       organisation's Projects page (New project, from a blank table), or
       `gh project create --owner <org> --title "<product>"`. Its number goes in `WOW.md`'s
-      `project: <org>/<number>`, in each repository whose issues go on it. The setup makes the rest.
+      `project: <org>/<number>`, in each repository whose issues go on it, and each lists the others
+      in `repos:` ([repos.md](repos.md)). The setup makes the rest. A team keeps one Project, whatever
+      the organisation calls it ([`issues`' project.md](../issues/project.md#its-views)).
 - [ ] `node scripts/setup-github.ts <owner>/<repo> [project number] ../<project>/WOW.md`: checks the types and fields, the
       labels (`milestone: none` and `milestone: no goal yet` among them; type labels only where the organisation has no types),
       `epic` on the open issues that have sub-issues, a `team:` label for each role `WOW.md`'s `roles` agreed (run again after a
       role is added), and the ruleset requiring `wow check` where `WOW.md` says `ci: on`. Where there's a Project (the number,
       or `WOW.md`'s `project:`), it adds the organisation's Priority to it, makes wow's Status options and the `Iteration`
       field from `WOW.md`'s `sprint`, makes each of [`issues`' views](../issues/project.md#its-views) it hasn't (`.wow/scripts/project.ts`), and names a
-      view that differs and a workflow that's off. The file is the checkout's `WOW.md`: without it the script
+      view that differs and a workflow that's off. It links its repository to the Project, names each other repository
+      on the Project that isn't set up yet (run it there, from that checkout), and counts its own open issues
+      that aren't on the Project. The file is the checkout's `WOW.md`: without it the script
       reads the default branch's, which has none until the adoption's PR merges, so no `team:` labels or Project.
       Its user stories are wow-core's Stories 7 and 8 (`docs/user-stories/setup.md`).
 - [ ] The `role:` labels for the project's kinds of user, by hand.
@@ -29,10 +33,14 @@ its adoption, by script where GitHub's API allows and by hand where it doesn't.
       defaults; a column of the project's own stays beside them. `status.ts` guards only these.
 - [ ] What `setup-github.ts` leaves by hand, as it names at its end, since no API sets them
       ([`issues`' project.md](../issues/project.md#what-githubs-apis-make-of-it)): the workflows
-      (Project → ⋯ → Workflows) Auto-add to project for each repository whose issues go on the Project, Item added to
-      project, Item closed, Pull request merged and Item reopened on (Auto-archive items stays off:
-      [`issues`' project.md](../issues/project.md) says why); the Roadmap's dates and zoom; and
-      Insights' chart.
+      (Project → ⋯ → Workflows) on: `Auto-add to project: <repo>` for each repository on the Project, its
+      filter `is:issue is:open` in place of GitHub's example, matched by that name only, since GitHub's API
+      shows neither its filter nor its repository (the first is GitHub's `Auto-add to project` renamed
+      for its repository, by the pencil beside its name; a repository that joins an existing Project adds its own,
+      and its open issues by hand; past the plan's limit, `status.ts` adds an issue, or a person does);
+      Item added to project, Item closed, Pull request merged, and Item reopened for issues only
+      (Auto-archive items stays off: [`issues`' project.md](../issues/project.md#its-workflows-and-insights)
+      says why, with each plan's limit); the Roadmap's dates and zoom; and Insights' chart.
 - [ ] The default branch's ruleset, made by an organisation's owner (agents' Write can't make one).
       An organisation on GitHub Team or Enterprise makes it once for all its repositories
       (Organization settings → Rules → Rulesets, by custom property where it sets them); a personal
