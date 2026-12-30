@@ -70,6 +70,7 @@ test("each round's report is a comment of its own on the PR, with what it holds 
 
 test("the PR's Review names each round under Correctness, with no label of its own (AC.24.2.2)", () => {
   assert.match(part('Its report'), /under \*\*Correctness\*\*/);
+  assert.match(part('Its report'), /in the body when the PR opens.*its link is added once the comment has its address/);
   const comment = flat(template.match(/## Review\n\n<!--[\s\S]*?-->/)?.[0] ?? '');
   assert.match(comment, /review round.*under Correctness.*what it read.*link/i);
   assert.doesNotMatch(template, /\*\*Rounds?:\*\*/);

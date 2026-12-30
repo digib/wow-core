@@ -77,8 +77,9 @@ each finding is the session's. A round that found nothing still has its comment.
 
 The PR's **Review** names the round on a line under **Correctness**, which every round reads, and
 keeps a line for each finding under its label, so the body reads alone. The commits of the fixes are
-named in the comment only. The line is added once the comment has its address
-(`gh pr edit <n> --body-file <file>`):
+named in the comment only. The line is in the body when the PR opens, saying what the round read, since
+the PR body check refuses a label with nothing under it; its link is added once the comment has its
+address (`gh pr edit <n> --body-file <file>`):
 
 ```markdown
 - **Correctness:**
