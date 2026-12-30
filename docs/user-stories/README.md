@@ -39,3 +39,4 @@ of them can be. A new one comes with the story that needs it.
 | 17: A session finds the sprint in every repository on its Project | [sessions.md](sessions.md) | |
 | 18: Each repository on a Project is set up from its own checkout | [setup.md](setup.md) | [A project set up on GitHub](journeys.md#a-project-set-up-on-github) |
 | 19: A session works in the product's other repositories by their own rules | [sessions.md](sessions.md) | |
+| 20: A stage is read across the repositories on one Project | [milestones.md](milestones.md) | |
