@@ -42,3 +42,4 @@ of them can be. A new one comes with the story that needs it.
 | 20: A stage is read across the repositories on one Project | [milestones.md](milestones.md) | |
 | 21: The sync never calls a project's own work gone | [sync.md](sync.md) | |
 | 22: The sync prints only its own lines | [sync.md](sync.md) | |
+| 23: A lesson about wow's file reaches wow | [lessons.md](lessons.md) | |
