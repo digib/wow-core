@@ -44,7 +44,7 @@ import { releasedIn } from '../.wow/scripts/commits.ts';
 import { problems } from '../.wow/scripts/check-message.ts';
 import { ciOn, list, parse as parseFront, setting } from '../.wow/scripts/front-matter.ts';
 import { clones, differences, repos, sameProject } from '../.wow/scripts/repos.ts';
-import { content, isSkipped, recorded as recordedIn, STAMP } from '../.wow/scripts/gates.ts';
+import { content, fileAt, isSkipped, recorded as recordedIn, STAMP } from '../.wow/scripts/gates.ts';
 import { changes, releaseNotes } from '../.wow/scripts/release-notes.ts';
 import { parse as parseCore, RECORD as CORE } from '../.wow/scripts/core.ts';
 
@@ -180,7 +180,9 @@ const isGate = (hook: Hook) => typeof hook?.command === 'string' && [GATE, OLD_G
  * .claude/settings.json then; none where neither is there or JSON */
 export function settingsAt(revision: string, source: string, path: string): Settings {
   for (const from of [source, path]) {
-    try { return JSON.parse(gitWow('show', `${revision}:${from}`)) as Settings; } catch { /* not there then */ }
+    const text = fileAt(revision, from, wow);
+    if (text === undefined) continue;
+    try { return JSON.parse(text) as Settings; } catch { /* not JSON then */ }
   }
   return {};
 }
@@ -357,9 +359,10 @@ const gitWow = (...args: string[]) => execFileSync('git', ['-C', wow, ...args], 
 function knows(revision: string): boolean {
   try { gitWow('rev-parse', '-q', '--verify', `${revision}^{commit}`); return true; } catch { return false; }
 }
-/** The core wow took by a hop (.wow/core, digib/wow#498) at a commit of wow's, or undefined before one */
+/** The core wow took by a hop (.wow/core, digib/wow#498) at a commit of wow's, or undefined before one
+ * and where the file there isn't a record */
 function coreAt(revision: string) {
-  try { return parseCore(gitWow('show', `${revision}:${CORE}`)); } catch { return undefined; }
+  return parseCore(fileAt(revision, CORE, wow) ?? '');
 }
 
 /** The versions of the core wow took since the last sync, oldest first, each named once: read from the record's history, not tags */
@@ -510,12 +513,35 @@ async function main(): Promise<number> {
   const added = new Set<string>();
   const newLock = [`sync ${sha}`];
   // Which core it holds, where wow took one by a hop: the versions taken since the last sync named
-  const core = coreAt('HEAD');
+  // What's read of wow's commits is read here, before anything is written: its core at HEAD and at each
+  // hop since the last sync, and what the project got of each agent's settings then. Where git can't
+  // read one, the sync stops after git's own line, not among its copies (#255)
+  let core: ReturnType<typeof coreAt>;
+  let between: string[] = [];
+  const hadCore = lock.find((l) => l.startsWith('core '))?.split(' ')[1];
+  const settingsBefore = new Map<string, Settings>();
+  try {
+    core = coreAt('HEAD');
+    if (!core && fileAt('HEAD', CORE, wow) !== undefined) {
+      console.error(`${CORE} doesn't start with core <version> <commit>: write it with node .wow/scripts/core.ts take <version>`);
+      return 1;
+    }
+    const now = core?.version;
+    if (now && last && knows(last)) between = coresSince(last).filter((v) => v !== now && v !== hadCore);
+    for (const name of adapters.keys()) {
+      for (const [path, source] of agentSettings(name)) {
+        if (!isSkipped(path, skips)) settingsBefore.set(path, last && knows(last) ? settingsAt(last, source, path) : {});
+      }
+    }
+  } catch (error) {
+    // git's failure carries its exit status; anything else is a fault of the sync's own, and is thrown as one
+    if (typeof (error as { status?: unknown }).status !== 'number') throw error;
+    console.error("git couldn't read a file of wow's at one of its commits, as it says above: nothing is written until it can");
+    return 1;
+  }
   if (core) {
     newLock.push(`core ${core.version} ${core.commit}`);
-    const had = lock.find((l) => l.startsWith('core '))?.split(' ')[1];
-    const between = last && knows(last) ? coresSince(last).filter((v) => v !== core.version && v !== had) : [];
-    if (had !== core.version) console.log(`core      ${had ?? 'none'} → ${core.version}${between.length ? ` (taken between: ${between.join(', ')})` : ''}`);
+    if (hadCore !== core.version) console.log(`core      ${hadCore ?? 'none'} → ${core.version}${between.length ? ` (taken between: ${between.join(', ')})` : ''}`);
   }
   const files = synced(stack, [...agents, ...lingering], places);
   for (const [f, source] of files) {
@@ -579,7 +605,7 @@ async function main(): Promise<number> {
       const what = ["the gate's hooks", deny.length && "wow's deny rules", keys.length && `${one.name}'s attribution`, others.length && `${one.name}'s ${others.join(', ')}`].filter(Boolean).join(', ');
       // The commit's line is the project's: its agents' account as co-author, where WOW.md names one (digib/wow#211)
       const attribution = coAuthored(attributed(wows, keys), agentsOf(target));
-      const before = last && knows(last) ? settingsAt(last, source, SETTINGS) : {};
+      const before = settingsBefore.get(SETTINGS) ?? {};
       const gone = rules(before).filter((rule): rule is string => typeof rule === 'string' && !deny.includes(rule));
       const goneKeys = Object.keys(attributionOf(before)).filter((key) => !keys.includes(key));
       const goneOthers = othersOf(before).filter((key) => !others.includes(key));

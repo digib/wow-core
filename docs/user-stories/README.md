@@ -41,3 +41,4 @@ of them can be. A new one comes with the story that needs it.
 | 19: A session works in the product's other repositories by their own rules | [sessions.md](sessions.md) | |
 | 20: A stage is read across the repositories on one Project | [milestones.md](milestones.md) | |
 | 21: The sync never calls a project's own work gone | [sync.md](sync.md) | |
+| 22: The sync prints only its own lines | [sync.md](sync.md) | |

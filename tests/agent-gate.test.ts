@@ -166,10 +166,19 @@ test("what the project adds in scripts/gate.local.ts is refused beside the gate'
   }
 });
 
-test('outside a repository, a git command passes and skipping the hooks is still refused', () => {
+// @covers AC.9.1.6
+test("outside a repository, a git command passes with nothing of git's printed, and skipping the hooks is still refused", () => {
   const outside = scratch();
   const clone = gate('git clone https://example.test/events.git', outside);
   assert.equal(clone.status, 0, clone.err);
+  assert.equal(clone.err, '');
+  // A repository git can't read isn't "outside" in silence: git's line is still said
+  git(outside, 'init', '-q');
+  writeFileSync(join(outside, '.git/config'), '[core\n');
+  assert.match(gate('git status', outside).err, /^- fatal: bad config/m);
+  rmSync(join(outside, '.git'), { recursive: true });
+  const nowhere = node(repo, '.wow/scripts/agent-gate.ts', [], JSON.stringify({ tool_input: { command: 'git status' }, cwd: outside }), { GIT_DIR: join(outside, 'none') });
+  assert.match(nowhere.err, /^- fatal: not a git repository: /m);
   assert.equal(gate('git commit --no-verify -m x', outside).status, 2);
 });
 
