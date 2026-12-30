@@ -3,9 +3,10 @@
 // (sprint, preparing.md and The review). Run from the project's root:
 //   node .wow/scripts/milestones.ts
 // Each repository on this Project (repos.ts's onProject; this one alone where WOW.md names no Project)
-// is asked for its milestones by GitHub's REST API, each on its own. Each title is printed with its open
-// and closed counts in each repository and summed, and with GitHub's issue search across them, the sum
-// a person reads on GitHub. A stage is open until its milestone is closed in every repository.
+// is asked for its milestones by GitHub's REST API, each on its own. Each open stage, open until its
+// milestone is closed in every repository, is printed with its open and closed counts in each repository
+// and summed, the earliest due first, and with GitHub's issue search across them, its issues as a person
+// reads them on GitHub. A stage closed in every one is history, not shown.
 // Each repository's milestones stay its own (digib/wow-core#164): this only reads and names what
 // differs, never makes or changes one. Named: an open stage a repository has no milestone for, a title
 // written in other letter case, one open in one repository and closed in another, and a description
@@ -22,15 +23,16 @@ interface Held { repo: string; milestone: Milestone }
 /** A repository's milestones, open and closed; what GitHub refuses or doesn't find, a line saying so */
 function read(repo: string): Milestone[] | string {
   try {
-    const out = execFileSync('gh', ['api', '--paginate', `repos/${repo}/milestones?state=all`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-    // --paginate writes each page's array one after another
-    return JSON.parse(`[${out.trim().replace(/\]\s*\[/g, '],[')}]`).flat() as Milestone[];
+    // One milestone a line, every page's, as priorities.ts reads issues
+    const out = execFileSync('gh', ['api', '--paginate', `repos/${repo}/milestones?state=all&per_page=100`, '--jq', '.[] | @json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    return out.split('\n').filter((line) => line.trim()).map((line) => JSON.parse(line) as Milestone);
   } catch (error) {
     return notRead(repo, 'milestones', String((error as { stderr?: string }).stderr ?? ''), `gh api repos/${repo}/milestones`);
   }
 }
 
-/** GitHub's issue search for a title across the repositories, the sum a person reads there */
+/** GitHub's issue search for a title across the repositories, its issues as a person reads them there:
+ * the milestone's counts include its pull requests, which the search lists apart */
 export const search = (title: string, repos: string[]) =>
   `https://github.com/search?type=issues&q=${encodeURIComponent([`milestone:"${title}"`, ...repos.map((r) => `repo:${r}`)].join(' '))}`;
 
@@ -46,25 +48,24 @@ export function compare(repos: string[], read: Map<string, Milestone[]>): { stag
       byTitle.set(key, [...byTitle.get(key) ?? [], { repo, milestone }]);
     }
   }
-  const groups = [...byTitle.values()].map((held) => ({ held, open: held.some((h) => h.milestone.state === 'open') }));
-  // Open stages first, the earliest due first, as the current milestone is (issues, Milestone)
-  const firstDue = (held: Held[]) => held.map((h) => h.milestone.due_on ?? '9999').sort()[0];
-  groups.sort((a, b) => Number(b.open) - Number(a.open) || firstDue(a.held).localeCompare(firstDue(b.held)));
+  // The open stages, a stage being open until it's closed in every repository; the earliest due first,
+  // as the current milestone is (issues, Milestone). A closed stage is history, not shown
+  const firstDue = (held: Held[]) => held.filter((h) => h.milestone.state === 'open').map((h) => h.milestone.due_on ?? '9999').sort()[0];
+  const groups = [...byTitle.values()].filter((held) => held.some((h) => h.milestone.state === 'open'))
+    .sort((a, b) => firstDue(a).localeCompare(firstDue(b)));
 
   const stages: string[] = [];
   const named: string[] = [];
-  for (const { held, open } of groups) {
+  for (const held of groups) {
     const title = held[0].milestone.title;
     const sum = (key: 'open_issues' | 'closed_issues') => held.reduce((n, h) => n + h.milestone[key], 0);
     const each = held.map((h) => `${h.repo} ${h.milestone.open_issues} and ${h.milestone.closed_issues}`).join('; ');
-    stages.push(`${title}: ${open ? 'open' : 'closed'}, ${sum('open_issues')} open and ${sum('closed_issues')} closed (${each})`);
+    stages.push(`${title}: ${sum('open_issues')} open and ${sum('closed_issues')} closed (${each})`);
     stages.push(`  On GitHub: ${search(title, repos)}`);
     if (repos.length < 2) continue;
 
-    if (open) {
-      for (const repo of repos.filter((r) => !held.some((h) => h.repo === r))) {
-        named.push(`${repo} has no milestone "${title}": every repository on the Project carries every open stage (issues, Milestone)`);
-      }
+    for (const repo of repos.filter((r) => !held.some((h) => h.repo === r))) {
+      named.push(`${repo} has no milestone "${title}": every repository on the Project carries every open stage (issues, Milestone)`);
     }
     const spellings = new Map<string, Held[]>();
     for (const h of held) spellings.set(h.milestone.title, [...spellings.get(h.milestone.title) ?? [], h]);
@@ -72,7 +73,7 @@ export function compare(repos: string[], read: Map<string, Milestone[]>): { stag
       named.push(`${[...spellings].reverse().map(([t, hs]) => `"${t}" in ${list(hs)}`).join(', ')}: write the title as one`);
     }
     const closed = held.filter((h) => h.milestone.state === 'closed');
-    if (open && closed.length) {
+    if (closed.length) {
       named.push(`"${title}" is closed in ${list(closed)}, open in ${list(held.filter((h) => h.milestone.state === 'open'))}: the stage is open until it's closed in every one`);
     }
     const descriptions = new Map<string, Held[]>();
@@ -114,7 +115,7 @@ function main(): void {
     return;
   }
   const { stages, named } = compare(on.repos, found);
-  console.log(stages.length ? stages.join('\n') : `No milestones in ${on.repos.join(', ')}.`);
+  console.log(stages.length ? stages.join('\n') : `No open milestones in ${on.repos.join(', ')}.`);
   if (on.repos.length > 1) {
     console.log('');
     console.log(named.length ? named.join('\n') : 'Nothing differs between the repositories on the Project.');

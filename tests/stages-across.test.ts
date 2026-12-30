@@ -13,7 +13,7 @@ import { fakeGh, git, node, scratch, sibling, wow } from './helpers.ts';
 const gh = fakeGh((fake) => `case "$*" in
   *milestones*) repo=$(printf '%s' "$*" | sed 's/.*repos\\/\\([^/]*\\)\\/\\([^/]*\\)\\/milestones.*/\\1-\\2/')
     [ -f "${fake}/refused-$repo" ] && { cat "${fake}/refused-$repo" >&2; exit 1; }
-    cat "${fake}/milestones-$repo.json" 2>/dev/null || echo '[]' ;;
+    cat "${fake}/milestones-$repo.json" 2>/dev/null || true ;;
 esac
 `);
 const fake = gh.dir;
@@ -35,9 +35,9 @@ function setup(wowLines = ['repo: example/events', 'project: example/3', 'repos:
   return p;
 }
 
-/** A repository's milestones, as GitHub's REST API gives them */
+/** A repository's milestones, as gh api --jq '.[] | @json' gives GitHub's REST API's: one a line */
 const milestones = (repo: string, list: Milestone[]) => writeFileSync(join(fake, `milestones-${repo.replace('/', '-')}.json`),
-  JSON.stringify(list.map((m) => ({ state: 'open', open_issues: 0, closed_issues: 0, description: 'Beta is open to the first organisers.', due_on: null, ...m }))));
+  list.map((m) => `${JSON.stringify({ state: 'open', open_issues: 0, closed_issues: 0, description: 'Beta is open to the first organisers.', due_on: null, ...m })}\n`).join(''));
 const read = (p: string) => node(p, '.wow/scripts/milestones.ts', [], undefined, gh.env);
 const flat = (text: string) => text.replace(/\s+/g, ' ');
 const skill = (path: string) => flat(readFileSync(join(wow, '.agents/skills', path), 'utf8'));
@@ -49,12 +49,12 @@ test("each title's counts are read in every repository on the Project and summed
   milestones('example/infra', [{ title: 'Beta', open_issues: 2, closed_issues: 5 }]);
   const r = read(p);
   assert.equal(r.status, 0, r.err);
-  assert.match(r.out, /^Beta: open, 12 open and 30 closed \(example\/events 10 and 25; example\/infra 2 and 5\)$/m);
+  assert.match(r.out, /^Beta: 12 open and 30 closed \(example\/events 10 and 25; example\/infra 2 and 5\)$/m);
   const q = encodeURIComponent('milestone:"Beta" repo:example/events repo:example/infra');
   assert.ok(r.out.includes(`  On GitHub: https://github.com/search?type=issues&q=${q}\n`), r.out);
   assert.match(r.out, /^Nothing differs between the repositories on the Project\.$/m);
-  assert.match(gh.calls(), /api --paginate repos\/example\/events\/milestones\?state=all/);
-  assert.match(gh.calls(), /api --paginate repos\/example\/infra\/milestones\?state=all/);
+  assert.match(gh.calls(), /api --paginate repos\/example\/events\/milestones\?state=all&per_page=100 --jq \.\[\] \| @json/);
+  assert.match(gh.calls(), /api --paginate repos\/example\/infra\/milestones\?state=all&per_page=100/);
 });
 
 // @covers AC.20.1.1
@@ -63,7 +63,7 @@ test("where WOW.md names no Project, this repository's milestones alone are read
   milestones('example/events', [{ title: 'Beta', open_issues: 3, closed_issues: 1 }]);
   const r = read(p);
   assert.equal(r.status, 0, r.err);
-  assert.match(r.out, /^Beta: open, 3 open and 1 closed \(example\/events 3 and 1\)$/m);
+  assert.match(r.out, /^Beta: 3 open and 1 closed \(example\/events 3 and 1\)$/m);
   assert.doesNotMatch(gh.calls(), /example\/infra/);
   assert.doesNotMatch(r.out, /differs/);
 });
@@ -88,13 +88,24 @@ test('a title is matched exactly: one missing from a repository on the Project, 
 });
 
 // @covers AC.20.1.2
-test('a closed stage missing from a repository is not named', () => {
+test('a stage closed in every repository is history: neither shown nor named, though a repository lacks it', () => {
   const p = setup();
-  milestones('example/events', [{ title: 'Alpha', state: 'closed' }]);
+  milestones('example/events', [{ title: 'Alpha', state: 'closed', description: 'Alpha.' }]);
+  milestones('example/infra', []);
   const r = read(p);
   assert.equal(r.status, 0, r.err);
-  assert.match(r.out, /^Alpha: closed, 0 open and 0 closed \(example\/events 0 and 0\)$/m);
-  assert.doesNotMatch(r.out, /has no milestone/);
+  assert.doesNotMatch(r.out, /Alpha/);
+  assert.match(r.out, /^No open milestones in example\/events, example\/infra\.$/m);
+});
+
+// @covers AC.20.1.1
+test("open stages come first by the earliest due date of their open milestones, a closed copy's date not counted", () => {
+  const p = setup();
+  milestones('example/events', [{ title: 'Launch', due_on: '2027-06-01T00:00:00Z' }, { title: 'Beta', due_on: '2027-03-01T00:00:00Z' }]);
+  milestones('example/infra', [{ title: 'Launch', state: 'closed', due_on: '2027-01-01T00:00:00Z' }, { title: 'Beta', due_on: '2027-03-01T00:00:00Z' }]);
+  const r = read(p);
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, /^Beta: [\s\S]*^Launch: /m);
 });
 
 // @covers AC.20.1.3
@@ -104,7 +115,7 @@ test('a title open in one repository and closed in another is named, and the sta
   milestones('example/infra', [{ title: 'Beta', state: 'closed', closed_issues: 4 }]);
   const r = read(p);
   assert.equal(r.status, 0, r.err);
-  assert.match(r.out, /^Beta: open, 1 open and 4 closed/m);
+  assert.match(r.out, /^Beta: 1 open and 4 closed/m);
   assert.match(r.out, /^"Beta" is closed in example\/infra, open in example\/events: the stage is open until it's closed in every one$/m);
 });
 
