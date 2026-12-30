@@ -100,6 +100,16 @@ One per sprint, from `.github/ISSUE_TEMPLATE/sprint.yml`, titled as `WOW.md`'s `
 labelled as `issues` (Labels) says, with no milestone: a sprint isn't a stage. It holds the plan as agreed, the review and the retro. Open it
 when preparing; fill it in as each part happens, not at the end.
 
+**Which one it is,** where the next is open beside the last, or the product's repositories plan on
+one Project, each in its own repository (`adoption`'s `repos.md`):
+[sprint-issue.ts](sprint-issue.ts) says (`node .agents/skills/sprint/sprint-issue.ts`). It reads the
+open issues labelled `sprint` in every repository on the Project and matches each title to the
+iteration it starts with: the sprint's issue is the iteration holding today's, a later one's is being
+prepared, and an earlier one's is named to close. Never the title's number or when it was opened, so
+Week 1 follows Week 53, and next week's, opened while preparing, never takes this week's check-ins.
+Two open for one iteration, or a title that starts with no iteration's, are refused, to be closed or
+retitled. Where `WOW.md` names no Project, it's this repository's newest open one.
+
 **The plan is the Project's iteration:** each chosen issue's `Iteration`, in `issues`' order.
 [plan.ts](plan.ts) lists it in that order (`node .agents/skills/sprint/plan.ts`): what's open, taken
 or waiting, any still in Backlog or No Status with the command that sets it Ready, and the next to

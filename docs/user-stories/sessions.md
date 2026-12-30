@@ -70,13 +70,13 @@ whole, and a repository it can't read is said, never taken for one with nothing 
   `repos:` lists whose `WOW.md`, at its clone's `origin/HEAD`, names the same `project:`; a listed clone
   that's missing or can't be read is named and fails the run, and `node .wow/scripts/repos.ts` prints
   them, one a line, for grooming's searches
-- [ ] `AC.17.1.2` The sprint's issue is the open issue labelled `sprint`, in any of those repositories,
+- [x] `AC.17.1.2` The sprint's issue is the open issue labelled `sprint`, in any of those repositories,
   whose title starts with the title of the Project's iteration holding today; one of a later iteration
   is named as being prepared, and one of an earlier as to close
-- [ ] `AC.17.1.3` Two open sprint's issues of one iteration are refused, and so is one whose title
+- [x] `AC.17.1.3` Two open sprint's issues of one iteration are refused, and so is one whose title
   starts with no iteration's; where `WOW.md` names no Project, the sprint's issue is this repository's
   newest open one
 - [ ] `AC.17.1.4` The plan names the issues of the repositories on this Project as its own, title and
   the command that sets each Ready, even with `cite-private` off, each by `owner/name#n`
-- [ ] `AC.17.1.5` A repository GitHub refuses is said with the permission it needs, and one it doesn't
+- [x] `AC.17.1.5` A repository GitHub refuses is said with the permission it needs, and one it doesn't
   find as absent or not visible to the account, never as one with no sprint's issue

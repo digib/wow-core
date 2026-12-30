@@ -47,7 +47,8 @@ and `sonnet`, as `/model` lists them; the names change.
 
 ## Starting
 
-**The sprint's issue first,** the newest open one labelled `sprint` (`sprint` skill), where there is one:
+**The sprint's issue first,** where there is one: the one `node .agents/skills/sprint/sprint-issue.ts`
+names, in whichever repository on the Project holds it (`sprint`, The sprint's issue):
 
 - **The day's check-in,** when the person has none there today: drafted as `sprint`'s Check-in
   says.
