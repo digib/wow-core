@@ -25,11 +25,20 @@ export const VIEWS: View[] = [
   { name: 'Epics', layout: 'table', filter: 'has:sub-issues-progress', fields: ['Title', 'Assignees', 'Status', 'Milestone', 'Sub-issues progress', 'Priority'] },
 ];
 
-/** The workflows wow needs on, and what each does; no API turns one on */
+/** The workflows wow needs on, and what each does; no API turns one on. Auto-add is one for each
+ * repository on the Project, named by autoAdd (digib/wow-core#218) */
 export const WORKFLOWS: [name: string, what: string][] = [
-  ['Auto-add to project', "for each repository whose issues go on the Project"], ['Item added to project', 'setting Backlog'],
-  ['Item closed', 'setting Done'], ['Pull request merged', 'setting Done'], ['Item reopened', 'setting In progress'],
+  ['Item added to project', 'setting Backlog'], ['Item closed', 'setting Done'], ['Pull request merged', 'setting Done'],
+  ['Item reopened', 'setting In progress, for issues only'],
 ];
+
+/** GitHub's own name for an Auto-add workflow, which says nothing of its repository */
+export const AUTO_ADD = 'Auto-add to project';
+/** A repository's Auto-add workflow's name: the API shows neither its repository nor its filter, so the
+ * name is all that tells them apart (digib/wow-core#218) */
+export const autoAdd = (repo: string) => `${AUTO_ADD}: ${repo}`;
+/** Its filter, in place of GitHub's example (is:issue,pr is:open label:bug) */
+export const AUTO_ADD_FILTER = 'is:issue is:open';
 
 /** The workflow that stays off: Insights doesn't count archived items */
 export const OFF = 'Auto-archive items';
@@ -37,5 +46,5 @@ export const OFF = 'Auto-archive items';
 if (import.meta.main) {
   console.log('| View | Layout | Grouped by | Filter |\n| --- | --- | --- | --- |');
   for (const v of VIEWS) console.log(`| ${v.name} | ${v.layout} | ${v.columns ? `${v.columns} (columns)` : v.groupBy ?? ''} | \`${v.filter}\` |`);
-  console.log(`\nStatus: ${ORDER.join(', ')}\nWorkflows on: ${WORKFLOWS.map(([name]) => name).join(', ')}; ${OFF} off`);
+  console.log(`\nStatus: ${ORDER.join(', ')}\nWorkflows on: ${autoAdd('<repo>')} for each repository on the Project, filtered ${AUTO_ADD_FILTER}; ${WORKFLOWS.map(([name]) => name).join(', ')}; ${OFF} off`);
 }

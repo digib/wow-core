@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { VIEWS } from '../.wow/scripts/project.ts';
 import { wow } from './helpers.ts';
+import { WOW_LABELS } from '../scripts/setup-github.ts';
 
 const file = (path: string) => readFileSync(join(wow, path), 'utf8');
 const skill = (path: string) => file(join('.agents/skills', path));
@@ -67,7 +68,7 @@ test("AC.6.2.2: a stage's open upkeep moves on, grooming doesn't flag it, the mo
 });
 
 test('AC.6.2.3: setting up GitHub labels `milestone: no goal yet` as new work, not upkeep', () => {
-  const label = file('scripts/setup-github.ts').match(/label\('milestone: no goal yet', '[^']*', (["'])(.*?)\1\)/)?.[2] ?? '';
+  const label = WOW_LABELS.find(([name]) => name === 'milestone: no goal yet')?.[2] ?? '';
   assert.match(label, /not upkeep/);
 });
 

@@ -62,8 +62,8 @@ by Priority, and only a few steps are left to do by hand
   prints them as a table; project.md's views table says what each is for, and names the same views
 - [x] `AC.8.1.6` The workflows are read: one wow needs that's off is named, and Auto-archive on is
   warned of, with the page where each is changed
-- [x] `AC.8.1.7` The setup ends by naming what's left by hand: Auto-add to project for each
-  repository whose issues go on the Project, a Roadmap's dates, markers and zoom, and Insights' chart
+- [x] `AC.8.1.7` The setup ends by naming what's left by hand: `Auto-add to project: <repo>` for
+  each repository on the Project, a Roadmap's dates, markers and zoom, and Insights' chart
 - [x] `AC.8.1.8` Where `WOW.md` names no Project, its step is said to be skipped and the setup passes
 - [x] `AC.8.1.9` A Project GitHub refuses to read or change names the permission it needs, the
   project scope
@@ -105,25 +105,25 @@ Project
 **So that** every repository's issues reach the Project and its views, and a repository left out is
 named rather than found missing weeks later
 
-- [ ] `AC.18.1.1` wow's labels are made in the setup's own repository only; each repository
+- [x] `AC.18.1.1` wow's labels are made in the setup's own repository only; each repository
   `WOW.md`'s `repos:` lists whose `WOW.md` names the same `project:` and lacks one of wow's labels is
   named as not set up yet, with the command that sets it up
-- [ ] `AC.18.1.2` Each listed repository is read from GitHub, not from a clone: one GitHub refuses
+- [x] `AC.18.1.2` Each listed repository is read from GitHub, not from a clone: one GitHub refuses
   (403) is named with the permission it needs, one GitHub doesn't know (404) is named absent or
   unseen, and one with no `WOW.md` on its default branch, its adoption not merged yet, is named, never
   left off unsaid
-- [ ] `AC.18.1.3` The setup links its repository to the Project where it isn't linked, read first; a
+- [x] `AC.18.1.3` The setup links its repository to the Project where it isn't linked, read first; a
   refusal names the permission it needs, the rest is still done, and the setup fails at its end
-- [ ] `AC.18.1.4` Each repository on the Project needs its own `Auto-add to project: <repo>` workflow,
+- [x] `AC.18.1.4` Each repository on the Project needs its own `Auto-add to project: <repo>` workflow,
   matched by its name in any case: one missing or off is named, and one still named
   `Auto-add to project`, GitHub's own name, is named to be renamed for the repository it serves
-- [ ] `AC.18.1.5` The setup counts its own repository's open issues that aren't on the Project, names
+- [x] `AC.18.1.5` The setup counts its own repository's open issues that aren't on the Project, names
   them, and says how they're added, since a workflow's name can't show its filter works
-- [ ] `AC.18.1.6` `issues`' project.md and `adoption`'s github.md say: one Auto-add per repository, its
+- [x] `AC.18.1.6` `issues`' project.md and `adoption`'s github.md say: one Auto-add per repository, its
   filter `is:issue is:open` in place of GitHub's example; it's matched by name only, since the API
   shows neither its filter nor its repository; how many a Project may have on each plan, and that
   past them `status.ts` adds an issue, or a person does; Item reopened for issues only; and a
   repository joining an existing Project adds its own Auto-add, its open issues added by hand
-- [ ] `AC.18.1.7` project.md says who the team is for a Project, the people who share one sprint,
+- [x] `AC.18.1.7` project.md says who the team is for a Project, the people who share one sprint,
   whatever the organisation calls them; and `adoption`'s wow-repository.md says an organisation's wow
   repository is planned on its quality assurance team's Project

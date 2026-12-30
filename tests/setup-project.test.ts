@@ -40,14 +40,15 @@ const WOW_FIELDS = [...NEW_FIELDS.map((f) => f.name === 'Status' ? { ...f, optio
 const workflow = (name: string, enabled = true) => ({ name, enabled });
 // A new Project's, as GitHub made one on 27 December 2026 (#141)
 const NEW_WORKFLOWS = ['Auto-add sub-issues to project', 'Auto-close issue', 'Item added to project', 'Item closed', 'Pull request linked to issue', 'Pull request merged'].map((n) => workflow(n));
-const WOW_WORKFLOWS = [...NEW_WORKFLOWS, workflow('Auto-add to project'), workflow('Item reopened'), workflow('Auto-archive items', false)];
+const WOW_WORKFLOWS = [...NEW_WORKFLOWS, workflow('Auto-add to project: example/events'), workflow('Item reopened'), workflow('Auto-archive items', false)];
 const WOW_VIEWS = VIEWS.map((v) => view({ name: v.name, layout: v.layout, filter: v.filter, groupBy: v.groupBy, columns: v.columns }));
 
-function answer({ fields = WOW_FIELDS, views = WOW_VIEWS, workflows = WOW_WORKFLOWS, user = false }: { fields?: object[]; views?: object[]; workflows?: object[]; user?: boolean } = {}) {
+function answer({ fields = WOW_FIELDS, views = WOW_VIEWS, workflows = WOW_WORKFLOWS, user = false, repositories = ['example/events'] }: { fields?: object[]; views?: object[]; workflows?: object[]; user?: boolean; repositories?: string[] } = {}) {
   const owner = user ? { __typename: 'User', databaseId: 4242 } : { __typename: 'Organization' };
-  return JSON.stringify({ data: { repositoryOwner: { ...owner, projectV2: { id: 'PVT_1', fields: { nodes: fields }, views: { nodes: views }, workflows: { nodes: workflows } } } } });
+  return JSON.stringify({ data: { repositoryOwner: { ...owner, projectV2: { id: 'PVT_1', fields: { nodes: fields }, views: { nodes: views }, workflows: { nodes: workflows },
+    repositories: { nodes: repositories.map((nameWithOwner) => ({ nameWithOwner })) } } } } });
 }
-const NEW = { fields: NEW_FIELDS, views: [view({ name: 'View 1', layout: 'table' })], workflows: NEW_WORKFLOWS };
+const NEW = { fields: NEW_FIELDS, views: [view({ name: 'View 1', layout: 'table' })], workflows: NEW_WORKFLOWS, repositories: [] };
 
 test("reads the Project's fields, views and workflows from GitHub's answer", () => {
   const project = readProject(answer({ views: [view({ name: 'Ready', layout: 'table', filter: 'status:Ready', groupBy: 'Priority', sort: [['Title', 'ASC']] })] }));
@@ -56,6 +57,7 @@ test("reads the Project's fields, views and workflows from GitHub's answer", () 
   assert.deepEqual(project.fields.find((f) => f.name === 'Priority'), { id: 'F_8', databaseId: 8, name: 'Priority', dataType: 'SINGLE_SELECT', options: [option('p1', 'Urgent'), option('p2', 'High')] });
   assert.deepEqual(project.views, [{ name: 'Ready', layout: 'table', filter: 'status:Ready', groupBy: 'Priority', columns: undefined, sort: [['Title', 'asc']] }]);
   assert.deepEqual(project.workflows.find((w) => w.name === 'Auto-archive items'), { name: 'Auto-archive items', enabled: false });
+  assert.deepEqual(project.repositories, ['example/events']);
 });
 
 test("a new Project gets each of wow's views, with its layout, filter, visible fields, grouping and columns", () => {
@@ -139,18 +141,20 @@ test("Status's options: each one there kept as it is, with its id, wow's missing
 });
 
 test("the workflows: on as wow needs says so; one off or not read is named with its page; Auto-archive on is warned of", () => {
-  assert.deepEqual(workflowLines(WOW_WORKFLOWS), ["The Project's workflows wow needs are on"]);
-  const lines = workflowLines([...NEW_WORKFLOWS.map((w) => w.name === 'Item closed' ? workflow('Item closed', false) : w), workflow('Auto-archive items')]).join('\n');
+  assert.deepEqual(workflowLines(WOW_WORKFLOWS, ['example/events']), ["The Project's workflows wow needs are on"]);
+  const lines = workflowLines([...NEW_WORKFLOWS.map((w) => w.name === 'Item closed' ? workflow('Item closed', false) : w), workflow('Auto-archive items')], ['example/events']).join('\n');
   assert.match(lines, /^Workflow Item closed is off: turn it on, setting Done \(the Project's ⋯ → Workflows; issues, project\.md\)$/m);
   // GitHub's API reads a workflow only once it's been set up in the page
-  assert.match(lines, /^Workflow Auto-add to project: turn it on, for each repository whose issues go on the Project \(the Project's ⋯ → Workflows; issues, project\.md\)$/m);
-  assert.match(lines, /^Workflow Item reopened: turn it on, setting In progress /m);
+  assert.match(lines, /^Workflow Auto-add to project: example\/events: make it, adding example\/events's issues, filtered is:issue is:open in place of GitHub's example \(the Project's ⋯ → Workflows; issues, project\.md\)$/m);
+  assert.match(lines, /^Workflow Item reopened: turn it on, setting In progress, for issues only /m);
   assert.match(lines, /^Workflow Auto-archive items is on: turn it off, since Insights doesn't count archived items /m);
   assert.doesNotMatch(lines, /Item added to project|Pull request merged/);
 });
 
 // The whole setup against a fake gh: the Project's read answered from project.json, what's made recorded
 const gh = fakeGh((fake) => `case "$*" in
+  *projectItems*) if [ -f "${fake}/strays" ]; then cat "${fake}/strays"; fi ;;
+  "api repos/example/events --jq .node_id") echo R_1 ;;
   *issue-fields*select*) if [ -f "${fake}/fields" ] && ! grep -q Priority "${fake}/fields"; then :; else echo IFSS_1; fi ;;
   "api orgs/"*issue-fields*) if [ -f "${fake}/fields" ]; then cat "${fake}/fields"; else printf 'Priority\\nTarget date\\n'; fi ;;
   "api orgs/"*) printf 'Task\\nBug\\n' ;;
@@ -170,7 +174,7 @@ esac
 
 function setup(project: string, wowMd = '---\nrepo: example/events\nproject: example/7\n---\n') {
   gh.forget();
-  for (const file of ['mutations', 'views', 'refused', 'fields', 'no-write']) rmSync(join(gh.dir, file), { force: true });
+  for (const file of ['mutations', 'views', 'refused', 'fields', 'no-write', 'strays']) rmSync(join(gh.dir, file), { force: true });
   writeFileSync(join(gh.dir, 'project.json'), project);
   writeFileSync(join(gh.dir, 'WOW.md'), wowMd);
   const read = (file: string) => { try { return readFileSync(join(gh.dir, file), 'utf8'); } catch { return ''; } };
@@ -199,7 +203,7 @@ test("a new Project gets the organisation's Priority, wow's Status options, the 
   assert.match(r.out, /^View "This sprint" made$/m);
   // What's left by hand, at the end
   const last = r.out.trim().split('\n').at(-1)!;
-  assert.match(last, /^By hand \(GitHub's API can't\): Auto-add to project for each repository whose issues go on the Project, a Roadmap's dates, markers and zoom, and Insights' chart, as the adoption skill's github\.md says$/);
+  assert.match(last, /^By hand \(GitHub's API can't\): Auto-add to project: <repo> for each repository on the Project, a Roadmap's dates, markers and zoom, and Insights' chart, as the adoption skill's github\.md says$/);
 });
 
 test("a Project already wow's has nothing made, and says so", () => {
@@ -241,7 +245,7 @@ test("a refused change is said with the permission it needs, the rest still read
   assert.equal(r.status, 1);
   assert.match(r.err, /GitHub refused to change example\/7's Project: the token needs write access to Projects/);
   // Every step is tried, and what's only read is still said
-  assert.match(r.out, /^Workflow Auto-add to project: turn it on/m);
+  assert.match(r.out, /^Workflow Auto-add to project: example\/events: make it/m);
   assert.match(r.out.trim().split('\n').at(-1)!, /^By hand \(GitHub's API can't\)/);
 });
 

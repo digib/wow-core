@@ -9,7 +9,7 @@
 // searches (sprint, preparing.md), one a line (digib/wow-core#219):
 //   node .wow/scripts/repos.ts
 // A listed clone that can't be read fails it, named, since whether it's on the Project can't be told.
-// setup-github.ts and the gate read the list next (digib/wow-core#181).
+// setup-github.ts reads the list too, each repository from GitHub (digib/wow-core#218); the gate next (digib/wow-core#181).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
