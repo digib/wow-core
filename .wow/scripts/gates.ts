@@ -20,7 +20,8 @@ export const git = (...args: string[]) => execFileSync('git', args, { encoding: 
  * wasn't there (digib/wow-core#255) */
 export function fileAt(revision: string, path: string, dir = '.'): string | undefined {
   const at = (...args: string[]) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
-  return /^\d+ blob /.test(at('ls-tree', '--full-tree', revision, '--', path)) ? at('show', `${revision}:${path}`) : undefined;
+  const entry = at('ls-tree', '-z', '--full-tree', revision, '--', path);
+  return /^\d+ blob /.test(entry) && entry.endsWith(`\t${path}\0`) ? at('show', `${revision}:${path}`) : undefined;
 }
 
 /** What records a passed check: run it rather than WOW.md's check itself */

@@ -1632,6 +1632,7 @@ test("a sync from a commit without the adapter's file, in a wow with no .wow/cor
   assert.equal(again.err, '');
 });
 
+const couldntRead = /^git couldn't read a file of wow's at one of its commits, as it says above: nothing is written until it can$/m;
 // @covers AC.22.1.2
 // @covers AC.22.1.3
 test("a file git can't read at a commit, and a .wow/core that isn't a record, stop the sync (#255)", () => {
@@ -1654,12 +1655,22 @@ test("a file git can't read at a commit, and a .wow/core that isn't a record, st
   assert.equal(run(behind, process.execPath, [join(broken, 'scripts/sync.ts'), behind]).status, 0);
   const lock = readFileSync(join(behind, '.wow/version'), 'utf8').replace(/^sync \S+/, `sync ${before.slice(0, 7)}`);
   writeFileSync(join(behind, '.wow/version'), lock);
+  // A copy and a file the sync starts, both gone: a sync that got as far as writing would bring them back
+  rmSync(join(behind, '.wow/scripts/front-matter.ts'));
   rmSync(join(behind, 'lefthook.yml'));
   const unread = run(behind, process.execPath, [join(broken, 'scripts/sync.ts'), behind]);
   assert.equal(unread.status, 1, unread.out);
-  assert.match(unread.err, /^git couldn't read what wow@\w+ had, the last sync's commit: nothing is written until it can$/m);
+  assert.match(unread.err, couldntRead);
   assert.doesNotMatch(unread.err, /^\s+at /m);
+  assert.ok(!existsSync(join(behind, '.wow/scripts/front-matter.ts')));
   assert.ok(!existsSync(join(behind, 'lefthook.yml')));
+  // The settings file skipped, it isn't read at the last sync's commit either, and the sync passes
+  const wowMd = join(behind, 'WOW.md');
+  const unskipped = readFileSync(wowMd, 'utf8');
+  edit(wowMd, (text) => /^skip:/m.test(text) ? text.replace(/^skip:.*$/m, 'skip: [.claude/settings.json]') : `${text.replace(/\n---\n/, '\nskip: [.claude/settings.json]\n---\n')}`);
+  const skipped = run(behind, process.execPath, [join(broken, 'scripts/sync.ts'), behind, '--check']);
+  assert.doesNotMatch(skipped.err, couldntRead);
+  writeFileSync(wowMd, unskipped);
   assert.equal(readFileSync(join(behind, '.wow/version'), 'utf8'), lock);
 
   writeFileSync(join(broken, '.wow/core'), 'no record\n');
@@ -1670,4 +1681,12 @@ test("a file git can't read at a commit, and a .wow/core that isn't a record, st
   assert.equal(stopped.status, 1, stopped.out);
   assert.match(stopped.err, /^\.wow\/core doesn't start with core <version> <commit>: write it with node \.wow\/scripts\/core\.ts take <version>$/m);
   assert.ok(!existsSync(join(p, '.wow/version')));
+
+  // And a .wow/core git can't read is no stack trace either
+  const record = git(broken, 'rev-parse', 'HEAD:.wow/core');
+  rmSync(join(broken, '.git/objects', record.slice(0, 2), record.slice(2)));
+  const lost = run(p, process.execPath, [join(broken, 'scripts/sync.ts'), p]);
+  assert.equal(lost.status, 1, lost.out);
+  assert.match(lost.err, couldntRead);
+  assert.doesNotMatch(lost.err, /^\s+at /m);
 });

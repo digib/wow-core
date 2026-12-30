@@ -55,12 +55,13 @@ async function main(): Promise<number> {
   process.chdir(cwd);
   // Outside a repository (a clone, an init) there's no project's settings: the hooks' rule alone holds
   let root = cwd;
-  // git's own line for that is kept off the hook's output; any other failure of git's is still said (#255)
+  // git's own line for that ("not a git repository (or any of the parent directories)") is kept off the
+  // hook's output; any other failure of git's, a GIT_DIR or a worktree that leads nowhere too, is still said (#255)
   try {
     root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, LC_ALL: 'C' } }).trim();
   } catch (error) {
     const said = String((error as { stderr?: string }).stderr || (error as Error).message).trim();
-    if (!/not a git repository/.test(said)) console.error(`- ${said}`);
+    if (!/not a git repository \(or any/.test(said)) console.error(`- ${said}`);
   }
   const wowFile = join(root, 'WOW.md');
   // Read once, never by throwing: HEAD's where the file doesn't parse, or unknown (GH-5), said on stderr

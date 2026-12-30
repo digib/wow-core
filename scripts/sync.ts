@@ -513,27 +513,35 @@ async function main(): Promise<number> {
   const added = new Set<string>();
   const newLock = [`sync ${sha}`];
   // Which core it holds, where wow took one by a hop: the versions taken since the last sync named
-  const core = coreAt('HEAD');
-  if (!core && fileAt('HEAD', CORE, wow) !== undefined) {
-    console.error(`${CORE} doesn't start with core <version> <commit>: write it with node .wow/scripts/core.ts take <version>`);
-    return 1;
-  }
-  // What the project got of each agent's settings at its last sync, read before anything is written:
-  // where git can't read that commit the sync stops here, after git's own line, not among its copies (#255)
+  // What's read of wow's commits is read here, before anything is written: its core at HEAD and at each
+  // hop since the last sync, and what the project got of each agent's settings then. Where git can't
+  // read one, the sync stops after git's own line, not among its copies (#255)
+  let core: ReturnType<typeof coreAt>;
+  let between: string[] = [];
+  const hadCore = lock.find((l) => l.startsWith('core '))?.split(' ')[1];
   const settingsBefore = new Map<string, Settings>();
   try {
-    for (const name of adapters.keys()) {
-      for (const [path, source] of agentSettings(name)) settingsBefore.set(path, last && knows(last) ? settingsAt(last, source, path) : {});
+    core = coreAt('HEAD');
+    if (!core && fileAt('HEAD', CORE, wow) !== undefined) {
+      console.error(`${CORE} doesn't start with core <version> <commit>: write it with node .wow/scripts/core.ts take <version>`);
+      return 1;
     }
-  } catch {
-    console.error(`git couldn't read what wow@${last} had, the last sync's commit: nothing is written until it can`);
+    const now = core?.version;
+    if (now && last && knows(last)) between = coresSince(last).filter((v) => v !== now && v !== hadCore);
+    for (const name of adapters.keys()) {
+      for (const [path, source] of agentSettings(name)) {
+        if (!isSkipped(path, skips)) settingsBefore.set(path, last && knows(last) ? settingsAt(last, source, path) : {});
+      }
+    }
+  } catch (error) {
+    // git's failure carries its exit status; anything else is a fault of the sync's own, and is thrown as one
+    if (typeof (error as { status?: unknown }).status !== 'number') throw error;
+    console.error("git couldn't read a file of wow's at one of its commits, as it says above: nothing is written until it can");
     return 1;
   }
   if (core) {
     newLock.push(`core ${core.version} ${core.commit}`);
-    const had = lock.find((l) => l.startsWith('core '))?.split(' ')[1];
-    const between = last && knows(last) ? coresSince(last).filter((v) => v !== core.version && v !== had) : [];
-    if (had !== core.version) console.log(`core      ${had ?? 'none'} → ${core.version}${between.length ? ` (taken between: ${between.join(', ')})` : ''}`);
+    if (hadCore !== core.version) console.log(`core      ${hadCore ?? 'none'} → ${core.version}${between.length ? ` (taken between: ${between.join(', ')})` : ''}`);
   }
   const files = synced(stack, [...agents, ...lingering], places);
   for (const [f, source] of files) {

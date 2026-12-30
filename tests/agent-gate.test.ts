@@ -177,6 +177,8 @@ test("outside a repository, a git command passes with nothing of git's printed, 
   writeFileSync(join(outside, '.git/config'), '[core\n');
   assert.match(gate('git status', outside).err, /^- fatal: bad config/m);
   rmSync(join(outside, '.git'), { recursive: true });
+  const nowhere = node(repo, '.wow/scripts/agent-gate.ts', [], JSON.stringify({ tool_input: { command: 'git status' }, cwd: outside }), { GIT_DIR: join(outside, 'none') });
+  assert.match(nowhere.err, /^- fatal: not a git repository: /m);
   assert.equal(gate('git commit --no-verify -m x', outside).status, 2);
 });
 
