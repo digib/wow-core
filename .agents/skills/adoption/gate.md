@@ -27,12 +27,16 @@ agent's to keep even where rulesets do (digib/wow#220). It refuses an agent's ap
 taken skill's gate refuses ([A skill's gate](#a-skills-gate)). It refuses `rm -rf`, `git clean -f` and `git reset
 --hard` reaching outside the repository's root, `~` and absolute paths included, so one session can't
 delete another project's checkout; within the root they pass, and so does the temp directory, where a
-session keeps its scratch files. `rm -rf` of the root itself, or a directory holding it, is refused,
+session keeps its scratch files. So do the clones of the product's other repositories that `WOW.md`'s
+`repos:` lists ([repos.md](repos.md)), once the clone's `origin` is the repository listed, which is read
+only for a deletion that reaches it: a folder no repository lists, or a listed one cloned from another
+repository or missing, is refused, saying which (digib/wow-core#220). `rm -rf` of the root itself, a
+listed clone's, or a directory holding the root, is refused,
 and so is a path the gate can't read before the shell expands it (a variable, `~user`, `$(…)`, a brace
 such as `{a,b}`, a parenthesis such as zsh's `*(N)`, a glob outside the root, or one that can match the root, as `../*` and `*/..` can
 even where the temp directory holds the checkout, and a `cd` into a glob): it asks for the literal path, and so is a link within the root leading outside it.
 Like the deny rules below, it reads the command's text and stops a slip, not a way round it
-(`find -delete`, `xargs`, a script). It also refuses an agent's edit of a file the sync wrote, one the project's `.wow/version`
+(`find -delete`, `xargs`, a script). It also refuses an agent's edit of a file the sync wrote, one the `.wow/version` of the repository the file is in, whichever the session started in (digib/wow-core#220),
 lists with wow's hash (its agents' settings, where its own sit beside wow's entries, aside), so a difference goes in
 `WOW.md` or to wow when it's made, not found as drift at the next sync. A file under `skip` is the
 project's own and isn't refused. Nor is a copy the project kept from before wow, which the record
@@ -130,7 +134,7 @@ wow, as a folder of its own, never kept in a project.
 | A PR only after the check passed, with its title and a full body | The gate | Only under an adapter; on GitHub, after it's opened |
 | A body for GitHub a taken skill's gate refuses | The gate (the skill's gate) | Only under an adapter; a PR's, after it's opened |
 | An open PR's branch, the default branch forced or deleted, an agent's approval | The gate | Only under an adapter |
-| Deleting outside the repository's root | The gate | Only under an adapter |
+| Deleting outside the repository's root and its listed clones | The gate | Only under an adapter |
 | A synced file edited | The gate; the pre-commit hook at the commit | The commit, yes; the edit, only under an adapter |
 | The project's own rule (`scripts/gate.local.ts`) | The gate | Only under an adapter |
 | Secret files out of reach | Claude Code's deny rules | Claude Code only; Codex has no file rules |
