@@ -57,7 +57,8 @@ Docs, templates, skills, issues and commits are in English.
   Put it to them with the options, the trade-offs and a recommendation.
 - **Ask before outward-facing actions.** Commit, push, and open PRs or issues only when asked.
 - **The subagents a skill names count as asked for.** A skill's review or search is the person's
-  request to start it.
+  request to start it. A review round is also their ask for the local commits it reads and for
+  its fixes' (`session`'s `review.md`); pushing them stays theirs to ask for.
 - **Lessons go into the skills and docs,** in the branch where they came up, never only into one
   agent's private memory.
 - **The story first.** A change to what wow-core ships for a project's people, its documentation as

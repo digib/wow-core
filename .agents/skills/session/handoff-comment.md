@@ -6,7 +6,8 @@ here without asking. The comment is the block below, its placeholders filled in:
 ```markdown
 ## Handoff (YYYY-MM-DD)
 
-**Done:** what was finished, with the PR or commits (#{pr}).
+**Done:** what was finished, with the PR or commits (#{pr}); a review round's report posted on this
+issue, linked, where no PR is open yet (`review.md`, Its report).
 
 **Decided:** what was decided on the way, by whom (`@login`), and why; the description is updated to
 match.

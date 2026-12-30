@@ -103,3 +103,32 @@ caches can be cleared without asking, while a folder no repository lists stays o
   reaching outside this root
 - [x] `AC.19.1.4` A command run in a sibling's checkout is judged by that sibling's `WOW.md` and its
   own list
+
+## Story 24: A review round's reading and its fixes are on the PR
+
+**As a** reviewer, approving a PR an agent's session opened after its review round  
+**I want to** read what each round read, found and found sound in a comment of its own, and each of
+its fixes as a commit of its own  
+**So that** I see that the review was done and what it changed, round by round, and not only a line
+for each finding that was fixed
+
+- [x] `AC.24.1.1` Before a review round reads, the work is committed on its branch, not pushed, one
+  change per commit, and `WOW.md`'s check has passed; starting the round counts as the person's ask
+  for these commits and for its fixes', while a push and the PR stay theirs to ask for
+- [x] `AC.24.1.2` The round reads what's committed against `main`, and each fix it brings is a commit
+  of its own, its message naming the finding; a commit a round has read is never amended, squashed
+  or rebased, and a branch behind `main` takes it by a merge
+- [x] `AC.24.1.3` The check runs again after the fixes, before the push
+- [x] `AC.24.1.4` `session`'s Finishing 2 and 4 say the same order: commits and the check, the
+  round, its fixes, then the push and the PR once asked
+- [x] `AC.24.2.1` `review.md`'s Its report says each round's report is a comment of its own on the PR,
+  posted by the session once the PR is open: what it read, its findings as they came, each with what
+  was done and the commit that fixed it or why it wasn't changed, what it checked and found sound,
+  and what it couldn't read
+- [x] `AC.24.2.2` The PR's **Review** names each round on a line under **Correctness**, what it read
+  and a link to its comment, with no label of its own, and keeps a line per finding; the PR
+  template's comment says so
+- [x] `AC.24.2.3` A later round reads only what changed since the one before, and posts its own
+  comment, naming the earlier one
+- [x] `AC.24.2.4` Where the session ends before a PR is asked for, the report is a comment on the
+  issue, named in the handoff and linked from the PR once it opens
