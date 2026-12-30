@@ -66,7 +66,7 @@ of those repositories they're in
 **So that** a session in a sibling repository checks in on the running sprint and reads its plan
 whole, and a repository it can't read is said, never taken for one with nothing in it
 
-- [ ] `AC.17.1.1` The repositories on this Project are read in one place: this one, and each that
+- [x] `AC.17.1.1` The repositories on this Project are read in one place: this one, and each that
   `repos:` lists whose `WOW.md`, at its clone's `origin/HEAD`, names the same `project:`; a listed clone
   that's missing or can't be read is named and fails the run, and `node .wow/scripts/repos.ts` prints
   them, one a line, for grooming's searches
