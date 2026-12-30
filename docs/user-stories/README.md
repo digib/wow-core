@@ -36,3 +36,4 @@ of them can be. A new one comes with the story that needs it.
 | 14: A session reads the product's other repositories | [setup.md](setup.md) | |
 | 15: The pinned pnpm writes the lockfile | [tools.md](tools.md) | |
 | 16: The default branch is never rewritten from a session | [sessions.md](sessions.md) | |
+| 17: A session finds the sprint in every repository on its Project | [sessions.md](sessions.md) | |
