@@ -9,8 +9,9 @@
 //   node .wow/scripts/check.ts --commit <file>...
 //                                       the pre-commit hook (lefthook.yml, {staged_files}): no staged
 //                                       file the sync wrote differs from what it wrote, no core path
-//                                       differs from the core a hop took (core.ts), and what's staged
-//                                       passes the gate of each skill taken
+//                                       differs from the core a hop took (core.ts), a staged
+//                                       pnpm-lock.yaml is as the pinned pnpm writes it (lockfile.ts),
+//                                       and what's staged passes the gate of each skill taken
 // Before WOW.md's check, the core a hop took is checked exact (core.ts), and what the branch adds since
 // main is held to the skills' gates too, so a push and a PR are. A skill's gate is its gate.ts, loaded
 // where the skill is there and not under WOW.md's `skip` (gates.ts).
@@ -19,6 +20,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { checkCommand, content, git, lastPassed, oneLine, recorded, recordPassed, RUNNER, type SkillGate, skillGates, workingTree } from './gates.ts';
 import { parse, settings } from './front-matter.ts';
 import { exactness, guard } from './core.ts';
+import { lockfileProblems } from './lockfile.ts';
 
 process.chdir(git('rev-parse', '--show-toplevel'));
 // Exiting by the code rather than process.exit, which on Linux drops what a pipe hasn't taken yet, the
@@ -46,7 +48,7 @@ async function main(): Promise<boolean> {
     }
   }
   // The sync's copies first: a synced gate.ts staged with a change is refused before any is run
-  if (process.argv[2] === '--commit') return commit(process.argv.slice(3)) && said(guard()) && await skills((gate) => gate.commit?.(process.argv.slice(3)));
+  if (process.argv[2] === '--commit') return commit(process.argv.slice(3)) && said(guard()) && said(lockfileProblems(process.argv.slice(3))) && await skills((gate) => gate.commit?.(process.argv.slice(3)));
   // Git's lines on stdin when pushing: <local ref> <local sha> <remote ref> <remote sha>, a deletion's sha all zeros
   const pushing = process.argv.includes('--push');
   const pushed = pushing ? readFileSync(0, 'utf8').split('\n').filter(Boolean).map((line) => line.split(' ')) : [];

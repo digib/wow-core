@@ -8,12 +8,14 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { settings } from './front-matter.ts';
 import { checkCommand } from './gates.ts';
+import { pinnedPnpm, runPinned } from './lockfile.ts';
 
-interface Result { name: string; ok: boolean; said: string; fix?: string }
+/** A requirement's result: a warning passes, and says its fix */
+interface Result { name: string; ok: boolean; warn?: boolean; said: string; fix?: string }
 
 /** The scopes the sync's branch needs of gh, beside what signing in grants */
 const SCOPES = ['project', 'workflow'];
@@ -21,10 +23,10 @@ const SCOPES = ['project', 'workflow'];
 /** The hooks lefthook installs from lefthook.yml, as templates/lefthook.yml defines them */
 const HOOKS = ['pre-commit', 'commit-msg', 'pre-push'];
 
-/** A command's output, or null when it isn't there or fails */
-function output(command: string, ...args: string[]): string | null {
+/** A command's output, run where it's given or here, or null when it isn't there or fails */
+function output(command: string, args: string[], cwd?: string): string | null {
   try {
-    return execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], cwd }).trim();
   } catch {
     return null;
   }
@@ -52,14 +54,22 @@ function nodeVersion(): Result {
     : `install Node ${needed} or later (https://nodejs.org)` };
 }
 
+/** The pnpm on PATH, asked outside the repository, where it would run the pinned one instead; and,
+ * where its major isn't the pinned one's, a warning: a command that doesn't switch to the pinned pnpm
+ * writes the lockfile in its own format (GH-98), which the pre-commit hook refuses (lockfile.ts) */
 function pnpm(): Result {
-  const version = output('pnpm', '--version');
-  return { name: 'pnpm', ok: version !== null, said: version ?? 'not found', fix: 'install pnpm: https://pnpm.io/installation' };
+  const name = 'pnpm';
+  const version = output('pnpm', ['--version'], tmpdir());
+  if (version === null) return { name, ok: false, said: 'not found', fix: 'install pnpm: https://pnpm.io/installation' };
+  const pinned = pinnedPnpm();
+  if (!pinned || pinned.split('.')[0] === version.split('.')[0]) return { name, ok: true, said: version };
+  return { name, ok: true, warn: true, said: `${version} on PATH, and package.json pins ${pinned}, of another major`,
+    fix: `pnpm runs the pinned one in the repository, but not every command does: where one doesn't, ${runPinned(pinned, '<command>')}` };
 }
 
 function gh(): Result {
   const name = 'gh';
-  const status = output('gh', 'auth', 'status', '--json', 'hosts');
+  const status = output('gh', ['auth', 'status', '--json', 'hosts']);
   if (status === null) return { name, ok: false, said: 'not found, or too old to say its status', fix: 'install or update gh: https://cli.github.com' };
   let accounts: { active?: boolean; state?: string; login?: string; tokenSource?: string; scopes?: string; error?: string }[] = [];
   try { accounts = JSON.parse(status).hosts?.['github.com'] ?? []; } catch { /* unreadable: as not signed in */ }
@@ -83,7 +93,7 @@ function gh(): Result {
 
 function hooks(): Result {
   const name = 'git hooks';
-  const dir = output('git', 'rev-parse', '--git-path', 'hooks');
+  const dir = output('git', ['rev-parse', '--git-path', 'hooks']);
   if (dir === null) return { name, ok: false, said: 'not in a git repository', fix: "run it from the repository's root" };
   const missing = HOOKS.filter((h) => {
     const file = join(dir, h);
@@ -137,13 +147,13 @@ export const CHECKS: (() => Result | undefined)[] = [nodeVersion, pnpm, gh, hook
 
 if (import.meta.main) {
   // package.json and WOW.md are the repository's, wherever in it the doctor is run
-  const root = output('git', 'rev-parse', '--show-toplevel');
+  const root = output('git', ['rev-parse', '--show-toplevel']);
   if (root) process.chdir(root);
   const results = CHECKS.map((check) => check()).filter((r) => r !== undefined);
   const width = Math.max(...results.map((r) => r.name.length));
   for (const r of results) {
-    console.log(`${r.ok ? 'ok  ' : 'fail'} ${r.name.padEnd(width)}  ${r.said}`);
-    if (!r.ok && r.fix) console.log(`     → ${r.fix}`);
+    console.log(`${r.warn ? 'warn' : r.ok ? 'ok  ' : 'fail'} ${r.name.padEnd(width)}  ${r.said}`);
+    if ((!r.ok || r.warn) && r.fix) console.log(`     → ${r.fix}`);
   }
   if (results.some((r) => !r.ok)) process.exitCode = 1;
 }

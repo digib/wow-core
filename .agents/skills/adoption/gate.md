@@ -121,7 +121,7 @@ wow, as a folder of its own, never kept in a project.
 | Rule | What holds it | Under any agent |
 | --- | --- | --- |
 | A commit's message: its type, its issue's key, no vendor's trailer | The commit-msg hook (`check-message.ts`) | Yes, unless git's hooks are skipped |
-| Markdown lint, the skills' gates on what's staged, a synced file changed | The pre-commit hook (`check.ts --commit`) | Yes, unless skipped |
+| Markdown lint, the skills' gates on what's staged, a synced file changed, a lockfile the pinned pnpm wouldn't write | The pre-commit hook (`check.ts --commit`) | Yes, unless skipped |
 | The check passed before a push, no push to `main` | The pre-push hook (`wow.sh`) | Yes, unless skipped |
 | The check passed on a PR, its skills' gates on the branch with it | `wow-check.yml` (`WOW.md`'s `ci: on`), required by the ruleset ([github.md](github.md)) | Yes, after the PR is opened |
 | A PR's title without a commit type, and its body: its sections, `Closes #<issue>` and the skills' body gates | `pr-body.yml`, where the ruleset requires it ([github.md](github.md)) | Yes, after the PR is opened |
