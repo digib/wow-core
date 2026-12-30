@@ -44,7 +44,7 @@ import { releasedIn } from '../.wow/scripts/commits.ts';
 import { problems } from '../.wow/scripts/check-message.ts';
 import { ciOn, list, parse as parseFront, setting } from '../.wow/scripts/front-matter.ts';
 import { clones, differences, repos, sameProject } from '../.wow/scripts/repos.ts';
-import { content, isSkipped, recorded as recordedIn, STAMP } from '../.wow/scripts/gates.ts';
+import { content, fileAt, isSkipped, recorded as recordedIn, STAMP } from '../.wow/scripts/gates.ts';
 import { changes, releaseNotes } from '../.wow/scripts/release-notes.ts';
 import { parse as parseCore, RECORD as CORE } from '../.wow/scripts/core.ts';
 
@@ -180,7 +180,9 @@ const isGate = (hook: Hook) => typeof hook?.command === 'string' && [GATE, OLD_G
  * .claude/settings.json then; none where neither is there or JSON */
 export function settingsAt(revision: string, source: string, path: string): Settings {
   for (const from of [source, path]) {
-    try { return JSON.parse(gitWow('show', `${revision}:${from}`)) as Settings; } catch { /* not there then */ }
+    const text = fileAt(revision, from, wow);
+    if (text === undefined) continue;
+    try { return JSON.parse(text) as Settings; } catch { /* not JSON then */ }
   }
   return {};
 }
@@ -357,9 +359,10 @@ const gitWow = (...args: string[]) => execFileSync('git', ['-C', wow, ...args], 
 function knows(revision: string): boolean {
   try { gitWow('rev-parse', '-q', '--verify', `${revision}^{commit}`); return true; } catch { return false; }
 }
-/** The core wow took by a hop (.wow/core, digib/wow#498) at a commit of wow's, or undefined before one */
+/** The core wow took by a hop (.wow/core, digib/wow#498) at a commit of wow's, or undefined before one
+ * and where the file there isn't a record */
 function coreAt(revision: string) {
-  try { return parseCore(gitWow('show', `${revision}:${CORE}`)); } catch { return undefined; }
+  return parseCore(fileAt(revision, CORE, wow) ?? '');
 }
 
 /** The versions of the core wow took since the last sync, oldest first, each named once: read from the record's history, not tags */
@@ -511,6 +514,21 @@ async function main(): Promise<number> {
   const newLock = [`sync ${sha}`];
   // Which core it holds, where wow took one by a hop: the versions taken since the last sync named
   const core = coreAt('HEAD');
+  if (!core && fileAt('HEAD', CORE, wow) !== undefined) {
+    console.error(`${CORE} doesn't start with core <version> <commit>: write it with node .wow/scripts/core.ts take <version>`);
+    return 1;
+  }
+  // What the project got of each agent's settings at its last sync, read before anything is written:
+  // where git can't read that commit the sync stops here, after git's own line, not among its copies (#255)
+  const settingsBefore = new Map<string, Settings>();
+  try {
+    for (const name of adapters.keys()) {
+      for (const [path, source] of agentSettings(name)) settingsBefore.set(path, last && knows(last) ? settingsAt(last, source, path) : {});
+    }
+  } catch {
+    console.error(`git couldn't read what wow@${last} had, the last sync's commit: nothing is written until it can`);
+    return 1;
+  }
   if (core) {
     newLock.push(`core ${core.version} ${core.commit}`);
     const had = lock.find((l) => l.startsWith('core '))?.split(' ')[1];
@@ -579,7 +597,7 @@ async function main(): Promise<number> {
       const what = ["the gate's hooks", deny.length && "wow's deny rules", keys.length && `${one.name}'s attribution`, others.length && `${one.name}'s ${others.join(', ')}`].filter(Boolean).join(', ');
       // The commit's line is the project's: its agents' account as co-author, where WOW.md names one (digib/wow#211)
       const attribution = coAuthored(attributed(wows, keys), agentsOf(target));
-      const before = last && knows(last) ? settingsAt(last, source, SETTINGS) : {};
+      const before = settingsBefore.get(SETTINGS) ?? {};
       const gone = rules(before).filter((rule): rule is string => typeof rule === 'string' && !deny.includes(rule));
       const goneKeys = Object.keys(attributionOf(before)).filter((key) => !keys.includes(key));
       const goneOthers = othersOf(before).filter((key) => !others.includes(key));

@@ -14,6 +14,15 @@ import { list, setting, settings } from './front-matter.ts';
 
 export const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
+/** A file as a commit has it, its path from the repository's root, or undefined where the commit has
+ * no file there (nothing, or a directory). git is asked for the path before the file, so a commit
+ * without it prints nothing of git's, and what git can't read is thrown, never taken as a file that
+ * wasn't there (digib/wow-core#255) */
+export function fileAt(revision: string, path: string, dir = '.'): string | undefined {
+  const at = (...args: string[]) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
+  return /^\d+ blob /.test(at('ls-tree', '--full-tree', revision, '--', path)) ? at('show', `${revision}:${path}`) : undefined;
+}
+
 /** What records a passed check: run it rather than WOW.md's check itself */
 export const RUNNER = 'node .wow/scripts/check.ts';
 

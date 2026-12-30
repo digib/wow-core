@@ -1593,20 +1593,81 @@ test("a project synced before the gate was renamed moves to agent-gate.ts, the o
   assert.doesNotMatch(old.err + edited.err, /under skip/);
 });
 
+const ADAPTERS_SETTINGS = 'coding-agents/claude-code/project/.claude/settings.json';
+/** A commit of a wow's from before adapters, its own .claude/settings.json denying `rule`, then adapters again: that commit */
+function beforeAdapters(repo: string, rule: string): string {
+  const original = readFileSync(join(repo, ADAPTERS_SETTINGS), 'utf8');
+  rmSync(join(repo, ADAPTERS_SETTINGS));
+  writeFileSync(join(repo, '.claude/settings.json'), JSON.stringify({ permissions: { deny: [rule] } }));
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-qm', 'chore: Before adapters');
+  const before = git(repo, 'rev-parse', 'HEAD');
+  git(repo, 'checkout', '-q', 'HEAD~1', '--', '.claude/settings.json');
+  writeFileSync(join(repo, ADAPTERS_SETTINGS), original);
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-qm', 'refactor(GH-402): Adapters');
+  return before;
+}
+const settingsRead = (repo: string, revision: string) => run(repo, process.execPath, ['--input-type=module', '-e',
+  `const { settingsAt } = await import(${JSON.stringify(join(repo, 'scripts/sync.ts'))}); console.log(JSON.stringify(settingsAt(${JSON.stringify(revision)}, ${JSON.stringify(ADAPTERS_SETTINGS)}, '.claude/settings.json')))`]);
+
 test("the settings a project had from a commit before adapters are read from wow's own file then (digib/wow#402)", () => {
-  const source = 'coding-agents/claude-code/project/.claude/settings.json';
-  const original = readFileSync(join(clone, source), 'utf8');
-  rmSync(join(clone, source));
-  writeFileSync(join(clone, '.claude/settings.json'), JSON.stringify({ permissions: { deny: ['Read(before.adapters)'] } }));
-  git(clone, 'add', '-A');
-  git(clone, 'commit', '-qm', 'chore: Before adapters');
-  const before = git(clone, 'rev-parse', 'HEAD');
-  git(clone, 'checkout', '-q', 'HEAD~1', '--', '.claude/settings.json');
-  writeFileSync(join(clone, source), original);
-  git(clone, 'add', '-A');
-  git(clone, 'commit', '-qm', 'refactor(GH-402): Adapters');
-  const read = (revision: string) => run(clone, process.execPath, ['--input-type=module', '-e',
-    `const { settingsAt } = await import(${JSON.stringify(join(clone, 'scripts/sync.ts'))}); console.log(JSON.stringify(settingsAt(${JSON.stringify(revision)}, ${JSON.stringify(source)}, '.claude/settings.json')))`]);
-  assert.deepEqual(JSON.parse(read(before).out), { permissions: { deny: ['Read(before.adapters)'] } });
-  assert.deepEqual(JSON.parse(read('HEAD').out), JSON.parse(original));
+  const original = readFileSync(join(clone, ADAPTERS_SETTINGS), 'utf8');
+  const before = beforeAdapters(clone, 'Read(before.adapters)');
+  assert.deepEqual(JSON.parse(settingsRead(clone, before).out), { permissions: { deny: ['Read(before.adapters)'] } });
+  assert.deepEqual(JSON.parse(settingsRead(clone, 'HEAD').out), JSON.parse(original));
+});
+
+// @covers AC.22.1.1
+test("a sync from a commit without the adapter's file, in a wow with no .wow/core, prints nothing of git's (#255)", () => {
+  const p = emptyProject();
+  assert.equal(sync(p).status, 0);
+  const before = beforeAdapters(clone, 'Read(no.line.of.gits)').slice(0, 7);
+  edit(join(p, '.wow/version'), (lock) => lock.replace(/^sync \S+/, `sync ${before}`));
+  const check = sync(p, '--check');
+  assert.equal(check.err, '');
+  assert.match(check.out, /^Merged in wow since the last sync/m);
+  const again = sync(p);
+  assert.equal(again.status, 0, again.err);
+  assert.equal(again.err, '');
+});
+
+// @covers AC.22.1.2
+// @covers AC.22.1.3
+test("a file git can't read at a commit, and a .wow/core that isn't a record, stop the sync (#255)", () => {
+  // A wow of its own, where what's broken is broken for no other test, and git packs nothing meanwhile:
+  // the settings' blob stays the loose object the test removes
+  const broken = scratch();
+  execFileSync('git', ['clone', '-q', '--no-hardlinks', clone, broken]);
+  git(broken, 'config', 'maintenance.auto', 'false');
+  git(broken, 'config', 'gc.auto', '0');
+  const before = beforeAdapters(broken, 'Read(unreadable)');
+  const blob = git(broken, 'rev-parse', `${before}:.claude/settings.json`);
+  const object = join(broken, '.git/objects', blob.slice(0, 2), blob.slice(2));
+  assert.ok(existsSync(object), 'the blob is no loose object');
+  rmSync(object);
+  const read = settingsRead(broken, before);
+  assert.notEqual(read.status, 0, read.out);
+  assert.match(read.err, /^fatal: .*\.claude\/settings\.json$/m);
+  // A project last synced then is stopped before anything is written, in the sync's words after git's
+  const behind = emptyProject();
+  assert.equal(run(behind, process.execPath, [join(broken, 'scripts/sync.ts'), behind]).status, 0);
+  const lock = readFileSync(join(behind, '.wow/version'), 'utf8').replace(/^sync \S+/, `sync ${before.slice(0, 7)}`);
+  writeFileSync(join(behind, '.wow/version'), lock);
+  rmSync(join(behind, 'lefthook.yml'));
+  const unread = run(behind, process.execPath, [join(broken, 'scripts/sync.ts'), behind]);
+  assert.equal(unread.status, 1, unread.out);
+  assert.match(unread.err, /^git couldn't read what wow@\w+ had, the last sync's commit: nothing is written until it can$/m);
+  assert.doesNotMatch(unread.err, /^\s+at /m);
+  assert.ok(!existsSync(join(behind, 'lefthook.yml')));
+  assert.equal(readFileSync(join(behind, '.wow/version'), 'utf8'), lock);
+
+  writeFileSync(join(broken, '.wow/core'), 'no record\n');
+  git(broken, 'add', '-A');
+  git(broken, 'commit', '-qm', 'chore: A record that is none');
+  const p = emptyProject();
+  const stopped = run(p, process.execPath, [join(broken, 'scripts/sync.ts'), p]);
+  assert.equal(stopped.status, 1, stopped.out);
+  assert.match(stopped.err, /^\.wow\/core doesn't start with core <version> <commit>: write it with node \.wow\/scripts\/core\.ts take <version>$/m);
+  assert.ok(!existsSync(join(p, '.wow/version')));
 });

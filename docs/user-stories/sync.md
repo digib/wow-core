@@ -1,5 +1,5 @@
 ---
-description: What the sync says of a project's files where wow no longer has them, so nothing a project wrote is removed on its word
+description: What the sync says of a project's files where wow no longer has them, so nothing a project wrote is removed on its word, and what it prints of git's, which is nothing
 ---
 
 # The sync
@@ -39,3 +39,18 @@ has since moved or dropped
   wow has it, and wow's scripts are never offered to skip
 - [x] `AC.21.1.6` An edited copy of the old gate keeps its advice: removed only once no settings call
   it, after a restart of the agent's session
+
+## Story 22: The sync prints only its own lines
+
+**As a** developer, syncing a project last synced from an older commit of wow  
+**I want to** read only the sync's own lines, and be stopped where git really fails  
+**So that** a line of git's never reads as a failed sync, and a failure never reads as a file that
+wasn't there
+
+- [x] `AC.22.1.1` Where a commit of wow lacks a file the sync looks for there (an agent's settings
+  before adapters, `.wow/core` before a hop or in the core itself), a sync and `--check` print
+  nothing of git's: their error output is empty
+- [x] `AC.22.1.2` Where git can't read a file the commit has, the sync stops before it writes
+  anything, with git's words and a line of its own, never taking it as a file that wasn't there
+- [x] `AC.22.1.3` A `.wow/core` at wow's HEAD that isn't a record stops the sync before it writes
+  anything, saying how to write one
