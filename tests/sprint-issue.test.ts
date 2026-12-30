@@ -81,8 +81,8 @@ test('says when no open issue is the current iteration\'s, and when no iteration
   assert.equal(r.status, 0, r.err);
   assert.match(r.out, /^No open sprint's issue for Week 1 in example\/events, example\/infra: open one from the form \(sprint, The sprint's issue\)$/m);
   assert.match(r.out, /^Being prepared: #13/m);
-  setup(undefined, [WEEK_2], [WEEK_53]);
-  const none = find(p);
+  const q = setup(undefined, [WEEK_2], [WEEK_53]);
+  const none = find(q);
   assert.equal(none.status, 0, none.err);
   assert.match(none.out, /^No iteration of example\/3 holds today: the planning gives it one \(sprint, Planning\)$/m);
 });
@@ -141,4 +141,14 @@ test("a listed clone that can't be read fails it, named, before GitHub is asked 
   const refused = find(q);
   assert.equal(refused.status, 1);
   assert.match(refused.err, /GitHub refused to read example\/3's Project: the token needs read access to Projects/);
+});
+
+// @covers AC.17.1.2
+test("of two iterations with one title, a year apart, a title is the latest's, whatever order GitHub lists them in", () => {
+  const p = setup(undefined, [WEEK_2], [{ title: 'Week 1', startDate: day(-366), duration: 7 }, WEEK_1, WEEK_53]);
+  issues('example/events', [{ number: 12, title: 'Week 1: planning, review and retro' }]);
+  const r = find(p);
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, /^The sprint's issue: #12 Week 1: planning, review and retro$/m);
+  assert.doesNotMatch(r.out, /To close/);
 });

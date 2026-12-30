@@ -45,16 +45,16 @@ function sprintIssues(repo: string): Found[] | string {
 }
 
 /** The iteration a title starts with, followed by its end or a character that's no letter or digit; the
- * longest where several do */
+ * longest where several do, and of those with one title (Week 1, a year apart), the latest */
 const matched = (title: string, iterations: Iteration[]) => iterations
   .filter((it) => title.startsWith(it.title) && !/^[\p{L}\p{N}]/u.test(title.slice(it.title.length)))
-  .sort((a, b) => b.title.length - a.title.length)[0];
+  .sort((a, b) => b.title.length - a.title.length || b.startDate.localeCompare(a.startDate))[0];
 
 function main(): void {
   const text = existsSync('WOW.md') ? readFileSync('WOW.md', 'utf8') : '';
   const here: Settings = { data: parse(text).data, text, from: text ? 'file' : 'none', note: '' };
   const own = (here.data.get('repo') as string | undefined)
-    || execFileSync('gh', ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    || projectGh(['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'], 'the repository').trim();
   const ref = (i: Found) => `${i.repo === own ? '' : i.repo}#${i.number}`;
   const line = (i: Found) => `${ref(i)} ${i.title}`;
   const project = projectOf('', undefined, text);
