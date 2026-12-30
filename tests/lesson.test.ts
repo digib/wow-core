@@ -107,6 +107,22 @@ test("in a project, a path it doesn't hold is looked for in its wow repository, 
   assert.equal(gh.calls().match(/^api repos\/example\/wow\/git\/trees\/HEAD/gm)?.length, 1, "the wow repository's tree read once");
 });
 
+// @covers AC.23.1.1
+test("in a project, a file not there yet in a folder of its own is its own, with nothing read on GitHub", () => {
+  const dir = at('repo: example/events\nwow: example/closed\nskip: [.agents/skills/testing/]\n', {
+    '.wow/version': 'sync 1234567\n',
+    '.agents/skills/my-own/SKILL.md': 'the project\'s\n',
+    '.agents/skills/testing/SKILL.md': 'kept as edited\n',
+  });
+  gh.forget();
+  const r = lesson(dir, '.agents/skills/my-own/new.md', '.agents/skills/testing/new.md');
+  assert.equal(r.status, 0, r.err);
+  for (const file of ['.agents/skills/my-own/new.md', '.agents/skills/testing/new.md']) {
+    assert.equal(said(r.out, file), "  → example/events: the project's own: not synced from wow", file);
+  }
+  assert.equal(gh.calls(), '', 'nothing read on GitHub');
+});
+
 // @covers AC.23.1.2
 test("in a project, where its wow repository's tree can't be read, nothing is routed and it's never called the project's own", () => {
   const closed = lesson(at('repo: example/events\nwow: example/closed\n', { '.wow/version': 'sync 1234567\n' }), 'scripts/sync.ts');
@@ -184,8 +200,10 @@ test('in a repository that takes the core by a hop, its own paths and those the 
   mkdirSync(join(dir, '.wow'));
   writeFileSync(join(dir, '.wow/core'), `core 1.1.0 ${git(dir, 'rev-parse', 'HEAD')}\nown README.md\nown docs/\n`, { flag: 'w' });
   writeFileSync(join(dir, '.agents/skills/testing/org-notes.md'), 'its own, added after the hop\n');
+  mkdirSync(join(dir, '.agents/skills/org-only'));
+  writeFileSync(join(dir, '.agents/skills/org-only/SKILL.md'), 'its own skill, added after the hop\n');
   const r = lesson(dir, '.agents/skills/testing/SKILL.md', '.agents/skills/testing/new.md', '.agents/skills/testing/org-notes.md', 'README.md', 'docs/guide.md', 'slides/intro.md',
-    'places/ee/ee-legal/sources.md');
+    'places/ee/ee-legal/sources.md', '.agents/skills/org-only/new.md');
   assert.equal(r.status, 0, r.err);
   // A place's file not there yet goes with its skill's folder, as a technology's does
   assert.match(r.out, /^places\/ee\/ee-legal\/sources\.md\n {2}→ example\/core: /m);
@@ -197,6 +215,8 @@ test('in a repository that takes the core by a hop, its own paths and those the 
   // A path that's neither here nor the core's, nor in an `own` path or a folder of the core's, is said as that (#83)
   assert.match(r.out, /^slides\/intro\.md\n {2}in neither example\/wow nor the core's 1\.1\.0: check the path\. /m);
   assert.doesNotMatch(r.out, /^slides\/intro\.md\n {2}→/m);
+  // A file not there yet in a folder of its own is its own
+  assert.match(r.out, /^\.agents\/skills\/org-only\/new\.md\n {2}→ example\/wow: its own \(the core's 1\.1\.0 has no such path\)$/m);
   assert.match(r.out, /^example\/core: the issue there, in general words, searched for first, never naming or linking example\/wow \(links go up only\)/m);
   assert.match(r.out, /^example\/wow: an issue here, labelled `retro`, and no wow issue$/m);
   const none = lesson(dir);

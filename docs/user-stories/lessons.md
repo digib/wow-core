@@ -19,7 +19,8 @@ never hears of
 - [x] `AC.23.1.1` In a project, a path it doesn't hold is looked for in the repository it takes wow
   from, on GitHub, as given and where the sync would have taken it from, the tree read once for the
   run and only when such a path is asked. Found there, it's that repository's, or the core's behind
-  it by the rule a synced file follows; a path not there whose folder is wow's goes with the folder
+  it by the rule a synced file follows; a path not there whose folder is wow's goes with the folder.
+  A file not there yet in a folder of the project's own, or one it skips and holds, is its own
 - [x] `AC.23.1.2` Where GitHub refuses that read, or its tree is more than one answer lists, the
   script says so, naming the access it needs, and routes nothing. A path the project doesn't hold is
   never called its own
@@ -31,6 +32,7 @@ never hears of
   inside a core skill's folder (the core's commit lacks it) goes to that wow repository, not to the
   core
 - [x] `AC.23.1.5` In a repository that takes the core by a hop, a path that's neither there nor the
-  core's, nor in an `own` path or a folder of the core's, is said as in `AC.23.1.3`, never its own
+  core's, nor in an `own` path or a folder of the core's or its own, is said as in `AC.23.1.3`, never
+  its own
 - [x] `AC.23.1.6` A path under `WOW.md`'s `skip:` that the project doesn't hold is looked for as in
   `AC.23.1.1`; a skipped file it holds stays its own

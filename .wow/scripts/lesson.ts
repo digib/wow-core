@@ -38,6 +38,9 @@ const SKILLS = '.agents/skills/';
  * or a place's), the scripts, an adapter; any other file by itself */
 export const unit = (file: string) => /^(\.agents\/skills\/[^/]+\/|(?:stack|places)\/[^/]+\/[^/]+\/|(?:\.wow\/)?coding-agents\/[^/]+\/|\.wow\/scripts\/)/.exec(file)?.[0] ?? file;
 
+/** Whether a file not there yet goes with a folder this repository holds */
+const inFolderHere = (file: string) => !existsSync(file) && unit(file) !== file && existsSync(unit(file));
+
 /** Where a project's synced path can have come from in the repository it syncs from, by the sync's own
  * rules (scripts/sync.ts's synced()): an adapter from coding-agents/, a skill from wow's own or from a
  * technology of the project's stack or one of its places, wow's GitHub files, scripts and hook from the
@@ -142,7 +145,7 @@ export function routes(given: string[]): string {
     for (const file of files) {
       const there = existsSync(file);
       const why = own([file], core, (path) => inCommit(core.commit, path), there);
-      if (why && !there && !isSkipped(file, core.own)) nowhere(file, `${here} nor the core's ${core.version}`);
+      if (why && !there && !isSkipped(file, core.own) && !inFolderHere(file)) nowhere(file, `${here} nor the core's ${core.version}`);
       else if (why) route(file, here, `its own (${why})`, mine);
       else if (same(here, wow)) route(file, here, `the core's (${core.version}), but WOW.md's \`wow:\` names this repository: quality assurance carries it to where the core is developed, and \`wow:\` names that repository (\`adoption\`, wow-repository.md)`, mine);
       else route(file, wow, `the core's (${core.version}), taken unchanged`, cores(wow, [here]));
@@ -159,7 +162,8 @@ export function routes(given: string[]): string {
     let behind: ReturnType<typeof taken> | undefined;
     let wowPaths: Set<string> | undefined;
     // A path of wow's: its wow repository's, or the core's behind it. `exists`: the path itself is wow's,
-    // not only its folder; `synced`: the project holds it as the sync wrote it, or will in that folder
+    // not only its folder; `synced`: the sync wrote it (though it may be deleted here since), or a file
+    // not there yet in a folder the sync wrote
     const onward = (file: string, paths: string[], exists: boolean, synced: boolean) => {
       const lead = synced ? '' : 'not in this project; ';
       const how = synced ? 'synced from it' : `${wow} has it`;
@@ -182,6 +186,8 @@ export function routes(given: string[]): string {
         onward(file, sources(file, stack, agents, places), recordedHere, true);
         continue;
       }
+      // One not there yet in a folder of the project's own, or one it skips, goes with that folder
+      if (inFolderHere(file)) { route(file, here, 'the project\'s own: not synced from wow', mine); continue; }
       // Not here, skipped or never synced: the repository it takes wow from is asked whether it has it
       wowPaths ??= tree(wow, 'HEAD', `${wow}'s tree`, `, so where a path this project doesn't hold comes from isn't known`);
       const has = wowPaths;
