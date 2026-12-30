@@ -75,6 +75,10 @@ needs so the product owner doesn't face a blank page, or this structure, leaving
   `milestone: no goal yet` list, a roadmap, a date or a version are inputs to it, never its basis. The
   product owner and the technical lead prepare the goal and the sponsor agrees it (`sprint`, A
   milestone's end), and two milestones are open, the current stage and the next (digib/wow-core#167).
+  Where the product's repositories plan on one Project, every repository on the Project carries every
+  open stage's milestone, empty included, with one title and due date, its description a copy of the goal the sponsor agreed. Each repository's
+  milestones stay its own: `node .wow/scripts/milestones.ts` compares them and never makes one
+  (digib/wow-core#246).
 
   An issue goes into a milestone only if it serves that milestone's goal, as its description says, an
   issue opened in a session too. **Upkeep of what ships** (a shipped feature's bug, upgrades, security

@@ -18,7 +18,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { parse, projectOf, type Settings } from '../../../.wow/scripts/front-matter.ts';
-import { onProject } from '../../../.wow/scripts/repos.ts';
+import { notRead, onProject } from '../../../.wow/scripts/repos.ts';
 import { current, gh as projectGh, iterationField, plus, Refused } from '../../../.wow/scripts/status.ts';
 
 interface Found { repo: string; number: number; title: string; createdAt: string }
@@ -35,12 +35,7 @@ function sprintIssues(repo: string): Found[] | string {
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     return (JSON.parse(out) as Omit<Found, 'repo'>[]).map((i) => ({ repo, ...i }));
   } catch (error) {
-    const err = String((error as { stderr?: string }).stderr ?? '').trim();
-    if (/Could not resolve to a Repository|HTTP 404/.test(err)) {
-      return `${repo}: GitHub doesn't find it: it's absent, or not visible to this account (a private repository answers so to an account that can't read it).`;
-    }
-    if (/HTTP 40[13]|Resource not accessible|required scopes|INSUFFICIENT_SCOPES/.test(err)) return `GitHub refused to read ${repo}'s issues: the token needs Issues: Read on it.`;
-    return `gh issue list -R ${repo} failed${err ? `: ${err}` : ''}`;
+    return notRead(repo, 'issues', String((error as { stderr?: string }).stderr ?? ''), `gh issue list -R ${repo}`);
   }
 }
 

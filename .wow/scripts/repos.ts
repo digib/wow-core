@@ -65,6 +65,33 @@ export function sameProject(a: Value | undefined, b: Value | undefined): boolean
   return typeof a === 'string' && typeof b === 'string' && a.trim() !== '' && a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
+/** This repository and its WOW.md, read where a script runs: its name WOW.md's `repo:`, otherwise
+ * GitHub's; GitHub refusing it said with the permission the token needs (repos.ts, milestones.ts) */
+export function local(): { here: Settings; own: string } {
+  const text = existsSync('WOW.md') ? readFileSync('WOW.md', 'utf8') : '';
+  const here: Settings = { data: parse(text).data, text, from: text ? 'file' : 'none', note: '' };
+  const repo = here.data.get('repo') as string | undefined;
+  if (repo) return { here, own: repo };
+  try {
+    return { here, own: execFileSync('gh', ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim() };
+  } catch {
+    throw new Error("GitHub refused to read this repository, and WOW.md names no repo:: the token needs Metadata: Read on it.");
+  }
+}
+
+/** Why GitHub didn't give a repository's issues or milestones, from what gh wrote: one it doesn't find
+ * as absent or not visible to this account, one it refuses with the permission the token needs, never
+ * either as a repository with none (sprint-issue.ts, milestones.ts) */
+export function notRead(repo: string, what: string, stderr: string, command: string): string {
+  const err = stderr.trim();
+  if (/Could not resolve to a Repository|HTTP 404/.test(err)) {
+    return `${repo}: GitHub doesn't find it: it's absent, or not visible to this account (a private repository answers so to an account that can't read it).`;
+  }
+  if (/HTTP 401|Bad credentials/.test(err)) return `GitHub didn't take gh's sign-in reading ${repo}'s ${what}: gh auth login, or gh auth refresh.`;
+  if (/HTTP 403|Resource not accessible|required scopes|INSUFFICIENT_SCOPES/.test(err)) return `GitHub refused to read ${repo}'s ${what}: the token needs Issues: Read on it.`;
+  return `${command} failed${err ? `: ${err}` : ''}`;
+}
+
 /** A clone's WOW.md as its origin/HEAD has it, as last fetched: its text, none where it has none, or why
  * it can't be read */
 export function siblingWow(dir: string): { text: string } | { none: true } | { why: string } {
@@ -145,10 +172,7 @@ export function onProject(root: string, here: Settings, own: string): { repos: s
 
 if (import.meta.main) {
   try {
-    const text = existsSync('WOW.md') ? readFileSync('WOW.md', 'utf8') : '';
-    const here: Settings = { data: parse(text).data, text, from: text ? 'file' : 'none', note: '' };
-    const own = (here.data.get('repo') as string | undefined)
-      || execFileSync('gh', ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const { here, own } = local();
     const on = onProject('.', here, own);
     for (const name of on.repos) console.log(name);
     for (const line of on.unread) console.error(line);

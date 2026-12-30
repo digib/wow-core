@@ -83,8 +83,9 @@ upkeep still open, and the stage after it is agreed, its goal written once and i
 In a repository that syncs wow, with a Project whose Roadmap view is set up as `issues`' `project.md`
 says, two open milestones, and `gh` signed in.
 
-1. `gh api repos/<owner>/<repo>/milestones --jq '.[] | "\(.title): \(.open_issues) open, \(.closed_issues) closed | \(.description)"'`.
-   Each description is one sentence; the counts are the review's progress.
+1. `gh api repos/<owner>/<repo>/milestones --jq '.[] | .description'`: each description is one
+   sentence. `node .wow/scripts/milestones.ts`: each open stage's counts, summed across the
+   repositories on the Project, are the review's progress.
 2. Open the Roadmap view, then the epics' link from `project.md` with the view's number. The link
    shows each epic as a group with its progress, and its filter box holds the Roadmap's whole filter.
 3. On the Project's Workflows page, Auto-archive items is Off.
