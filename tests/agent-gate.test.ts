@@ -1,6 +1,5 @@
 /**
  * @userStory Story 16: The default branch is never rewritten from a session
- * @covers AC.16.1.1 AC.16.1.2 AC.16.1.3 AC.16.1.4
  */
 // Claude Code's hook before a Bash command (.wow/scripts/agent-gate.ts): a PR's body file it can't read
 // yet is a refusal saying what to do, never a crash; only a command that opens a PR, or marks one
@@ -291,6 +290,7 @@ test("a delete gh can't check is refused, saying why", () => {
 
 const rewrites = /^- A force push to main, the default branch, rewrites its history for everyone: push your own branch and open a PR \(`git`\)$/m;
 
+// @covers AC.16.1.1 AC.16.1.2
 test('a force push to the default branch is refused, by flag, by +refspec and from it with no refspec', () => {
   for (const command of [
     'git push --force origin main',
@@ -322,6 +322,7 @@ test('a force push to the default branch is refused, by flag, by +refspec and fr
   assert.equal(calls(), '', 'gh is asked about no force push');
 });
 
+// @covers AC.16.1.3
 test("a force push to another branch, and a push to the default branch that doesn't force, pass", () => {
   for (const command of [
     'git push origin main',
@@ -350,6 +351,7 @@ test("a force push to another branch, and a push to the default branch that does
   }
 });
 
+// @covers AC.16.1.4
 test('deleting the default branch is refused without asking gh', () => {
   for (const command of ['git push origin --delete main', 'git push -d origin main', 'git push origin :main', 'git push origin :refs/heads/main']) {
     const { status, err } = push(command);
@@ -359,6 +361,7 @@ test('deleting the default branch is refused without asking gh', () => {
   assert.equal(calls(), '');
 });
 
+// @covers AC.16.1.1
 test("the default branch is the remote's HEAD where it has one", () => {
   git(repo, 'update-ref', 'refs/remotes/origin/trunk', 'HEAD');
   git(repo, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk');
