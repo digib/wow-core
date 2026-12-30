@@ -216,7 +216,7 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
    while the PR is open (its body edited once it's opened), the handoff's **Found** before it's
    posted, a short comment under the handoff after that (`handoff-comment.md`). Said only in the
    conversation, it reaches neither the next session nor the retro.
-4. Once the person asks (pushes and PRs only when asked): run `WOW.md`'s `check` by
+4. Once the person asks (other commits, pushes and PRs only when asked): run `WOW.md`'s `check` by
    `node .wow/scripts/check.ts`, which records it passed (the gate refuses a PR before it,
    `git`), push with `-u` (where a sandbox refuses writing the upstream to `.git/config`,
    `git branch -u origin/<branch>` runs outside it, or the editor offers to publish a branch already

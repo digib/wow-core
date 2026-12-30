@@ -50,8 +50,8 @@ test("session's Finishing 2 and 4 keep the order: commits and the check, the rou
   assert.match(step(2), /committed first, not pushed/);
   assert.match(step(2), /\[review\.md\]\(review\.md\)/);
   assert.match(step(2), /commits of their own/);
-  assert.doesNotMatch(step(4), /\bcommits?, /, 'Finishing 4 still commits, after the round');
-  assert.match(step(4), /pushes and PRs only when asked/);
+  assert.doesNotMatch(step(4), /: commit, /, 'Finishing 4 still commits, after the round');
+  assert.match(step(4), /other commits, pushes and PRs only when asked/);
   assert.match(step(4), /each round's report/);
 });
 
