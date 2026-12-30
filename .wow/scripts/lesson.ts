@@ -177,9 +177,9 @@ export function routes(given: string[]): string {
       const recordedHere = written.includes(file);
       // One that's there and the sync didn't write, or WOW.md skips, is the project's
       if (existsSync(file) && (skipped || !recordedHere)) { route(file, here, 'the project\'s own: not synced from wow', mine); continue; }
-      // One the sync wrote is wow's; one not there yet goes with its folder
+      // One the sync wrote is wow's, though deleted here since; one not there yet goes with its folder
       if (!skipped && (recordedHere || (unit(file) !== file && written.some((path) => path.startsWith(unit(file)))))) {
-        onward(file, sources(file, stack, agents, places), false, true);
+        onward(file, sources(file, stack, agents, places), recordedHere, true);
         continue;
       }
       // Not here, skipped or never synced: the repository it takes wow from is asked whether it has it

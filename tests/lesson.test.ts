@@ -119,6 +119,17 @@ test("in a project, where its wow repository's tree can't be read, nothing is ro
   assert.match(big.err, /^example\/big's tree is more than GitHub lists in one answer, so which paths it has isn't known/);
 });
 
+// @covers AC.23.1.4
+test("in a project, a synced file its wow repository added inside a core skill's folder is that repository's", () => {
+  const dir = at('repo: example/events\nwow: example/wow\n', {
+    '.wow/version': `sync 1234567\ncore 1.1.0 ${COMMIT}\n${'0'.repeat(64)}  .agents/skills/testing/org-notes.md\n`,
+    '.agents/skills/testing/org-notes.md': 'example/wow\'s\n',
+  });
+  const r = lesson(dir, '.agents/skills/testing/org-notes.md');
+  assert.equal(r.status, 0, r.err);
+  assert.equal(said(r.out, '.agents/skills/testing/org-notes.md'), "  → example/wow: synced from it, and its own there (the core's 1.1.0 has no such path)");
+});
+
 // @covers AC.23.1.6
 test("in a project, a skipped path it doesn't hold is looked for in its wow repository; one it holds stays its own", () => {
   const dir = at('repo: example/events\nwow: example/wow\nskip: [.agents/skills/untaken/, .agents/skills/testing/]\n', {

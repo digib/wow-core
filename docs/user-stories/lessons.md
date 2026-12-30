@@ -27,7 +27,7 @@ never hears of
   said as that, with what to do (check the path; a new file of the project's is an issue there; a
   rule wow is missing is a lesson about no file), and nothing is routed for it. The run's other paths
   are still routed, and it exits 0
-- [ ] `AC.23.1.4` A file the project holds, that its sync wrote, and that its wow repository added
+- [x] `AC.23.1.4` A file the project holds, that its sync wrote, and that its wow repository added
   inside a core skill's folder (the core's commit lacks it) goes to that wow repository, not to the
   core
 - [x] `AC.23.1.5` In a repository that takes the core by a hop, a path that's neither there nor the
