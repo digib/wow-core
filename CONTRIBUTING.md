@@ -67,7 +67,8 @@ Every change starts from an issue. Open one first, or say on an existing one tha
 it. That way you know it's wanted before you write it.
 
 1. **Fork** this repository, clone your fork and run `pnpm install`. You need Node 26 or later and
-   pnpm 10 or later. `pnpm install` also installs the git hooks, which check each commit and push.
+   pnpm 11 or later, which runs the pnpm `package.json` pins. `pnpm install` also installs the git hooks,
+   which check each commit and push.
 2. **Branch** from `main`, named for the issue: `GH-<issue>-short-description`, for example
    `GH-42-event-date-in-search`.
 3. **Commit** as `type(GH-<issue>): Description`, for example

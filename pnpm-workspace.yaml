@@ -1,5 +1,5 @@
-# Which dependencies' install scripts run (pnpm 10): lefthook's hooks are installed by package.json's
-# `prepare` instead
+# Which dependencies' install scripts run: since pnpm 11, one not listed fails the install. lefthook's
+# hooks are installed by package.json's `prepare` instead
 allowBuilds:
   lefthook: false
   # Transformers.js (scripts/skills-overlap.ts) runs on the CPU binaries onnxruntime-node ships; its
