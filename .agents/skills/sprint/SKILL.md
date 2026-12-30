@@ -220,8 +220,9 @@ in one sprint are a topic for the retro.
   slides: the real thing. Where there's no test environment, or nothing to see (docs, a refactor), its
   PR's Try it or the real check it ran (`testing`).
 - The product owner accepts it or says what's missing: a new issue, not a reopened one.
-- The milestone's progress in one sentence, from its own open and closed counts (its page, or
-  `gh api repos/<owner>/<repo>/milestones`), upkeep included (`issues`, Milestone).
+- The milestone's progress in one sentence, from its own open and closed counts, upkeep included
+  (`issues`, Milestone): `node .wow/scripts/milestones.ts` prints them, summed across the repositories
+  on the Project, with GitHub's search giving the same sum.
 - **A product owner who is the developer** accepts each issue by merging its PR: no meeting, the
   review written before the retro from the sprint's merged PRs.
 
@@ -265,7 +266,8 @@ Never only on the sprint's issue, which no one reads next month.
 
 - **A milestone's end:** the review is longer, with the sponsor, and the milestone's goal is checked
   against what was built. It closes on its goal, or by the sponsor's decision, and its open upkeep
-  moves to the next milestone, now the current one (`issues`, Milestone). Two milestones stay open,
+  moves to the next milestone, now the current one (`issues`, Milestone); where the product's
+  repositories plan on one Project, it's closed in each repository on the Project. Two milestones stay open,
   the current stage and the next. The product owner and the technical lead keep the roadmap's draft
   current as the work shows what comes next, and prepare the goal of the one after from it and the
   issues labelled `milestone: no goal yet`, in one sentence; the sponsor agrees it, then or at a

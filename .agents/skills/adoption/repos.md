@@ -22,7 +22,8 @@ deny rules reach the files there, is its adapter's `README.md`, under What the s
 **The repositories on this Project** are this one and each listed one whose `WOW.md` names the same
 `project:`, read once in `.wow/scripts/repos.ts` and printed by `node .wow/scripts/repos.ts`, one a
 line (digib/wow-core#219). The sprint's issue is found among them (`sprint`'s `sprint-issue.ts`),
-`plan.ts` names their issues as its own, and grooming's searches run in each (`sprint`'s
+`plan.ts` names their issues as its own, grooming's searches run in each, and their milestones
+are compared, each stage's counts summed (`.wow/scripts/milestones.ts`, digib/wow-core#246; `sprint`'s
 `preparing.md`). A listed clone that can't be read fails each of them, since whether its repository
 is on the Project can't be told: clone it, or `git -C <path> remote set-head origin --auto` where
 its `origin/HEAD` is missing, as the line says. Each `WOW.md` is read as the clone last fetched it, so
@@ -31,3 +32,9 @@ planning or grooming. A
 public repository whose sibling on the Project is private turns `cite-private` on, its organisation
 agreeing that the sibling's name is published, or keeps its sprint's issue in a private repository:
 the issues gate refuses the sibling's name in a public record otherwise (`sprint`, The sprint's issue).
+
+**A repository serving several products,** shared infrastructure say, names no one product's `project:`
+(or its own team's), since each of its issues has one milestone and a product's stages aren't the
+others'. It's then `read only` to each product's repositories, and left out of their milestones'
+comparison; its issues can still be added to each product's Project they serve, shown in its views and
+plan as another repository's (digib/wow-core#246).

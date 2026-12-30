@@ -15,11 +15,16 @@ steps, and the technical lead checks it.
 
    ```bash
    gh issue list --state open --limit 300 --json number,title,labels,milestone,assignees
-   gh api 'repos/<owner>/<repo>/milestones?state=all' --jq '.[] | "\(.title): \(.open_issues) open, \(.closed_issues) closed"'
    gh api repos/<owner>/<repo>/issues/<epic>/sub_issues --jq '.[] | "#\(.number) \(.state) \(.title)"'
    gh issue list --search 'no:milestone -label:"milestone: none" -label:"milestone: no goal yet" -label:sprint -label:epic' --state open --limit 1000
    gh issue list --label 'milestone: no goal yet' --state open --limit 1000
    ```
+
+   **The milestones,** read once for all the repositories on the Project by `node .wow/scripts/milestones.ts`
+   (digib/wow-core#246): each stage's open and closed counts in each and summed, GitHub's search across
+   them, and what differs between them (a stage a repository has no milestone for, a title in other
+   letter case, open in one and closed in another, a description or a due date). Each is fixed in the
+   repository that differs, the description from the goal the sponsor agreed; the script never changes one.
 
    **Every open issue placed,** where the project has milestones: the first of the last two searches
    lists those not placed yet, and the product owner puts each in the milestone whose goal it serves,

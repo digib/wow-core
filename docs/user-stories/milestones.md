@@ -67,21 +67,21 @@ up, and any that's missing or differs named
 **So that** a stage's count says how far it is across the product, each repository's milestones still
 its own, and a repository that can't be read is said, never counted as one with nothing in it
 
-- [ ] `AC.20.1.1` One command, `node .wow/scripts/milestones.ts`, reads the milestones of the
+- [x] `AC.20.1.1` One command, `node .wow/scripts/milestones.ts`, reads the milestones of the
   repositories on this Project (as `repos.ts` reads them; this repository's alone where `WOW.md` names
   no `project:`) and prints each title's open and closed counts in each repository and summed;
   grooming and the review read it
-- [ ] `AC.20.1.2` A title is matched exactly: one missing from a repository on the Project, or written
+- [x] `AC.20.1.2` A title is matched exactly: one missing from a repository on the Project, or written
   there in other letter case, is named
-- [ ] `AC.20.1.3` A title open in one repository and closed in another is named, and the stage counts
+- [x] `AC.20.1.3` A title open in one repository and closed in another is named, and the stage counts
   as open until it's closed in every one
-- [ ] `AC.20.1.4` A description or a due date that differs between the repositories is named
-- [ ] `AC.20.1.5` A listed clone that can't be read fails the run and is named; a repository GitHub
+- [x] `AC.20.1.4` A description or a due date that differs between the repositories is named
+- [x] `AC.20.1.5` A listed clone that can't be read fails the run and is named; a repository GitHub
   refuses is said with the permission it needs, and one it doesn't find as absent or not visible to
   the account
-- [ ] `AC.20.2.1` `issues`' Milestone says each repository on the Project carries every open stage's
+- [x] `AC.20.2.1` `issues`' Milestone says each repository on the Project carries every open stage's
   milestone, empty included, its description a copy of the goal the sponsor agreed, compared but
   never made by a script, and `sprint`'s milestone's end closes it in each
-- [ ] `AC.20.2.2` `adoption`'s `repos.md` says a repository serving several products names no one
+- [x] `AC.20.2.2` `adoption`'s `repos.md` says a repository serving several products names no one
   product's `project:`, so it's left out of the comparison, and its issues can still be added to each
   product's Project
