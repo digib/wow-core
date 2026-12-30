@@ -25,7 +25,7 @@ session is split off (Building).
 ## The model and the context
 
 Judgement comes first and last: the Definition of Ready and the questions that are someone's call
-(Starting 3, 7 and 8), and the review round of the diff (Finishing 2). The work between them is mostly
+(Starting 3, 7 and 8), and the review round of the branch (Finishing 2). The work between them is mostly
 mechanical, and a cheaper model does it as well as the most capable one, for less. This is what "Spend
 no more than the work needs" (`principles`) means in a session. The models are named by what they're for:
 the **most capable** model the tool offers, and a **cheaper** one. In Claude Code today they're `opus`
@@ -149,7 +149,7 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
   person who owns the decision (Starting 8). A technical one (which approach holds) is a round.
   Neither needs a switch of the session's model.
 - **A round is one reading by a reader who didn't write the work,** a subagent on the most capable
-  model: a review round of a diff (Finishing 2), or an analysis round of options before they're
+  model: a review round of a branch (Finishing 2), or an analysis round of options before they're
   decided, which a second opinion is (`analysis`, round.md). It never gets the conversation, nor the
   session's recommendation before its own findings are back. One round; another only when the work's
   logic, constraints or options changed after it read them. A finding the session doesn't accept goes
