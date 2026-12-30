@@ -8,12 +8,15 @@ a session, is for more than this project, before writing its issues.
   works around it.
 - **Where it goes is decided by who owns its file,** not by a person:
   `node .wow/scripts/lesson.ts <file>...`, given the files the lesson would change, says for each the
-  repository it goes to and why. A file this project owns (not synced, or skipped in `WOW.md`) is its
-  own issue, labelled `retro`. A synced one goes to `WOW.md`'s `wow:`, unless that repository takes it
-  from the core unchanged (its `.wow/core`): then to the core's repository, and the issue there names
-  and links neither this project nor its wow repository. A lesson about no file yet (a rule that's
-  missing) goes to `wow:`, whose quality assurance decides. In a repository others take wow from, its
-  own paths and those the core doesn't have stay its own issues, and a core file goes to its `wow:`.
+  repository it goes to and why. A file this project holds and owns (not synced, or skipped in
+  `WOW.md`) is its own issue, labelled `retro`. A synced one goes to `WOW.md`'s `wow:`, unless that
+  repository takes it from the core unchanged (its `.wow/core`): then to the core's repository, and the
+  issue there names and links neither this project nor its wow repository. A file of wow's the project
+  doesn't hold (the sync script, a skill it didn't take) is looked for in `wow:` and goes the same way.
+  A path in neither is said as that, with nothing routed: check it. A lesson about no file yet (a rule
+  that's missing), or about wow's copy of a path the project has its own of (a `README.md`), goes to
+  `wow:`, whose quality assurance decides. In a repository others take wow from, its own paths and
+  those it holds that the core doesn't have stay its own issues, and a core file goes to its `wow:`.
 - **wow's issue, in general words,** so it reads and applies without this project, searched for first
   in the repository `lesson.ts` names (`issues`, Issues). One already open takes the case as a
   comment.
