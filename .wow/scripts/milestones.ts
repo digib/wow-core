@@ -13,9 +13,7 @@
 // or due date that differs. A listed clone that can't be read, or a repository GitHub refuses or doesn't
 // find, fails it, named, never counted as one with no milestones.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { parse, type Settings } from './front-matter.ts';
-import { notRead, onProject } from './repos.ts';
+import { local, notRead, onProject } from './repos.ts';
 
 interface Milestone { title: string; state: 'open' | 'closed'; open_issues: number; closed_issues: number; description: string | null; due_on: string | null }
 interface Held { repo: string; milestone: Milestone }
@@ -92,10 +90,7 @@ export function compare(repos: string[], read: Map<string, Milestone[]>): { stag
 }
 
 function main(): void {
-  const text = existsSync('WOW.md') ? readFileSync('WOW.md', 'utf8') : '';
-  const here: Settings = { data: parse(text).data, text, from: text ? 'file' : 'none', note: '' };
-  const own = (here.data.get('repo') as string | undefined)
-    || execFileSync('gh', ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const { here, own } = local();
   const on = onProject('.', here, own);
   if (on.unread.length) {
     console.error(on.unread.join('\n'));

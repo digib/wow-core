@@ -153,6 +153,10 @@ test("a repository GitHub refuses is said with the permission it needs, one it d
   assert.equal(gone.status, 1);
   assert.doesNotMatch(gone.out, /^Beta:/m);
   assert.match(gone.err, /^example\/infra: GitHub doesn't find it: it's absent, or not visible to this account \(a private repository answers so to an account that can't read it\)\.$/m);
+  writeFileSync(join(fake, 'refused-example-infra'), 'gh: Bad credentials (HTTP 401)');
+  const out = read(p);
+  assert.equal(out.status, 1);
+  assert.match(out.err, /^GitHub didn't take gh's sign-in reading example\/infra's milestones: gh auth login, or gh auth refresh\.$/m);
 });
 
 // @covers AC.20.2.1
