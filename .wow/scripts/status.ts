@@ -137,7 +137,7 @@ export function set(repo: string, issue: string, wowMd: string, wanted: Wanted):
   const today = new Date().toLocaleDateString('sv');
   const iteration = typeof wanted.iteration === 'string' ? iterations.find((i) => same(i.title, wanted.iteration as string))
     : wanted.iteration === CURRENT ? iterations.find((i) => current(i, today)) : undefined;
-  if (wanted.iteration && !iteration) {
+  if (wanted.iteration !== undefined && wanted.iteration !== null && !iteration) {
     const lacking = wanted.iteration === CURRENT ? `no iteration holding today (${today})` : `no iteration "${wanted.iteration as string}"`;
     throw new Refused(`${itField!.name} has ${lacking}. It has: ${quoted(iterations.map((i) => i.title))}; ${ADD}.`);
   }

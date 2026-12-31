@@ -160,6 +160,10 @@ test('refuses an unknown iteration, listing those there are, and a Project with 
   let r = status('12', 'Ready', '--iteration', 'Week 9');
   assert.equal(r.status, 1);
   assert.match(r.err, /Sprint has no iteration "Week 9"\. It has: "Week 7", "Week 8"; add the next with node \.wow\/scripts\/iteration\.ts --add\./);
+  // An empty title, a variable that held nothing, is no title either
+  r = status('12', 'Ready', '--iteration', '');
+  assert.equal(r.status, 1);
+  assert.match(r.err, /Sprint has no iteration ""/);
   answers({ fields: [STATUS] });
   r = status('12', 'Ready', '--no-iteration');
   assert.equal(r.status, 1);

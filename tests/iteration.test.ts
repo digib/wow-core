@@ -93,6 +93,9 @@ test('refuses a title the field lacks, and the current one where none holds toda
   let r = iteration('12', 'Sprint 9');
   assert.equal(r.status, 1);
   assert.match(r.err, /Sprint has no iteration "Sprint 9"\. It has: "Sprint 2", "Sprint 3"; add the next with node \.wow\/scripts\/iteration\.ts --add\./);
+  r = iteration('12', '');
+  assert.equal(r.status, 1);
+  assert.match(r.err, /Sprint has no iteration ""/);
   answers({ open: [OPEN[1]] });
   r = iteration('12', '--current');
   assert.equal(r.status, 1);
