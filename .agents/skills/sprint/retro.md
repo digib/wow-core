@@ -10,7 +10,9 @@ done or not, and whether the done ones worked (a rule that didn't is put forward
 the sprint's issue's daily check-ins (what was blocked, and how long) and the sprint's closed issues and
 PRs: "found on the way" and handoff
 comments, PRs' **Review** sections, PRs that needed a second round of a person's review, bugs that came back, checks that
-refused something, flaky tests. The issues sessions ran into again, from the grooming's list
+refused something, flaky tests. And the Project's Insights' chart of what closed per sprint (`issues`,
+`project.md`): where it changed, the retro asks why (what was taken in, what was blocked); it's
+never a pace or a cap on the next plan. The issues sessions ran into again, from the grooming's list
 (`preparing.md`, step 2, Seen again), are the cases for "a pattern seen twice". For each epic grouped
 for a shared cause: whether it closed in fewer sessions than its parts would have. And the
 permission prompts that kept interrupting the coding agent's sessions, from the sessions' transcripts or the tool's own list of them,

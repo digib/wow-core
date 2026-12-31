@@ -147,7 +147,7 @@ sprint's issue.
    (decisions, review, check by hand), less when someone is away, with room for the unplanned
    (bugs, the sponsor's question). An unfinished issue isn't carried over by default: it competes
    with the rest.
-4. **Each chosen issue** gets this sprint in the Project's `Sprint` field and Ready in the same step
+4. **Each chosen issue** gets this sprint and Ready in the same step
    (`node .wow/scripts/status.ts <n> Ready --sprint "<title>"`), so none shows as backlog while
    it's planned, and the Priority the product owner gave it (`issues` skill, Setting Priority), in the
    meeting or recorded the same day;
@@ -224,6 +224,7 @@ in one sprint are a topic for the retro.
   (`issues`, Milestone): `node .wow/scripts/milestones.ts` prints them, summed across the repositories
   on the Project, with GitHub's search listing their issues there (a milestone's counts include its
   pull requests, which the search lists apart).
+- What closed per sprint: Insights' chart (`issues`, `project.md`), never a pace.
 - **A product owner who is the developer** accepts each issue by merging its PR: no meeting, the
   review written before the retro from the sprint's merged PRs.
 

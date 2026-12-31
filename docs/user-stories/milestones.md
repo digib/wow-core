@@ -58,6 +58,8 @@ agreed
 - [x] `AC.6.3.2` `project.md` gives a link to the Roadmap grouped by Parent issue, filtered
   `has:parent-issue` with the Roadmap's whole filter
 - [x] `AC.6.3.3` The review reads a milestone's progress from its own open and closed counts
+- [x] `AC.6.3.4` The review shows what closed sprint by sprint from the Project's Insights chart, and
+  the retro's record reads it, asking why where it changed and never taking it for a pace
 
 ## Story 20: A stage is read across the repositories on one Project
 
