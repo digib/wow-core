@@ -99,8 +99,8 @@ const NONE = "No Project: WOW.md names none (project:), so there's no Status to 
 
 /** What's asked: a Status, or none to leave it; an iteration by its title, CURRENT for the one holding
  * today, null for none */
-export interface Wanted { status?: string; iteration?: string | typeof CURRENT | null }
 export const CURRENT = Symbol('the current iteration');
+export interface Wanted { status?: string; iteration?: string | typeof CURRENT | null }
 /** How iterations are added, said where one is missing */
 export const ADD = 'add the next with node .wow/scripts/iteration.ts --add';
 

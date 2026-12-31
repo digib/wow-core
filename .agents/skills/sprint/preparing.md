@@ -10,8 +10,8 @@ steps, and the technical lead checks it.
 
    **The coming sprint's iteration** is on the Project before the planning sets it: where the field has
    none for it, `node .wow/scripts/iteration.ts --add` adds the next four, keeping those there and
-   their issues (`issues`'s `project.md`, The iteration). Never a step left to do by hand in the
-   Project's settings, nor a session's own call to GitHub, which replaces the field's whole list.
+   their issues. Never a step left to do by hand in the Project's settings, nor a session's own call
+   to GitHub (`issues`'s `project.md`, The iteration, says why).
    An issue's iteration alone, its Status left as it is, is `iteration.ts <n> "<title>"`; with Ready,
    `status.ts` (`SKILL.md`, Planning 4).
 2. **Grooming**, fixing what's plain bookkeeping and commenting on each issue changed. Where the

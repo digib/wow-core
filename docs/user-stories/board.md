@@ -48,10 +48,12 @@ backlog
   iteration there, the completed ones too, is sent back with its id, and the new ones follow the last
   with its length, titled as it is (`Week <n>` by ISO week, `Sprint <n>` by the next number)
 - [x] `AC.2.2.7` Where no iteration holds today, the sprint holding it is added first: before the first
-  one of a new Project, or after a field that lapsed, whose weeks nobody planned aren't made
+  one of a new Project, or after a field that lapsed, whose weeks nobody planned aren't made; a break
+  between two iterations, and the days before a new Project's `Sprint 1`, are said and left to the
+  Project's settings
 - [x] `AC.2.2.8` What each iteration held is said before anything is written, and afterwards every
-  iteration is checked to be there by its id and every item to be in the same one: one that isn't is
-  named and the command fails
+  iteration is checked to be there by its id, every new one as it was sent, and every item, an
+  archived one too, to be in the same one: one that isn't is named and the command fails
 - [x] `AC.2.2.9` A field with no iteration, or whose last title is neither `Week <n>` nor `Sprint <n>`,
   is refused and nothing is written; where `WOW.md`'s sprint length differs from the field's, that's
   said and the field is followed

@@ -181,7 +181,7 @@ today.
 whole list, so an iteration that isn't sent back with its `id`, a completed one too, is made again or
 dropped, and its issues lose their iteration. The script sends every one back with its id, says what
 each held before it writes, and afterwards checks every iteration by its id and every item to be in
-the same one, failing with each that isn't (digib/wow-core#15).
+the same one, the archived ones too, failing with each that isn't (digib/wow-core#15).
 
 - **The new ones follow the field, not `WOW.md`:** after its last iteration, with that one's length,
   since a Project's repositories share the one field. A `WOW.md` whose sprint length differs is said.
@@ -190,4 +190,6 @@ the same one, failing with each that isn't (digib/wow-core#15).
   iterations are added in the Project's settings.
 - **Where no iteration holds today,** the sprint holding it comes first: before a new Project's first
   one, which starts on the next first day, or after a field that lapsed, whose weeks nobody planned
-  aren't made. A break left between two iterations stays.
+  aren't made. A break left between two iterations stays, and so does a new Project's first numbered
+  sprint: none is numbered before `Sprint 1`, so the days before it are added in the Project's
+  settings, as the script says.
