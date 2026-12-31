@@ -15,7 +15,8 @@
 // between two iterations is left as it is. GitHub replaces the field's whole list (updateProjectV2Field),
 // so every iteration, the completed ones too, is sent back with its id: one sent without is made again,
 // and its items lose their iteration. What each iteration held is said before the write, and afterwards
-// every iteration is checked by its id and every item to be in the same one (digib/wow-core#15).
+// every iteration is checked by its id, every new one to be there as sent, and every item to be in the
+// same one (digib/wow-core#15).
 import { existsSync, readFileSync } from 'node:fs';
 import { parse, projectOf } from './front-matter.ts';
 import { CURRENT, current, gh, iterationField, plus, Refused, set, type Wanted } from './status.ts';
@@ -153,7 +154,8 @@ export function add(wowMd: string, count: number, repo: string, say: (line: stri
   const answered = JSON.parse(gh(['api', 'graphql', '--input', '-'], name, true, undefined, sent));
   const now = answered.data?.updateProjectV2Field?.projectV2Field?.configuration;
   const kept: Iteration[] = now ? [...now.completedIterations, ...now.iterations] : [];
-  const lost = existing.filter((it) => !kept.some((k) => k.id === it.id && k.title === it.title && k.startDate === it.startDate))
+  const as = (a: Iteration, b: Iteration) => a.title === b.title && a.startDate === b.startDate && a.duration === b.duration;
+  const lost = existing.filter((it) => !kept.some((k) => k.id === it.id && as(k, it)))
     .map((it) => `${it.title} (${it.id}, from ${it.startDate}) isn't there as it was`);
   const after = held(where.owner, where.number, field.id!, repo);
   const title = (id?: string) => (id ? kept.find((k) => k.id === id)?.title ?? existing.find((k) => k.id === id)?.title ?? id : 'none');
@@ -161,7 +163,10 @@ export function add(wowMd: string, count: number, repo: string, say: (line: stri
     const is = after.get(id)?.iteration;
     if (is !== was.iteration) lost.push(`${was.name} was in ${title(was.iteration)} (${was.iteration}) and is in ${title(is)}`);
   }
-  say(`${field.name}: added ${added.map((it) => `${it.title} (from ${it.startDate})`).join(', ')}`);
+  // What's added is read from GitHub's answer, never from what was sent
+  const made = added.filter((it) => kept.some((k) => as(k, it) && !existing.some((e) => e.id === k.id)));
+  if (made.length) say(`${field.name}: added ${made.map((it) => `${it.title} (from ${it.startDate})`).join(', ')}`);
+  lost.push(...added.filter((it) => !made.includes(it)).map((it) => `${it.title} (from ${it.startDate}) wasn't added as it was sent`));
   if (lost.length) {
     throw new Refused(`${field.name} isn't as it was before the iterations were added; set each back (iteration.ts <n> "<title>"), from what's said above:\n${lost.join('\n')}`);
   }

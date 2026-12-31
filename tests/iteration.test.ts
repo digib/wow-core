@@ -148,6 +148,17 @@ test("fails naming an iteration that isn't there as it was, and an item that lef
   assert.doesNotMatch(r.err, /#7|IT_5/);
 });
 
+test("fails where GitHub's answer lacks an iteration it was sent, or holds it changed", () => {
+  answers();
+  const answer = { completedIterations: DONE, iterations: [{ ...OPEN[0], duration: 7 }, OPEN[1], ADDED[0]] };
+  writeFileSync(join(fake, 'updated.json'), JSON.stringify({ data: { updateProjectV2Field: { projectV2Field: { configuration: answer } } } }));
+  const r = iteration('--add', '2');
+  assert.equal(r.status, 1);
+  assert.match(r.out, /^Sprint: added Sprint 4 \(from \d{4}-\d\d-\d\d\)$/m);
+  assert.match(r.err, /^Sprint 5 \(from \d{4}-\d\d-\d\d\) wasn't added as it was sent$/m);
+  assert.match(r.err, /^Sprint 2 \(102, from \d{4}-\d\d-\d\d\) isn't there as it was$/m);
+});
+
 test('refuses a field with no iteration or a title it can\'t continue, writing nothing', () => {
   answers({ open: [], done: [] });
   let r = iteration('--add');
