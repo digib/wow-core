@@ -122,7 +122,10 @@ test('adds the next iterations after the last, every one there sent back with it
   assert.equal(gh.calls().split('\n').filter((l) => /--input/.test(l)).length, 1);
   // The archived items are read too: one in an iteration loses it as any other would
   assert.match(gh.calls(), /items\(first:100,after:\$after,archivedStates:\[ARCHIVED,NOT_ARCHIVED\]\)/);
+  // Four where no count is given; the fake answers with what it was sent, each new one given an id
   answers();
+  const more = [...ADDED, { id: '106', title: 'Sprint 6', startDate: day(54), duration: 14 }, { id: '107', title: 'Sprint 7', startDate: day(68), duration: 14 }];
+  writeFileSync(join(fake, 'updated.json'), JSON.stringify({ data: { updateProjectV2Field: { projectV2Field: { configuration: { completedIterations: DONE, iterations: [...OPEN, ...more] } } } } }));
   assert.equal(iteration('--add').status, 0);
   assert.deepEqual(sent().config.iterations.slice(3).map((i: Iteration) => i.title), ['Sprint 4', 'Sprint 5', 'Sprint 6', 'Sprint 7']);
 });
