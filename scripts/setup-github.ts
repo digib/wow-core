@@ -26,6 +26,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { keysOf } from '../.wow/scripts/check-message.ts';
 import { ciOn, parse, projectOf } from '../.wow/scripts/front-matter.ts';
 import { tokenLacks, tokenRefused } from '../.wow/scripts/issue-field.ts';
+import { isoWeek, sprintOf } from '../.wow/scripts/iteration.ts';
 import { AUTO_ADD, AUTO_ADD_FILTER, autoAdd, OFF, ORDER, type View, VIEWS, WORKFLOWS as NEEDED } from '../.wow/scripts/project.ts';
 import { repos as listed, sameProject } from '../.wow/scripts/repos.ts';
 import { gh as projectGh, lacks } from '../.wow/scripts/status.ts';
@@ -59,27 +60,6 @@ export function orgFieldId(owner: string, name: string): string {
   }
 }
 
-/** The weekdays from Monday, the week's first day as ISO 8601 counts it, as the ISO weeks the titles use */
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-
-/** The sprint's length in days and its first day's ISO weekday (1 Monday to 7 Sunday), from WOW.md's `sprint` settings
- * (`sprint` skill, The sprint's length and days): a week from Monday where it says neither */
-export function sprintOf(wowMd: string): { days: number; starts: number } {
-  const data = parse(wowMd).data;
-  const sprint = data.get('sprint');
-  // Never taken for a week: the setting before digib/wow#439, or the sprint written on one line
-  if (sprint === undefined && data.has('iteration')) throw new Error("WOW.md's iteration is now its sprint settings: length and starts, each on a line under sprint: (templates/WOW.md)");
-  if (typeof sprint === 'string' || Array.isArray(sprint)) throw new Error("WOW.md's sprint is its settings, each on a line under it: length, starts (templates/WOW.md)");
-  const settings = sprint ?? {};
-  const length = settings.length ?? '1 week';
-  const weeks = /^(\d+) weeks?$/i.exec(length.trim());
-  if (!weeks || !Number(weeks[1])) throw new Error(`WOW.md's sprint's length "${length}": write it as 1 week, 2 weeks, …`);
-  const first = settings.starts ?? 'Monday';
-  const starts = WEEKDAYS.findIndex((day) => day.toLowerCase() === first.trim().toLowerCase()) + 1;
-  if (!starts) throw new Error(`WOW.md's sprint's first day "${first}": a weekday, e.g. Monday`);
-  return { days: Number(weeks[1]) * 7, starts };
-}
-
 /** The Project's first four iterations: sprints from the next first day after today, as YYYY-MM-DD,
  * a one-week sprint titled by the ISO week most of it falls in ("Week 45"), which is its fourth day's,
  * a longer one by its number ("Sprint 1") */
@@ -94,14 +74,6 @@ export function iterations({ days, starts }: { days: number; starts: number }, t
     day.setUTCDate(day.getUTCDate() + 3);
     return { title: days === 7 ? `Week ${isoWeek(day.toISOString().slice(0, 10))}` : `Sprint ${i + 1}`, startDate, duration: days };
   });
-}
-
-/** A date's ISO week number */
-export function isoWeek(day: string): number {
-  const date = new Date(`${day}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + 4 - (date.getUTCDay() || 7));
-  const yearStart = Date.UTC(date.getUTCFullYear(), 0, 1);
-  return Math.ceil(((date.getTime() - yearStart) / 86_400_000 + 1) / 7);
 }
 
 /** The labels for the roles a WOW.md's `roles` agreed (`sprint`, Roles; issues, Labels):
@@ -397,7 +369,7 @@ function setupProject(where: { owner: string; number: string }, sprint: ReturnTy
     const sprints = iterations(sprint);
     mutate('mutation($projectId:ID!,$config:ProjectV2IterationFieldConfigurationInput!){createProjectV2Field(input:{projectId:$projectId,dataType:ITERATION,name:"Iteration",iterationConfiguration:$config}){projectV2Field{... on ProjectV2IterationField{databaseId name}}}}',
       { projectId: project.id, config: { startDate: sprints[0].startDate, duration: sprint.days, iterations: sprints } });
-    say(`The Project's Iteration field created: four sprints of ${sprint.days / 7} week${sprint.days > 7 ? 's' : ''} from ${sprints[0].startDate}; add more in the Project's settings before they run out`);
+    say(`The Project's Iteration field created: four sprints of ${sprint.days / 7} week${sprint.days > 7 ? 's' : ''} from ${sprints[0].startDate}; add more before they run out: node .wow/scripts/iteration.ts --add`);
   });
 
   // The views, made by REST, the only API that sets a view's grouping and columns (#141)

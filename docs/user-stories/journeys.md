@@ -45,8 +45,10 @@ the sprint goes back to Ready, and one brought in by hand and left in Backlog is
 | 6 | A product owner | Agrees a grooming that takes another issue out; it's Ready again, in no iteration | `AC.2.2.2` |
 | 7 | A developer | Lists the plan; an issue still in Backlog is named with the command that sets it Ready | `AC.2.2.3` |
 | 8 | A developer | In a project whose `WOW.md` names no Project, the session's steps set nothing and ask GitHub nothing | `AC.2.1.4` |
+| 9 | A product owner | Prepares the next planning; the Project has no iteration for the coming sprint, so the next ones are added, and every issue is still in the sprint it was in | `AC.2.2.6`, `AC.2.2.7`, `AC.2.2.8` |
+| 10 | A product owner | Takes an issue into the sprint before its session has checked it's ready; it's in the iteration and still in Backlog | `AC.2.2.5` |
 
-**Tests** (walking it): `tests/status.test.ts`, `tests/plan.test.ts`
+**Tests** (walking it): `tests/status.test.ts`, `tests/plan.test.ts`, `tests/iteration.test.ts`
 
 ### Try it: a sprint on the board
 
@@ -61,6 +63,10 @@ In a repository that syncs wow, whose `WOW.md` names a Project with Status and a
    the Ready view.
 4. Set another issue of the sprint back to Backlog on the board, then
    `node .agents/skills/sprint/plan.ts`. It's named with the command that sets it Ready.
+5. `node .wow/scripts/iteration.ts <n> --current` on an issue in Backlog. It shows on the This sprint
+   board, still under Backlog.
+6. `node .wow/scripts/iteration.ts --add 1`. It says what each iteration holds, adds the one after the
+   last, and says every iteration and item was kept; the Project's settings show the new one.
 
 ## A stage ends
 

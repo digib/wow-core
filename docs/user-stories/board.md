@@ -7,7 +7,8 @@ description: What the Project's board shows of each issue in the sprint, and wha
 The Project's This sprint board, which the sprint's issue links as the plan's state (`sprint` skill).
 An issue's Status moves with its work: a planning or a grooming sets Ready with the sprint's iteration,
 a session sets In progress and In review (`session` skill), and the Project's own workflows set Done
-(`issues` skill, project.md). `status.ts` makes each move; `plan.ts` names what's been missed.
+(`issues` skill, project.md). `status.ts` makes each move; `plan.ts` names what's been missed. `iteration.ts` sets an issue's
+iteration alone, and adds the next iterations before a planning needs them.
 
 ## Story 2: The board shows where each issue is
 
@@ -40,3 +41,19 @@ backlog
 - [x] `AC.2.2.4` An issue a session takes during a sprint shows on the sprint's board: set In progress
   or In review with no iteration, it's given the current one, and that's said; one already in an
   iteration keeps it, and one in a later sprint is named, to be asked about before it's moved
+- [x] `AC.2.2.5` An issue's iteration is set alone, by its title or as the current one, or emptied, its
+  Status left as it is; a title the field lacks, or the current one where no iteration holds today, is
+  refused, listing those there are and naming the command that adds them
+- [x] `AC.2.2.6` The next iterations are added on request, four or the number asked for: every
+  iteration there, the completed ones too, is sent back with its id, and the new ones follow the last
+  with its length, titled as it is (`Week <n>` by ISO week, `Sprint <n>` by the next number)
+- [x] `AC.2.2.7` Where no iteration holds today, the sprint holding it is added first: before the first
+  one of a new Project, or after a field that lapsed, whose weeks nobody planned aren't made
+- [x] `AC.2.2.8` What each iteration held is said before anything is written, and afterwards every
+  iteration is checked to be there by its id and every item to be in the same one: one that isn't is
+  named and the command fails
+- [x] `AC.2.2.9` A field with no iteration, or whose last title is neither `Week <n>` nor `Sprint <n>`,
+  is refused and nothing is written; where `WOW.md`'s sprint length differs from the field's, that's
+  said and the field is followed
+- [x] `AC.2.2.10` `issues`' project.md and `sprint`'s preparing.md name the command that adds
+  iterations, and preparing.md says to run it when the field has none for the coming sprint

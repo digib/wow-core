@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { load } from 'js-yaml';
 import { parse } from '../.wow/scripts/front-matter.ts';
-import { sprintOf } from '../scripts/setup-github.ts';
+import { sprintOf } from '../.wow/scripts/iteration.ts';
 import { wow } from './helpers.ts';
 
 const template = readFileSync(join(wow, 'templates/WOW.md'), 'utf8');
