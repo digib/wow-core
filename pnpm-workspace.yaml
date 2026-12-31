@@ -16,9 +16,10 @@ overrides:
   # 0.16; only the vulnerable versions are replaced, and it's out once pnpm why katex shows 0.18.2
   # or later without this
   'katex@<0.18.2': 0.18.2
-# A release younger than that, by exact version, each removed once it's a week old
+# A version younger than that, taken by the owner's decision, each removed once it's a week old
 minimumReleaseAgeExclude:
-  # pnpm 12.31.0 (GH-144), released 25 December 2026 and taken at once by the owner's decision;
-  # out once pnpm installs it without this (from 2 January 2027)
+  # pnpm 12.31.0 (GH-144), released 25 December 2026, and its platform binaries: a scoped name
+  # with a version takes a *, an unscoped one doesn't. Out once pnpm installs it without this
+  # (from 1 January 2027, 01:15 UTC: the week counts from the minute it was published)
   - pnpm@12.31.0
   - '@pnpm/exe.*@12.31.0'
