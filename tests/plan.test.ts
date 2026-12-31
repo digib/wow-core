@@ -1,6 +1,6 @@
 /**
  * @userStory Story 2: The board shows where each issue is
- * @covers AC.2.2.3 AC.2.2.11 AC.2.2.12
+ * @covers AC.2.2.3 AC.2.2.11 AC.2.2.12 AC.2.2.13 AC.2.2.14
  */
 // sprint's plan.ts against a fake gh: the Project's items are pages in the fake's directory, in the
 // cards' order, each call logged. The current sprint is the one holding today, so the fixtures' dates
@@ -33,7 +33,12 @@ const NEXT = { title: 'Week 8', startDate: day(5), duration: 7, field: FIELD };
 /** The Project's fields of the iteration type, by name; any other field is a plain one */
 const ITERATIONS: Record<string, { id: string; name: string }> = { Sprint: FIELD, Quarter: { id: 'F_Q', name: 'Quarter' } };
 
+/** An issue's parent, as GitHub answers it, with its own parent */
+interface Parent { n: number; repo?: string; labels?: string[]; parent?: Parent }
+const up = (p?: Parent): unknown => p && { number: p.n, repository: { nameWithOwner: p.repo ?? 'example/events' }, labels: { nodes: (p.labels ?? []).map((name) => ({ name })) }, parent: up(p.parent) ?? null };
+
 interface Card {
+  parent?: Parent;
   n: number; title?: string; state?: string; reason?: string; repo?: string; assignees?: string[]; labels?: string[];
   priority?: string; select?: boolean; sprint?: typeof THIS; also?: typeof THIS; type?: string; status?: string | null;
 }
@@ -41,9 +46,9 @@ interface Card {
 /** An item as GitHub answers it: the sprint among its field values, named anything (found by its
  * type); Priority as the organisation's issue field, or with select as a Project's own single select; Status
  * Ready unless given, null for none */
-const item = ({ n, title = `Issue ${n}`, state = 'OPEN', reason, repo = 'example/events', assignees = [], labels = [], priority, select, sprint, also, type = 'Issue', status = 'Ready' }: Card) => ({
+const item = ({ parent, n, title = `Issue ${n}`, state = 'OPEN', reason, repo = 'example/events', assignees = [], labels = [], priority, select, sprint, also, type = 'Issue', status = 'Ready' }: Card) => ({
   content: type === 'Issue'
-    ? { __typename: 'Issue', number: n, title, state, stateReason: reason ?? (state === 'OPEN' ? null : 'COMPLETED'), repository: { nameWithOwner: repo }, assignees: { nodes: assignees.map((login) => ({ login })) }, labels: { nodes: labels.map((name) => ({ name })) } }
+    ? { __typename: 'Issue', number: n, title, state, stateReason: reason ?? (state === 'OPEN' ? null : 'COMPLETED'), repository: { nameWithOwner: repo }, assignees: { nodes: assignees.map((login) => ({ login })) }, labels: { nodes: labels.map((name) => ({ name })) }, parent: up(parent) ?? null }
     : { __typename: type, number: n },
   fieldValues: { nodes: [{ __typename: 'ProjectV2ItemFieldTextValue' }, ...[sprint, also].filter(Boolean).map((it) => ({ __typename: 'ProjectV2ItemFieldIterationValue', ...it }))] },
   status: status ? { __typename: 'ProjectV2ItemFieldSingleSelectValue', name: status } : null,
@@ -308,4 +313,63 @@ test("AC.2.2.12: a field of another name is read by its type, and said with the 
   // Named Sprint, in any case, nothing is said
   project([{ n: 12, sprint: THIS, priority: 'High' }]);
   assert.doesNotMatch(plan().err, /field named/);
+});
+
+test('AC.2.2.13: names the epic each issue serves, the nearest ancestor labelled epic, in the plan and its snapshot', () => {
+  const EPIC = { n: 40, labels: ['epic'] };
+  project([
+    { n: 5, priority: 'High', sprint: THIS, parent: EPIC },
+    { n: 6, priority: 'High', sprint: THIS, parent: { n: 41, labels: ['epic'], parent: EPIC } },
+    { n: 7, priority: 'Medium', sprint: THIS, parent: { n: 42, parent: EPIC } },
+    { n: 8, priority: 'Medium', sprint: THIS },
+    { n: 9, priority: 'Low', sprint: THIS, parent: { n: 43 } },
+  ]);
+  let r = plan();
+  assert.equal(r.status, 0, r.err);
+  assert.deepEqual(r.out.trim().split('\n').slice(1, 6).map((l) => l.trim()), [
+    '#5  High     Issue 5, epic #40',
+    '#6  High     Issue 6, epic #41',
+    '#7  Medium   Issue 7, epic #40',
+    '#8  Medium   Issue 8',
+    '#9  Low      Issue 9',
+  ]);
+  r = plan('--snapshot');
+  assert.equal(r.status, 0, r.err);
+  assert.deepEqual(r.out.split('\n').filter((l) => /^\d+\. /.test(l)), [
+    '1. #5 (`High`, epic #40)', '2. #6 (`High`, epic #41)', '3. #7 (`Medium`, epic #40)', '4. #8 (`Medium`)', '5. #9 (`Low`)',
+  ]);
+  assert.match(gh.calls(), /parent\{number repository\{nameWithOwner\} labels/);
+});
+
+test("AC.2.2.13: names another repository's epic as it names that repository's issues", () => {
+  const theirs = { n: 40, repo: 'example/internal', labels: ['epic'] };
+  project([{ n: 5, sprint: THIS, parent: theirs }]);
+  let r = plan('--snapshot');
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, /^1\. #5 \(no Priority, epic example\/internal#40\)$/m);
+  project([{ n: 5, sprint: THIS, parent: theirs }], [], '---\nrepo: example/events\nproject: example/3\n---\n');
+  r = plan('--snapshot');
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, /^1\. #5 \(no Priority, epic in another repository\)$/m);
+  assert.doesNotMatch(r.out, /internal/);
+});
+
+test("AC.2.2.14: names each open issue in the sprint whose parent is a group, with the command that takes it out", () => {
+  project([
+    { n: 4, priority: 'High', sprint: THIS, parent: { n: 40, labels: ['epic'] } },
+    { n: 5, priority: 'High', sprint: THIS, parent: { n: 4, parent: { n: 40, labels: ['epic'] } } },
+    { n: 6, priority: 'High', sprint: THIS, parent: { n: 4 }, state: 'CLOSED' },
+    { n: 7, priority: 'High', sprint: THIS, parent: { n: 40, labels: ['epic'] } },
+    { n: 8, priority: 'High', sprint: THIS, repo: 'example/internal', parent: { n: 3, repo: 'example/internal' } },
+  ]);
+  const r = plan();
+  assert.equal(r.status, 0, r.err);
+  const at = r.out.indexOf('In the sprint though its parent is a group');
+  assert.ok(at > 0, r.out);
+  const lines = r.out.slice(at).split('\n').slice(1).filter((l) => /^ {2}\S/.test(l)).map((l) => l.trim().replace(/ +/g, ' '));
+  assert.deepEqual(lines, [
+    '#5 of #4 node .wow/scripts/sprint.ts 5 --none',
+    'example/internal#8 of example/internal#3 node .wow/scripts/sprint.ts 8 --none --repo example/internal',
+  ]);
+  assert.match(r.out.slice(at, r.out.indexOf('\n', at)), /worked as one issue \(sprint, preparing\.md\)/);
 });
