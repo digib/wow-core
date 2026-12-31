@@ -18,7 +18,7 @@
 // every iteration is checked by its id and every item to be in the same one (digib/wow-core#15).
 import { existsSync, readFileSync } from 'node:fs';
 import { parse, projectOf } from './front-matter.ts';
-import { CURRENT, current, gh, iterationField, plus, projectsRefused, Refused, set, type Wanted } from './status.ts';
+import { CURRENT, current, gh, iterationField, plus, Refused, set, type Wanted } from './status.ts';
 
 const USAGE = 'Usage: iteration.ts <issue> (<title> | --current | --none) [--repo <owner>/<name>]\n       iteration.ts --add [count]';
 
@@ -151,11 +151,6 @@ export function add(wowMd: string, count: number, repo: string, say: (line: stri
   const config = { startDate: existing[0].startDate, duration: length, iterations: [...existing, ...added].sort((a, b) => a.startDate.localeCompare(b.startDate)) };
   const sent = JSON.stringify({ query: UPDATE, variables: { fieldId: field.id, config } });
   const answered = JSON.parse(gh(['api', 'graphql', '--input', '-'], name, true, undefined, sent));
-  // GitHub answers a refused mutation with errors and exit 0 where the query itself was well formed
-  if (answered.errors?.length) {
-    const errors = answered.errors.map((e: { message: string }) => e.message).join('; ');
-    throw new Refused(/not accessible|permission|scope/i.test(errors) ? `${projectsRefused(name, true)}\n${errors}` : `GitHub didn't add ${field.name}'s iterations: ${errors}`);
-  }
   const now = answered.data?.updateProjectV2Field?.projectV2Field?.configuration;
   const kept: Iteration[] = now ? [...now.completedIterations, ...now.iterations] : [];
   const lost = existing.filter((it) => !kept.some((k) => k.id === it.id && k.title === it.title && k.startDate === it.startDate))

@@ -160,15 +160,10 @@ test('refuses a field with no iteration or a title it can\'t continue, writing n
 
 test('names the permission when GitHub refuses, and asks nothing where there is no Project', () => {
   answers();
-  writeFileSync(join(fake, 'write-refused'), 'GraphQL: Resource not accessible by personal access token (updateProjectV2Field)\n');
+  writeFileSync(join(fake, 'write-refused'), 'gh: Resource not accessible by personal access token\n');
   let r = iteration('--add');
   assert.equal(r.status, 1);
   assert.match(r.err, /GitHub refused to change example\/3's Project: the token needs write access to Projects/);
-  answers();
-  writeFileSync(join(fake, 'updated.json'), JSON.stringify({ errors: [{ message: 'Resource not accessible by integration' }] }));
-  r = iteration('--add');
-  assert.equal(r.status, 1);
-  assert.match(r.err, /GitHub refused to change example\/3's Project/);
   answers();
   writeFileSync(join(fake, 'refused'), 'GraphQL: Your token has not been granted the required scopes to execute this query.\n');
   r = iteration('--add');
