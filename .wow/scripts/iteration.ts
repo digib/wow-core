@@ -93,14 +93,14 @@ const FIELD = `query($owner:String!,$number:Int!){repositoryOwner(login:$owner){
   ... on ProjectV2IterationField{configuration{iterations{id title startDate duration} completedIterations{id title startDate duration}}}}}}}}}`;
 
 const ITEMS = `query($owner:String!,$number:Int!,$after:String){repositoryOwner(login:$owner){... on ProjectV2Owner{projectV2(number:$number){
-  items(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{id
+  items(first:100,after:$after,archivedStates:[ARCHIVED,NOT_ARCHIVED]){pageInfo{hasNextPage endCursor} nodes{id
     content{__typename ... on Issue{number repository{nameWithOwner}} ... on PullRequest{number repository{nameWithOwner}}}
-    fieldValues(first:30){nodes{__typename ... on ProjectV2ItemFieldIterationValue{iterationId field{... on ProjectV2FieldCommon{id}}}}}}}}}}}`;
+    fieldValues(first:50){nodes{__typename ... on ProjectV2ItemFieldIterationValue{iterationId field{... on ProjectV2FieldCommon{id}}}}}}}}}}}`;
 
 const UPDATE = `mutation($fieldId:ID!,$config:ProjectV2IterationFieldConfigurationInput!){updateProjectV2Field(input:{fieldId:$fieldId,iterationConfiguration:$config}){
   projectV2Field{... on ProjectV2IterationField{configuration{iterations{id title startDate duration} completedIterations{id title startDate duration}}}}}}`;
 
-/** Each item on the Project that's in an iteration: its name (#12, or owner/name#12 in another
+/** Each item on the Project that's in an iteration, the archived ones too: its name (#12, or owner/name#12 in another
  * repository; a draft by its id) and its iteration's id */
 function held(owner: string, number: string, fieldId: string, repo: string): Map<string, { name: string; iteration: string }> {
   const found = new Map<string, { name: string; iteration: string }>();

@@ -120,6 +120,8 @@ test('adds the next iterations after the last, every one there sent back with it
     '3 iterations kept by id, 4 items still in the same one', '',
   ].join('\n'));
   assert.equal(gh.calls().split('\n').filter((l) => /--input/.test(l)).length, 1);
+  // The archived items are read too: one in an iteration loses it as any other would
+  assert.match(gh.calls(), /items\(first:100,after:\$after,archivedStates:\[ARCHIVED,NOT_ARCHIVED\]\)/);
   answers();
   assert.equal(iteration('--add').status, 0);
   assert.deepEqual(sent().config.iterations.slice(3).map((i: Iteration) => i.title), ['Sprint 4', 'Sprint 5', 'Sprint 6', 'Sprint 7']);
