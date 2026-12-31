@@ -4,7 +4,7 @@
 repo: digib/wow-core
 wow: digib/wow-core                     # the core is developed here: it takes wow from nowhere, and
                                         # its lessons for wow are its own issues
-project: digib/6                        # the core's public board, its plan by iteration
+project: digib/6                        # the core's public board, its plan by sprint
 sprint:                                 # planned here, in public, for a trial (below)
   length: 1 week
   starts: Monday

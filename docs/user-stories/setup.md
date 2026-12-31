@@ -50,7 +50,7 @@ alone
 **So that** every project's board is the same as the one its skills describe, `plan.ts` orders the plan
 by Priority, and only a few steps are left to do by hand
 
-- [x] `AC.8.1.1` The Iteration field is made where the Project has none: four sprints of `WOW.md`'s
+- [x] `AC.8.1.1` The Sprint field is made where the Project has none: four sprints of `WOW.md`'s
   length from its next first day
 - [x] `AC.8.1.2` The organisation's Priority is added to the Project where it's missing, and said
 - [x] `AC.8.1.3` Each of wow's views is made where no view has its name, with its layout, filter,
@@ -70,6 +70,14 @@ by Priority, and only a few steps are left to do by hand
 - [x] `AC.8.1.10` `adoption`'s github.md says how the organisation admin makes the Project before the
   setup, in the organisation's Projects page or by `gh project create`, and names it in `WOW.md`'s
   `project:`; the setup makes no Project
+- [x] `AC.8.1.11` Where the Project's sprints are in a field with another name than `Sprint`, no
+  second field is made, the views whose filter names the field are neither made nor compared, and
+  one line says why, with the flag that renames it: a filter naming a field the Project lacks shows the
+  wrong issues
+- [x] `AC.8.1.12` Asked to (`--rename-sprint-field`), the setup renames that field `Sprint`, its
+  sprints and every issue's kept, and names each view, a project's own too, whose filter still
+  says the old word, rewriting none; it's refused, nothing written, where the Project has two
+  fields of that type or another field named `Sprint`
 
 ## Story 14: A session reads the product's other repositories
 

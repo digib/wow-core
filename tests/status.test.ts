@@ -1,7 +1,7 @@
 /**
  * @userStory Story 2: The board shows where each issue is
  * @covers AC.2.1.1 AC.2.1.2 AC.2.1.3 AC.2.1.4 AC.2.1.5 AC.2.1.6
- * @covers AC.2.2.1 AC.2.2.2 AC.2.2.4
+ * @covers AC.2.2.1 AC.2.2.2 AC.2.2.4 AC.2.2.11
  */
 // status.ts against a fake gh: the Project's fields and the issue's items are files in the fake's
 // directory, each call logged, so a test reads what was sent and what wasn't.
@@ -38,7 +38,7 @@ const day = (offset: number) => {
 const DATED = { ...SPRINT, configuration: { iterations: [{ id: '102', title: 'Week 8', startDate: day(-2), duration: 7 }, { id: '103', title: 'Week 9', startDate: day(5), duration: 7 }] } };
 const FIELDS = [{ __typename: 'ProjectV2Field', id: 'F_T', name: 'Title' }, STATUS, SPRINT];
 
-/** The issue on the Project, or not, with its Status and iteration as GitHub answers them */
+/** The issue on the Project, or not, with its Status and sprint as GitHub answers them */
 function answers({ on = true, was, sprint, fields = FIELDS, wowMd = '---\nrepo: example/events\nproject: example/3\n---\n' }:
   { on?: boolean; was?: string; sprint?: string; fields?: unknown[]; wowMd?: string } = {}) {
   gh.forget();
@@ -119,59 +119,59 @@ test('refuses Done, an unknown status and a Project with no Status field, writin
   assert.deepEqual(mutations(), []);
 });
 
-test('brings an issue into a sprint: Ready and the iteration by its title, in one step', () => {
+test('brings an issue into a sprint: Ready and the sprint by its title, in one step', () => {
   answers({ was: 'Backlog' });
-  const r = status('12', 'Ready', '--iteration', 'week 8');
+  const r = status('12', 'Ready', '--sprint', 'week 8');
   assert.equal(r.status, 0, r.err);
   assert.equal(r.out, '#12 Status: Ready (was Backlog)\n#12 Sprint: Week 8\n');
   assert.match(mutations()[1], /iterationId:\$it.* -f f=F_IT -f it=102$/);
 });
 
-test("moves the iteration of an issue already further on, leaving its Status", () => {
+test("moves the sprint of an issue already further on, leaving its Status", () => {
   answers({ was: 'In progress', sprint: 'Week 7' });
-  const r = status('12', 'Ready', '--iteration', 'Week 8');
+  const r = status('12', 'Ready', '--sprint', 'Week 8');
   assert.equal(r.status, 0, r.err);
   assert.match(r.out, /not moved back to Ready/);
   assert.match(r.out, /^#12 Sprint: Week 8 \(was Week 7\)$/m);
   assert.equal(mutations().length, 1);
   answers({ was: 'Ready', sprint: 'Week 8' });
-  assert.equal(status('12', 'Ready', '--iteration', 'Week 8').out, '#12 Status: already Ready\n#12 Sprint: already Week 8\n');
+  assert.equal(status('12', 'Ready', '--sprint', 'Week 8').out, '#12 Status: already Ready\n#12 Sprint: already Week 8\n');
   assert.deepEqual(mutations(), []);
 });
 
-test('takes an issue out of a sprint: back to Ready, its iteration cleared', () => {
+test('takes an issue out of a sprint: back to Ready, its sprint cleared', () => {
   answers({ was: 'In progress', sprint: 'Week 7' });
-  const r = status('12', 'Ready', '--no-iteration');
+  const r = status('12', 'Ready', '--no-sprint');
   assert.equal(r.status, 0, r.err);
   assert.equal(r.out, '#12 Status: Ready (was In progress)\n#12 Sprint: none (was Week 7)\n');
   assert.match(mutations()[1], /clearProjectV2ItemFieldValue.* -f f=F_IT$/);
   answers({ was: 'Ready' });
-  assert.equal(status('12', 'Ready', '--no-iteration').out, '#12 Status: already Ready\n#12 Sprint: already none\n');
+  assert.equal(status('12', 'Ready', '--no-sprint').out, '#12 Status: already Ready\n#12 Sprint: already none\n');
   assert.deepEqual(mutations(), []);
   answers({ was: 'Done', sprint: 'Week 7' });
-  const done = status('12', 'Ready', '--no-iteration');
+  const done = status('12', 'Ready', '--no-sprint');
   assert.match(done.out, /^#12 Status: Done, not moved back to Ready/m);
   assert.match(done.out, /^#12 Sprint: none \(was Week 7\)$/m);
   assert.equal(mutations().length, 1);
 });
 
-test('refuses an unknown iteration, listing those there are, and a Project with none or two', () => {
+test('refuses an unknown sprint, listing those there are, and a Project with none or two', () => {
   answers({ was: 'Backlog' });
-  let r = status('12', 'Ready', '--iteration', 'Week 9');
+  let r = status('12', 'Ready', '--sprint', 'Week 9');
   assert.equal(r.status, 1);
-  assert.match(r.err, /Sprint has no iteration "Week 9"\. It has: "Week 7", "Week 8"; add the next with node \.wow\/scripts\/iteration\.ts --add\./);
+  assert.match(r.err, /Sprint has no sprint "Week 9"\. It has: "Week 7", "Week 8"; add the next with node \.wow\/scripts\/sprint\.ts --add\./);
   // An empty title, a variable that held nothing, is no title either
-  r = status('12', 'Ready', '--iteration', '');
+  r = status('12', 'Ready', '--sprint', '');
   assert.equal(r.status, 1);
-  assert.match(r.err, /Sprint has no iteration ""/);
+  assert.match(r.err, /Sprint has no sprint ""/);
   answers({ fields: [STATUS] });
-  r = status('12', 'Ready', '--no-iteration');
+  r = status('12', 'Ready', '--no-sprint');
   assert.equal(r.status, 1);
-  assert.match(r.err, /example\/3 has no iteration field/);
+  assert.match(r.err, /example\/3 has no Sprint field/);
   answers({ fields: [STATUS, SPRINT, { ...SPRINT, id: 'F_Q', name: 'Quarter' }] });
-  r = status('12', 'Ready', '--iteration', 'Week 8');
+  r = status('12', 'Ready', '--sprint', 'Week 8');
   assert.equal(r.status, 1);
-  assert.match(r.err, /more than one iteration field \(Sprint, Quarter\)/);
+  assert.match(r.err, /more than one field of GitHub's iteration type \(Sprint, Quarter\)/);
   assert.deepEqual(mutations(), []);
 });
 
@@ -207,7 +207,7 @@ test('names the permission when GitHub refuses to read or to change the Project'
 
 test('refuses arguments it cannot read, with its usage', () => {
   answers();
-  for (const args of [[], ['12'], ['twelve', 'Ready'], ['12', 'Ready', 'extra'], ['12', 'Ready', '--iteration', 'Week 8', '--no-iteration'], ['12', 'Ready', '--iteration', '--no-iteration'], ['12', 'Ready', '--all'], ['12', 'Ready', '--repo', 'events']]) {
+  for (const args of [[], ['12'], ['twelve', 'Ready'], ['12', 'Ready', 'extra'], ['12', 'Ready', '--sprint', 'Week 8', '--no-sprint'], ['12', 'Ready', '--sprint', '--no-sprint'], ['12', 'Ready', '--all'], ['12', 'Ready', '--repo', 'events']]) {
     const r = status(...args);
     assert.equal(r.status, 1, args.join(' '));
     assert.match(r.err, /^Usage: status\.ts/);
@@ -246,7 +246,7 @@ test("says which of wow's options the Project's Status lacks, unguarded, and sti
   assert.equal(mutations().length, 1);
 });
 
-test('puts an issue taken with no iteration into the current sprint, and says so', () => {
+test('puts an issue taken with no sprint into the current sprint, and says so', () => {
   for (const to of ['In progress', 'In review']) {
     answers({ was: 'Ready', fields: [STATUS, DATED] });
     const r = status('12', to);
@@ -267,7 +267,7 @@ test('puts an issue taken with no iteration into the current sprint, and says so
   assert.match(mutations()[2], /-f i=ITEM_NEW -f f=F_IT -f it=102$/);
 });
 
-test("leaves the iteration of an issue taken that has one, naming a later sprint to ask about", () => {
+test("leaves the sprint of an issue taken that has one, naming a later sprint to ask about", () => {
   for (const sprint of ['Week 8', 'Week 7']) {
     answers({ was: 'Ready', sprint, fields: [STATUS, DATED] });
     assert.equal(status('12', 'In progress').out, '#12 Status: In progress (was Ready)\n');
@@ -276,11 +276,11 @@ test("leaves the iteration of an issue taken that has one, naming a later sprint
   answers({ was: 'Ready', sprint: 'Week 9', fields: [STATUS, DATED] });
   const r = status('12', 'In progress');
   assert.equal(r.status, 0, r.err);
-  assert.match(r.out, /^#12 Sprint: Week 9, a later sprint than Week 8: it moves only once the product owner agrees \(status\.ts 12 "In progress" --iteration "Week 8"\)$/m);
+  assert.match(r.out, /^#12 Sprint: Week 9, a later sprint than Week 8: it moves only once the product owner agrees \(status\.ts 12 "In progress" --sprint "Week 8"\)$/m);
   assert.equal(mutations().length, 1);
 });
 
-test('gives no iteration to an issue taken where none is current, nor where the Project has no iteration field, nor where it is Ready', () => {
+test('gives no sprint to an issue taken where none is current, nor where the Project has no Sprint field, nor where it is Ready', () => {
   const ended = { ...DATED, configuration: { iterations: [{ id: '103', title: 'Week 9', startDate: day(5), duration: 7 }] } };
   answers({ was: 'Ready', fields: [STATUS, ended] });
   assert.equal(status('12', 'In progress').out, '#12 Status: In progress (was Ready)\n#12 Sprint: none is current, so it stays in none\n');
@@ -292,9 +292,27 @@ test('gives no iteration to an issue taken where none is current, nor where the 
   answers({ was: 'Ready', fields: [STATUS, SPRINT, { ...SPRINT, id: 'F_Q', name: 'Quarter' }] });
   let r = status('12', 'In progress');
   assert.equal(r.status, 0, r.err);
-  assert.equal(r.out, "#12 Status: In progress (was Ready)\n#12: example/3 has more than one iteration field, so its sprint isn't set (issues, project.md)\n");
+  assert.equal(r.out, "#12 Status: In progress (was Ready)\n#12: example/3 has more than one field of GitHub's iteration type, so its sprint isn't set (issues, project.md)\n");
   assert.equal(mutations().length, 1);
   answers({ was: 'Done', fields: [STATUS, DATED] });
   assert.match(status('12', 'In progress').out, /^#12 Status: Done, not moved back to In progress[^\n]*\n$/);
   assert.deepEqual(mutations(), []);
+});
+
+test('AC.2.2.11: refuses --iteration and --no-iteration, each naming the flag that replaced it, asking GitHub nothing', () => {
+  answers();
+  const one = status('12', 'Ready', '--iteration', 'Week 8');
+  assert.equal(one.status, 1);
+  assert.match(one.err, /^--iteration is now --sprint, as the Project's field is named Sprint\.\nUsage: status\.ts <issue> <status> \[--sprint <title> \| --no-sprint\]/);
+  const none = status('12', 'Ready', '--no-iteration');
+  assert.equal(none.status, 1);
+  assert.match(none.err, /^--no-iteration is now --no-sprint, as the Project's field is named Sprint\.\nUsage: status\.ts/);
+  assert.equal(gh.calls(), '');
+});
+
+test('AC.2.2.11: a word every object has is not taken for a flag that was renamed', () => {
+  answers();
+  const r = status('12', 'Ready', 'toString');
+  assert.equal(r.status, 1);
+  assert.match(r.err, /^Usage: status\.ts/);
 });

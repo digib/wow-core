@@ -4,12 +4,12 @@
 //   node .agents/skills/sprint/sprint-issue.ts
 // The open issues labelled `sprint` in each repository on this Project (repos.ts's onProject: this one and
 // each listed one whose WOW.md names the same `project:`), each repository asked on its own. Each title is
-// matched to the iteration of the Project whose title it starts with, the longest where several do
-// (Week 12 isn't Week 1's). The sprint's issue is the current iteration's; one of a later iteration is
-// being prepared; one of an earlier is to close, its iteration ended. Told by the iteration, never by a
+// matched to the sprint of the Project whose title it starts with, the longest where several do
+// (Week 12 isn't Week 1's). The sprint's issue is the current sprint's; one of a later sprint is
+// being prepared; one of an earlier is to close, its sprint ended. Told by the Project's sprint, never by a
 // title's number or when it was opened, so Week 1 follows Week 53, and next week's issue, opened while
-// preparing, never takes this week's check-ins. Two open for one iteration are refused, and so is a title
-// that starts with no iteration's. Where WOW.md names no Project, the sprint's issue is this repository's
+// preparing, never takes this week's check-ins. Two open for one sprint are refused, and so is a title
+// that starts with no sprint's. Where WOW.md names no Project, the sprint's issue is this repository's
 // newest open one, as it always was.
 // It only reads. A listed clone that can't be read fails it, since whether that repository is on the
 // Project can't be told; GitHub refusing a repository is said with the permission it needs, and one it
@@ -39,7 +39,7 @@ function sprintIssues(repo: string): Found[] | string {
   }
 }
 
-/** The iteration a title starts with, followed by its end or a character that's no letter or digit; the
+/** The sprint a title starts with, followed by its end or a character that's no letter or digit; the
  * longest where several do, and of those with one title (Week 1, a year apart), the latest */
 const matched = (title: string, iterations: Iteration[]) => iterations
   .filter((it) => title.startsWith(it.title) && !/^[\p{L}\p{N}]/u.test(title.slice(it.title.length)))
@@ -70,7 +70,7 @@ function main(): void {
   if (!fields) throw new Refused(`${name}: GitHub has no such Project, or this account can't see it.`);
   const field = iterationField(fields as { __typename?: string; name?: string }[], name) as
     { name?: string; configuration?: { iterations?: Iteration[]; completedIterations?: Iteration[] } } | undefined;
-  if (!field) throw new Refused(`${name} has no iteration field, so its sprints can't be told: setting up GitHub makes one (adoption, github.md).`);
+  if (!field) throw new Refused(`${name} has no Sprint field, so its sprints can't be told: setting up GitHub makes one (adoption, github.md).`);
   const iterations = [...field.configuration?.iterations ?? [], ...field.configuration?.completedIterations ?? []];
 
   const failed: string[] = [];
@@ -88,7 +88,7 @@ function main(): void {
   for (const issue of all) {
     const it = matched(issue.title, iterations);
     if (!it) {
-      failed.push(`${ref(issue)} "${issue.title}": its title starts with no iteration's of ${name}: retitle it as WOW.md's sprint: issue: says (sprint, The sprint's issue)`);
+      failed.push(`${ref(issue)} "${issue.title}": its title starts with no sprint's of ${name}: retitle it as WOW.md's sprint: issue: says (sprint, The sprint's issue)`);
       continue;
     }
     byIteration.set(it, [...byIteration.get(it) ?? [], issue]);
@@ -98,7 +98,7 @@ function main(): void {
   }
   if (failed.length) throw new Refused(failed.join('\n'));
 
-  if (!now) console.log(`No iteration of ${name} holds today: the planning gives it one (sprint, Planning)`);
+  if (!now) console.log(`No sprint of ${name} holds today: the planning gives it one (sprint, Planning)`);
   else {
     const theOne = byIteration.get(now)?.[0];
     console.log(theOne ? `The sprint's issue: ${line(theOne)}` : `No open sprint's issue for ${now.title} in ${on.repos.join(', ')}: open one from the form (sprint, The sprint's issue)`);

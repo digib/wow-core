@@ -15,8 +15,8 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { projectOf } from '../.wow/scripts/front-matter.ts';
-import { sprintOf } from '../.wow/scripts/iteration.ts';
-import { argsOf, autolinks, iterations, orgNames, repoWowMd, requireCheck } from '../scripts/setup-github.ts';
+import { sprintOf } from '../.wow/scripts/sprint.ts';
+import { argsOf, autolinks, firstSprints, orgNames, repoWowMd, requireCheck } from '../scripts/setup-github.ts';
 import { fakeGh, node } from './helpers.ts';
 
 const gh = fakeGh((fake) => `answer="${fake}/answer"
@@ -102,30 +102,34 @@ test("the sprint's length and first day from WOW.md's sprint settings, a week fr
   assert.throws(() => sprintOf('---\nsprint:\n  starts: Mon\n---\n'), /sprint's first day "Mon": a weekday, e\.g\. Monday/);
 });
 
-test('the Iteration field: four sprints from the next first day, a week titled by its ISO week, a longer one by its number', () => {
+test('the Sprint field: four sprints from the next first day, a week titled by its ISO week, a longer one by its number', () => {
   const thursday = new Date(2026, 11, 10);
-  assert.deepEqual(iterations({ days: 7, starts: 1 }, thursday), [
+  assert.deepEqual(firstSprints({ days: 7, starts: 1 }, thursday), [
     { title: 'Week 51', startDate: '2026-12-14', duration: 7 },
     { title: 'Week 52', startDate: '2026-12-21', duration: 7 },
     { title: 'Week 53', startDate: '2026-12-28', duration: 7 },
     { title: 'Week 1', startDate: '2027-01-04', duration: 7 },
   ]);
-  assert.deepEqual(iterations({ days: 14, starts: 2 }, thursday).map(({ title, startDate }) => `${title} ${startDate}`),
+  assert.deepEqual(firstSprints({ days: 14, starts: 2 }, thursday).map(({ title, startDate }) => `${title} ${startDate}`),
     ['Sprint 1 2026-12-15', 'Sprint 2 2026-12-29', 'Sprint 3 2027-01-12', 'Sprint 4 2027-01-26']);
   // From a Saturday, the Sunday after it, and the Monday after a Sunday
-  assert.equal(iterations({ days: 7, starts: 7 }, new Date(2026, 11, 12))[0].startDate, '2026-12-13');
-  assert.equal(iterations({ days: 7, starts: 1 }, new Date(2026, 11, 13))[0].startDate, '2026-12-14');
+  assert.equal(firstSprints({ days: 7, starts: 7 }, new Date(2026, 11, 12))[0].startDate, '2026-12-13');
+  assert.equal(firstSprints({ days: 7, starts: 1 }, new Date(2026, 11, 13))[0].startDate, '2026-12-14');
   // Titled by the ISO week most of it falls in: a sprint from Sunday 13 December is week 51's
-  assert.equal(iterations({ days: 7, starts: 7 }, new Date(2026, 11, 12))[0].title, 'Week 51');
+  assert.equal(firstSprints({ days: 7, starts: 7 }, new Date(2026, 11, 12))[0].title, 'Week 51');
   // On the first day itself, the sprint after it: this one has started without the field
-  assert.equal(iterations({ days: 7, starts: 1 }, new Date(2026, 11, 14))[0].startDate, '2026-12-21');
+  assert.equal(firstSprints({ days: 7, starts: 1 }, new Date(2026, 11, 14))[0].startDate, '2026-12-21');
 });
 
 test('the arguments after the repository: a number, a WOW.md file, both in that order, or neither', () => {
-  assert.deepEqual(argsOf([]), {});
-  assert.deepEqual(argsOf(['3']), { number: '3', wowMdFile: undefined });
-  assert.deepEqual(argsOf(['../events/WOW.md']), { wowMdFile: '../events/WOW.md' });
-  assert.deepEqual(argsOf(['3', '../events/WOW.md']), { number: '3', wowMdFile: '../events/WOW.md' });
+  assert.deepEqual(argsOf([]), { rename: false });
+  assert.deepEqual(argsOf(['3']), { number: '3', wowMdFile: undefined, rename: false });
+  assert.deepEqual(argsOf(['../events/WOW.md']), { wowMdFile: '../events/WOW.md', rename: false });
+  assert.deepEqual(argsOf(['3', '../events/WOW.md']), { number: '3', wowMdFile: '../events/WOW.md', rename: false });
+  // The flag that renames the Project's field, anywhere among them; any other flag is refused
+  assert.deepEqual(argsOf(['3', '--rename-sprint-field', '../events/WOW.md']), { number: '3', wowMdFile: '../events/WOW.md', rename: true });
+  assert.deepEqual(argsOf(['--rename-sprint-field']), { rename: true });
+  assert.equal(argsOf(['3', '--rename']), undefined);
   // A placeholder where the number goes is refused, never read as the file
   assert.equal(argsOf(['none', '../events/WOW.md']), undefined);
   assert.equal(argsOf(['3', 'WOW.md', 'more']), undefined);

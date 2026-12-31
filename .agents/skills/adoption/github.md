@@ -17,9 +17,12 @@ its adoption, by script where GitHub's API allows and by hand where it doesn't.
       labels (`milestone: none` and `milestone: no goal yet` among them; type labels only where the organisation has no types),
       `epic` on the open issues that have sub-issues, a `team:` label for each role `WOW.md`'s `roles` agreed (run again after a
       role is added), and the ruleset requiring `wow check` where `WOW.md` says `ci: on`. Where there's a Project (the number,
-      or `WOW.md`'s `project:`), it adds the organisation's Priority to it, makes wow's Status options and the `Iteration`
+      or `WOW.md`'s `project:`), it adds the organisation's Priority to it, makes wow's Status options and the `Sprint`
       field from `WOW.md`'s `sprint`, makes each of [`issues`' views](../issues/project.md#its-views) it hasn't (`.wow/scripts/project.ts`), and names a
-      view that differs and a workflow that's off. It links its repository to the Project, names each other repository
+      view that differs and a workflow that's off. Where the Project's sprints are in a field named otherwise (`Iteration`, as wow
+      made it before digib/wow-core#134), it says so and leaves the views that filter by it; run once more with
+      `--rename-sprint-field` to rename it, once for a Project several repositories share, then rewrite in the Project's page
+      each view's filter it lists ([`issues`' project.md](../issues/project.md#the-sprint)). It links its repository to the Project, names each other repository
       on the Project that isn't set up yet (run it there, from that checkout), and counts its own open issues
       that aren't on the Project. The file is the checkout's `WOW.md`: without it the script
       reads the default branch's, which has none until the adoption's PR merges, so no `team:` labels or Project.

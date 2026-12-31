@@ -47,7 +47,7 @@ const NEEDED = ['Item added to project', 'Item closed', 'Pull request merged', '
 
 function project({ workflows = NEEDED, repositories = [] as string[], owner = 'example' } = {}) {
   return JSON.stringify({ data: { repositoryOwner: { __typename: 'Organization', login: owner, projectV2: {
-    id: 'PVT_1', fields: { nodes: [{ id: 'F_1', databaseId: 1, name: 'Priority', dataType: 'SINGLE_SELECT', options: [] }, { id: 'F_2', databaseId: 2, name: 'Iteration', dataType: 'ITERATION' }] },
+    id: 'PVT_1', fields: { nodes: [{ id: 'F_1', databaseId: 1, name: 'Priority', dataType: 'SINGLE_SELECT', options: [] }, { id: 'F_2', databaseId: 2, name: 'Sprint', dataType: 'ITERATION' }] },
     views: { nodes: [] }, workflows: { nodes: workflows }, repositories: { nodes: repositories.map((nameWithOwner) => ({ nameWithOwner })) },
   } } } });
 }

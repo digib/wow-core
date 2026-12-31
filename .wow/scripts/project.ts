@@ -11,13 +11,33 @@ export interface View { name: string; layout: 'table' | 'board' | 'roadmap'; fil
 /** The order Status moves in; Done is the Project's workflows' */
 export const ORDER = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
 
+/** The name of the Project's field of GitHub's iteration type, which holds its sprints. The views'
+ * filters name it (sprint:@current, no:sprint), and a filter naming a field the Project lacks shows
+ * the wrong issues: no:sprint every item, under the page's warning of an invalid value; read by API,
+ * sprint:@current finds nothing, with no warning (digib/wow-core#134) */
+export const SPRINT = 'Sprint';
+/** Whether a view's filter names a field, by the word a filter has for it, in lower case with its
+ * spaces as hyphens, or quoted: <field>:, no:<field> or has:<field>, negated or not. A label, a word
+ * of free text or a longer field's name that holds the word isn't it */
+export function filtersBy(filter: string, field: string): boolean {
+  const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const name = field.trim().toLowerCase();
+  const word = `(?:"${escaped(name)}"|"?${escaped(name.replace(/\s+/g, '-'))}"?)`;
+  return new RegExp(`(^|[\\s,-])((no|has):${word}(?![\\w-])|${word}:)`, 'i').test(filter);
+}
+/** Whether a view's filter names the sprints' field */
+export const bySprint = (filter: string) => filtersBy(filter, SPRINT);
+/** What's said where the field has another name: setup-github.ts and plan.ts say it */
+export const otherName = (project: string, name: string) =>
+  `${project}'s sprints are in a field named "${name}", not "${SPRINT}": wow's views filter by sprint:, so they aren't made or compared until it's renamed, once for the Project, with setup-github.ts's --rename-sprint-field (adoption, github.md).`;
+
 const TABLE = ['Title', 'Assignees', 'Status', 'Labels', 'Milestone', 'Priority'];
 
 /** wow's views, made by setup-github.ts where a Project has none of the name */
 export const VIEWS: View[] = [
-  { name: 'This sprint', layout: 'board', filter: 'iteration:@current', columns: 'Status', fields: ['Title', 'Assignees', 'Status', 'Linked pull requests', 'Sub-issues progress'] },
-  { name: 'Ready', layout: 'table', filter: 'status:Ready no:iteration -label:sprint', groupBy: 'Priority', fields: TABLE },
-  { name: 'Backlog', layout: 'table', filter: 'status:Backlog no:iteration -label:sprint', groupBy: 'Priority', fields: TABLE },
+  { name: 'This sprint', layout: 'board', filter: 'sprint:@current', columns: 'Status', fields: ['Title', 'Assignees', 'Status', 'Linked pull requests', 'Sub-issues progress'] },
+  { name: 'Ready', layout: 'table', filter: 'status:Ready no:sprint -label:sprint', groupBy: 'Priority', fields: TABLE },
+  { name: 'Backlog', layout: 'table', filter: 'status:Backlog no:sprint -label:sprint', groupBy: 'Priority', fields: TABLE },
   { name: 'To assess', layout: 'table', filter: 'label:"needs: assessment"', fields: TABLE },
   { name: 'Waiting on me', layout: 'table', filter: 'label:"needs: product owner","needs: designer","needs: sponsor"', fields: TABLE },
   // What closed over two weeks ago leaves it; Auto-archive stays off, so Insights still counts it (digib/wow-core#167)

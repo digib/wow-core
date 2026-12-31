@@ -27,7 +27,7 @@ are all decided in a known number of sprints
   the Priority, the day, who decided and where
 - [x] `AC.13.1.4` The issues with no Priority are taken oldest first, as many at each planning as
   `WOW.md`'s `sprint:` `priorities:` says, 10 by default, which the template sets
-- [x] `AC.13.1.5` An `Urgent` the grooming finds goes into the current iteration, as Grooming in
+- [x] `AC.13.1.5` An `Urgent` the grooming finds goes into the current sprint, as Grooming in
   between says, not into the next plan
 - [x] `AC.13.1.6` `issues`' Setting Priority links the step
 - [x] `AC.13.2.1` `priorities.ts` lists the open issues with no Priority, oldest first, leaving out

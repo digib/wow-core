@@ -42,31 +42,31 @@ the sprint goes back to Ready, and one brought in by hand and left in Backlog is
 | 3 | A developer | Opens its PR; the board shows it In review, or GitHub's refusal names the permission the account needs | `AC.2.1.1`, `AC.2.1.5` |
 | 4 | A developer | Resumes it in a fresh session; it stays In review, not moved back to Ready | `AC.2.1.2` |
 | 5 | A reviewer | Approves and merges the PR; the Project's workflow moves it to Done, which no session sets | `AC.2.1.3` |
-| 6 | A product owner | Agrees a grooming that takes another issue out; it's Ready again, in no iteration | `AC.2.2.2` |
+| 6 | A product owner | Agrees a grooming that takes another issue out; it's Ready again, in no sprint | `AC.2.2.2` |
 | 7 | A developer | Lists the plan; an issue still in Backlog is named with the command that sets it Ready | `AC.2.2.3` |
 | 8 | A developer | In a project whose `WOW.md` names no Project, the session's steps set nothing and ask GitHub nothing | `AC.2.1.4` |
-| 9 | A product owner | Prepares the next planning; the Project has no iteration for the coming sprint, so the next ones are added, and every issue is still in the sprint it was in | `AC.2.2.6`, `AC.2.2.7`, `AC.2.2.8` |
-| 10 | A product owner | Takes an issue into the sprint before its session has checked it's ready; it's in the iteration and still in Backlog | `AC.2.2.5` |
+| 9 | A product owner | Prepares the next planning; the Project's field has none for the coming sprint, so the next ones are added, and every issue is still in the sprint it was in | `AC.2.2.6`, `AC.2.2.7`, `AC.2.2.8` |
+| 10 | A product owner | Takes an issue into the sprint before its session has checked it's ready; it's in the sprint and still in Backlog | `AC.2.2.5` |
 
-**Tests** (walking it): `tests/status.test.ts`, `tests/plan.test.ts`, `tests/iteration.test.ts`
+**Tests** (walking it): `tests/status.test.ts`, `tests/plan.test.ts`, `tests/sprint-script.test.ts`
 
 ### Try it: a sprint on the board
 
-In a repository that syncs wow, whose `WOW.md` names a Project with Status and an iteration field, with
+In a repository that syncs wow, whose `WOW.md` names a Project with Status and a Sprint field, with
 `gh` signed in to an account with Projects: Read and write.
 
-1. `node .wow/scripts/status.ts <n> Ready --iteration "<this sprint's title>"` on an issue in Backlog.
+1. `node .wow/scripts/status.ts <n> Ready --sprint "<this sprint's title>"` on an issue in Backlog.
    The board's This sprint view shows it under Ready.
 2. `node .wow/scripts/status.ts <n> "In progress"`, then `node .wow/scripts/status.ts <n> Ready`. The
    second says it isn't moved back.
-3. `node .wow/scripts/status.ts <n> Ready --no-iteration`. It leaves the This sprint view and shows in
+3. `node .wow/scripts/status.ts <n> Ready --no-sprint`. It leaves the This sprint view and shows in
    the Ready view.
 4. Set another issue of the sprint back to Backlog on the board, then
    `node .agents/skills/sprint/plan.ts`. It's named with the command that sets it Ready.
-5. `node .wow/scripts/iteration.ts <n> --current` on an issue in Backlog. It shows on the This sprint
+5. `node .wow/scripts/sprint.ts <n> --current` on an issue in Backlog. It shows on the This sprint
    board, still under Backlog.
-6. `node .wow/scripts/iteration.ts --add 1`. It says what each iteration holds, adds the one after the
-   last, and says every iteration and item was kept; the Project's settings show the new one.
+6. `node .wow/scripts/sprint.ts --add 1`. It says what each sprint holds, adds the one after the
+   last, and says every sprint and item was kept; the Project's settings show the new one.
 
 ## A stage ends
 
@@ -106,7 +106,7 @@ setup, does the few steps it leaves by hand, and runs it again after a later syn
 | 0 | An organisation admin | Makes the team's Project, empty, as `adoption`'s github.md says, and names it in `WOW.md`'s `project:` | `AC.8.1.10` |
 | 1 | An organisation admin | Runs the setup with a token that may not read the organisation's issue fields; it stops before anything is made, naming the permission | `AC.7.1.1`, `AC.7.1.10` |
 | 2 | An organisation admin | Runs it with the right token; the labels, `team:` labels, epics' label, autolinks and ruleset are made, and a missing issue field is named with where it's added | `AC.7.1.2`, `AC.7.1.3`, `AC.7.1.4`, `AC.7.1.5`, `AC.7.1.6`, `AC.7.1.7`, `AC.7.1.8` |
-| 3 | An organisation admin | Sees the Project's Iteration field, Priority, Status options and views made, and the workflows it leaves by hand named with their pages | `AC.8.1.1`, `AC.8.1.2`, `AC.8.1.3`, `AC.8.1.6`, `AC.8.1.7`, `AC.2.1.7` |
+| 3 | An organisation admin | Sees the Project's Sprint field, Priority, Status options and views made, and the workflows it leaves by hand named with their pages | `AC.8.1.1`, `AC.8.1.2`, `AC.8.1.3`, `AC.8.1.6`, `AC.8.1.7`, `AC.2.1.7` |
 | 4 | An organisation admin | Without the repository's Administration permission, sees the autolink and ruleset refused with the permission named, the rest still made, and the setup failing at its end | `AC.7.1.9` |
 | 5 | An organisation admin | Regroups a view by hand, then runs the setup again; nothing is made twice, and the regrouped view is named as differing from wow's, not changed | `AC.8.1.4`, `AC.7.1.4` |
 | 6 | An organisation admin | Prints `project.ts`'s views; they're what the setup made, and `project.md` says what each is for | `AC.8.1.5` |

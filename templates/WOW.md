@@ -5,12 +5,12 @@ repo: <owner>/<name>                    # the issues' repository
 wow: digib/wow-core                     # the repository this one takes wow from: the core's, or
                                         # your organisation's own wow repository; a lesson goes
                                         # to whichever owns its file (.wow/scripts/lesson.ts)
-project: <owner>/<number>               # the GitHub Project with the Iteration field; removed where
+project: <owner>/<number>               # the GitHub Project with the Sprint field; removed where
                                         # the project plans by milestone, with no Project
 sprint:                                 # its length and days (`sprint` skill): a week from
                                         # Monday is wow's recommendation, a short loop for a team
                                         # working with agents
-  length: 1 week                        # or 2 weeks; the Project's Iteration field is made to it
+  length: 1 week                        # or 2 weeks; the Project's Sprint field is made to it
   starts: Monday                        # the weekday of its first day
   issue: "Week <n>: planning, review and retro"
                                         # the sprint's issue's title, <n> its ISO week; on

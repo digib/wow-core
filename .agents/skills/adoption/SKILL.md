@@ -28,7 +28,7 @@ commands below run from a clone of wow, with the project cloned beside it.
 
 `WOW.md` has two parts:
 
-- **Settings**, in its front matter: the issues' repository, the Project, the iteration, the command a
+- **Settings**, in its front matter: the issues' repository, the Project, the sprint, the command a
   branch passes before its PR, CI, the languages, the changelog (Releases only, or a file too), `stack`,
   the technologies whose skills it takes too, `places`, where it works, and `skip`, the synced files the project keeps its own of
   and the skills it doesn't take. The skills read them instead of guessing.

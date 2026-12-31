@@ -112,10 +112,10 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
    branch from `main` as the `git` skill says:
    `git switch main && git pull && git switch -c GH-<n>-short-description`; an analysis branches
    only once it changes a file (`analysis`). Then its Status is In progress
-   (`status.ts <n> "In progress"`): the board shows what's taken. An issue in no iteration joins the
+   (`status.ts <n> "In progress"`): the board shows what's taken. An issue in no sprint joins the
    current sprint with it, as `status.ts` says, and the sprint's issue records it as taken outside the
    plan; one in a later sprint stays there until the product owner agrees to move it (`issues`,
-   project.md, The iteration).
+   project.md, The sprint).
 6. Read the code the issue names before planning: a second use of something it has is shared, not
    copied (`principles` skill).
 7. **Before building something that keeps data or adds a role,** weigh what it costs once it runs
@@ -234,7 +234,7 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
    across sessions. Tick the issue on its epic's checklist; give each issue opened in the session a type, a milestone only if
    it serves that milestone's goal, otherwise none for the grooming to place (`issues`, Milestone), labels, an assignee only if someone starts it now, and the Priority the product owner gave, asked for with one
    proposed when they haven't (`node .wow/scripts/issue-field.ts <n> Priority <option>`, who decided and when on the issue,
-   `issues`, Types and fields); this sprint's iteration only if the team put it in this sprint.
+   `issues`, Types and fields); this sprint only if the team put it there.
 6. **Once the PR is merged,** delete its branch, locally and on GitHub (`git`, After the
    merge), in the same session that hears it's merged. The merge is checked by the command there,
    which fails unless the PR has merged, not taken from being told. Then, where the sprint's plan is a

@@ -1,6 +1,6 @@
 ---
 name: issues
-description: Issues, labels, milestones and the Project on GitHub - what each piece is for, searching before creating an issue, its structure and checklist, epics and sub-issues, types, Priority and Target date, the needs labels and whose move each is, milestones as stages, naming people by login, citing another repository's issue, the Project's Status, iteration and order. Use when creating, updating or closing an issue, setting its type, labels, milestone, Priority, Target date or iteration, naming a person or citing another repository's issue in a record, or setting up the Project.
+description: Issues, labels, milestones and the Project on GitHub - what each piece is for, searching before creating an issue, its structure and checklist, epics and sub-issues, types, Priority and Target date, the needs labels and whose move each is, milestones as stages, naming people by login, citing another repository's issue, the Project's Status, sprint and order. Use when creating, updating or closing an issue, setting its type, labels, milestone, Priority, Target date or sprint, naming a person or citing another repository's issue in a record, or setting up the Project.
 ---
 
 # Issues and the Project
@@ -27,7 +27,7 @@ wow's words are defined in its [glossary](../documentation/references/glossary.m
 | **Type** | What kind of work: the organisation's issue types | Bug, Feature, Task |
 | **Issue fields** | The organisation's fields on every issue: Priority, Target date | Urgent; 2026-12-15 |
 | **Milestone** | A stage of the product, with a goal: what has to be true when it closes | "Beta", "1.0.0" |
-| **Iteration** | A sprint in the Project's `Iteration` field | "Week 45" |
+| **Sprint** | The sprint it's planned for, in the Project's `Sprint` field | "Week 45" |
 | **Project** | The board and views across issues, with fields of its own | "This sprint", "Backlog", "Roadmap" |
 
 ## Issues
@@ -117,7 +117,7 @@ every issue, in issue search and in every Project view, and readable by agents.
 
   | Priority | Means |
   | --- | --- |
-  | `Urgent` | Interrupts the sprint: it goes into the current iteration at once, and something else leaves it. A production bug, a deadline about to be missed |
+  | `Urgent` | Interrupts the sprint: it goes into the current sprint at once, and something else leaves it. A production bug, a deadline about to be missed |
   | `High` | First in the next planning |
   | `Medium` | The usual |
   | `Low` | When there's room |
@@ -125,8 +125,8 @@ every issue, in issue search and in every Project view, and readable by agents.
   The field gives the level, the cards' position the sequence within it ([project.md](project.md)).
   More than a few `High` at once means none is: the product owner keeps them few.
 - **Target date:** only a real deadline from outside the team (the sponsor's, a legal one, an event),
-  set by whoever owns it. Not on everyday work: the iteration says when. The Roadmap shows it.
-- **Not used:** `Start date`, as the iteration says when work starts; `Effort`, as the technical lead's
+  set by whoever owns it. Not on everyday work: the sprint says when. The Roadmap shows it.
+- **Not used:** `Start date`, as the sprint says when work starts; `Effort`, as the technical lead's
   assessment is "fits a sprint, or split" (the Definition of Ready, `session`), not a size to add
   up.
 
@@ -216,16 +216,16 @@ One GitHub Project for the team, across its repositories. Its fields:
 - **Status:** `Backlog`, `Ready` (meets the Definition of Ready, `session`), `In progress`,
   `In review`, `Done`, each set by `status.ts` or the Project's workflows as
   [project.md](project.md) says (Who moves an issue's Status).
-- **Iteration:** a sprint, as `WOW.md`'s `sprint` sets it, titled by ISO week (`Week 45`) or number
+- **Sprint:** a sprint, as `WOW.md`'s `sprint` sets it, titled by ISO week (`Week 45`) or number
   (`Sprint 12`), set at the sprint's planning (`sprint` skill) and nowhere else, unless the team puts
-  an issue in this sprint. Milestones are stages, iterations sprints: an issue carries both ("Beta,
-  Week 45"); one with no iteration isn't this sprint's.
+  an issue in this sprint. A milestone is a stage, a sprint a week or two of it: an issue carries both ("Beta,
+  Week 45"); one with no sprint isn't this sprint's.
 - GitHub's own: type, Priority, Target date, milestone, labels, assignees, parent issue, sub-issues'
   progress, linked PRs.
 
 **The order is Priority, then the cards' position:** the team takes from the top, `Urgent` first. Its
 views and how they keep that order, its workflows and Insights, and the commands that set an issue's
-iteration (`status.ts` with Ready, `iteration.ts` alone) and add the next iterations are in
+sprint (`status.ts` with Ready, `sprint.ts` alone) and add the next sprints are in
 [project.md](project.md), read when setting a Project up or planning a sprint.
 
 ### Setting Priority

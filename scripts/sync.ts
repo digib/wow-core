@@ -323,7 +323,8 @@ function untakeable(target: string, skips: string[]): string | undefined {
  * times: .github/scripts/ before digib/wow#112, four core skills renamed before the first public release (digib/wow#420,
  * digib/wow#427), the week's skill and form named for the sprint (digib/wow#439), and git-workflow, which became git
  * when the tracker's half left it for a new skill, issues (digib/wow#428): that one is new, to weigh; and the last
- * two skills named with two words, before the release (digib/wow#447, digib/wow#466); and the gate, named after no agent (digib/wow#402) */
+ * two skills named with two words, before the release (digib/wow#447, digib/wow#466); the gate, named after no agent (digib/wow#402);
+ * and the script named for the sprint, as the Project's field is (digib/wow-core#134) */
 const MOVED: [string, string][] = [
   ['.github/scripts/', '.wow/scripts/'],
   ['.agents/skills/core-principles/', '.agents/skills/principles/'],
@@ -335,6 +336,7 @@ const MOVED: [string, string][] = [
   ['.agents/skills/git-workflow/', '.agents/skills/git/'],
   ['.agents/skills/dependency-upgrades/', '.agents/skills/upgrades/'],
   ['.agents/skills/data-ownership/', '.agents/skills/ownership/'],
+  ['.wow/scripts/iteration.ts', '.wow/scripts/sprint.ts'],
   [OLD_GATE, GATE],
 ];
 

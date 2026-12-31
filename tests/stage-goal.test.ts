@@ -1,6 +1,6 @@
 /**
  * @userStory Story 6: A stage's goal is written once
- * @covers AC.6.1.1 AC.6.1.2 AC.6.1.3 AC.6.2.1 AC.6.2.2 AC.6.2.3 AC.6.3.1 AC.6.3.2 AC.6.3.3
+ * @covers AC.6.1.1 AC.6.1.2 AC.6.1.3 AC.6.2.1 AC.6.2.2 AC.6.2.3 AC.6.3.1 AC.6.3.2 AC.6.3.3 AC.6.3.4
  */
 // A stage's goal is one sentence in its milestone, prepared by the product owner and the technical
 // lead and agreed by the sponsor; upkeep goes into the current milestone; the Roadmap shows open and recently closed issues
@@ -94,4 +94,11 @@ test("AC.6.3.3: the review reads a milestone's progress from its own counts", ()
   const review = sprint().match(/## The review.*?## The retro/)?.[0] ?? '';
   assert.match(review, /milestone's progress.*its own open and closed counts/);
   assert.doesNotMatch(review, /progress in one sentence, from the Roadmap view/);
+});
+
+test("AC.6.3.4: the review and the retro's record read what closed per sprint from the Project's Insights chart, never as a pace", () => {
+  const review = sprint().match(/## The review.*?## The retro/)?.[0] ?? '';
+  assert.match(review, /What closed per sprint.*Insights.*\(`issues`, `project\.md`\)/);
+  const record = readFileSync(join(wow, '.agents/skills/sprint/retro.md'), 'utf8').replace(/\s+/g, ' ').match(/## The record.*?## The checks a sync brought/)?.[0] ?? '';
+  assert.match(record, /Insights' chart.*why.*never a pace/);
 });

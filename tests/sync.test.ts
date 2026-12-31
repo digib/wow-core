@@ -695,6 +695,22 @@ test("the week's skill and form, synced before digib/wow#439, are taken as the s
   for (const gone of ['.agents/skills/sprint', '.github/ISSUE_TEMPLATE/sprint.yml']) assert.ok(!existsSync(join(q, gone)), `${gone} synced, though skipped by its old path`);
 });
 
+test('iteration.ts, synced before the script was named for the sprint (digib/wow-core#134), is taken as sprint.ts, its old copy named as gone', () => {
+  const p = emptyProject();
+  sync(p);
+  const lock = join(p, '.wow/version');
+  renameSync(join(p, '.wow/scripts/sprint.ts'), join(p, '.wow/scripts/iteration.ts'));
+  writeFileSync(lock, readFileSync(lock, 'utf8').replace('  .wow/scripts/sprint.ts', '  .wow/scripts/iteration.ts'));
+
+  const check = sync(p, '--check');
+  assert.equal(check.status, 1, check.out);
+  assert.doesNotMatch(check.out, /^(new|edited) /m);
+  assert.match(check.out, /^behind {4}\.wow\/scripts\/sprint\.ts$/m);
+  assert.match(check.out, /^gone {6}\.wow\/scripts\/iteration\.ts: wow no longer ships it/m);
+  // No other synced script is carried with it
+  assert.equal(check.out.match(/^(behind|gone) /gm)?.length, 2, check.out);
+});
+
 test('git-workflow, synced before it split (digib/wow#428), is checked as git, issues new, to weigh; a skip of it keeps both out', () => {
   const p = emptyProject();
   sync(p);
