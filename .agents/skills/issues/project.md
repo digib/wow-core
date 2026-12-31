@@ -3,7 +3,8 @@
 Beside `issues`'s `SKILL.md`, which says what the Project's fields are and that the order is
 Priority, then the cards' position. This file is for setting a Project up (`adoption` skill) and for
 the sprint's planning (`sprint` skill): its views, how they keep the order, who moves an issue's
-Status, its workflows and Insights, and the command that sets an issue's Status and iteration.
+Status, its workflows and Insights, and the commands that set an issue's Status and iteration and add
+the Project's next iterations.
 
 ## Its views
 
@@ -161,3 +162,34 @@ set with Ready, by its title, in one step (`status.ts <n> Ready --iteration "<ti
 field is the Project's one field of the iteration type, whatever it's named; a Project with two is
 refused by `status.ts` and `plan.ts` alike, since which is the sprint can't be told; taking an issue
 there sets its Status alone, and says so.
+
+**The iteration alone,** its Status left as it is, is `iteration.ts`'s: an issue the plan takes in
+before its session has checked it's ready, or one moved between sprints once the product owner agrees.
+
+```bash
+node .wow/scripts/iteration.ts <n> "Week 45"   # into that iteration, by its title
+node .wow/scripts/iteration.ts <n> --current   # into the one holding today
+node .wow/scripts/iteration.ts <n> --none      # out of its iteration
+node .wow/scripts/iteration.ts --add           # the Project's next four iterations; --add 6 for six
+```
+
+A title the field lacks is refused, listing those it has, as is `--current` where no iteration holds
+today.
+
+**Iterations are added by `iteration.ts --add`,** before a planning needs them (`sprint`'s
+`preparing.md`), never by a session's own call to GitHub: `updateProjectV2Field` replaces the field's
+whole list, so an iteration that isn't sent back with its `id`, a completed one too, is made again or
+dropped, and its issues lose their iteration. The script sends every one back with its id, says what
+each held before it writes, and afterwards checks every iteration by its id and every item to be in
+the same one, the archived ones too, failing with each that isn't (digib/wow-core#15).
+
+- **The new ones follow the field, not `WOW.md`:** after its last iteration, with that one's length,
+  since a Project's repositories share the one field. A `WOW.md` whose sprint length differs is said.
+- **Their titles follow the last one's:** `Week <n>` by ISO week for a week's sprint (some years have a
+  Week 53), `Sprint <n>` by the next number. A last title of neither kind is refused, and its
+  iterations are added in the Project's settings.
+- **Where no iteration holds today,** the sprint holding it comes first: before a new Project's first
+  one, which starts on the next first day, or after a field that lapsed, whose weeks nobody planned
+  aren't made. A break left between two iterations stays, and so does a new Project's first numbered
+  sprint: none is numbered before `Sprint 1`, so the days before it are added in the Project's
+  settings, as the script says.

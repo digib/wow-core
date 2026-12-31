@@ -225,7 +225,8 @@ One GitHub Project for the team, across its repositories. Its fields:
 
 **The order is Priority, then the cards' position:** the team takes from the top, `Urgent` first. Its
 views and how they keep that order, its workflows and Insights, and the commands that set an issue's
-iteration are in [project.md](project.md), read when setting a Project up or planning a sprint.
+iteration (`status.ts` with Ready, `iteration.ts` alone) and add the next iterations are in
+[project.md](project.md), read when setting a Project up or planning a sprint.
 
 ### Setting Priority
 

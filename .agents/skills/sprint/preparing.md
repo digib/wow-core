@@ -7,6 +7,13 @@ steps, and the technical lead checks it.
 1. **Last sprint's iteration:** what closed and what didn't, each with why (blocked, grew, bumped), from
    the Project: its items whose `Iteration` is last sprint's (`issues`'s `project.md` on reading it).
    Read from the record, never asked of people (`principles`, What the record shows, nobody reports).
+
+   **The coming sprint's iteration** is on the Project before the planning sets it: where the field has
+   none for it, `node .wow/scripts/iteration.ts --add` adds the next four, keeping those there and
+   their issues. Never a step left to do by hand in the Project's settings, nor a session's own call
+   to GitHub (`issues`'s `project.md`, The iteration, says why).
+   An issue's iteration alone, its Status left as it is, is `iteration.ts <n> "<title>"`; with Ready,
+   `status.ts` (`SKILL.md`, Planning 4).
 2. **Grooming**, fixing what's plain bookkeeping and commenting on each issue changed. Where the
    product's repositories plan on one Project, each command below runs once for each repository
    `node .wow/scripts/repos.ts` prints: `gh issue list` with `-R <owner>/<name>`, `gh api` with it in

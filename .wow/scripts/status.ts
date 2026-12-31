@@ -11,7 +11,8 @@
 // An issue taken (In progress or In review) with no iteration is put in the current one, so the sprint's
 // view shows it; one in a later iteration is left there and said, since moving it changes the plan (digib/wow-core#223).
 // The iteration field is the Project's one field of that type, whatever it's named (iterationField,
-// which plan.ts shares). It reads before it writes, and writes nothing already so.
+// which plan.ts shares). It reads before it writes, and writes nothing already so. The iteration alone,
+// its Status left as it is, is iteration.ts's, which goes through set() here.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { parse, projectOf } from './front-matter.ts';
@@ -96,9 +97,15 @@ const quoted = (names: string[]) => names.map((name) => `"${name}"`).join(', ');
 
 const NONE = "No Project: WOW.md names none (project:), so there's no Status to set.";
 
-interface Wanted { status: string; iteration?: string | null }
+/** What's asked: a Status, or none to leave it; an iteration by its title, CURRENT for the one holding
+ * today, null for none */
+export const CURRENT = Symbol('the current iteration');
+export interface Wanted { status?: string; iteration?: string | typeof CURRENT | null }
+/** How iterations are added, said where one is missing */
+export const ADD = 'add the next with node .wow/scripts/iteration.ts --add';
 
-/** Sets an issue's Status, and its iteration where wanted (null: none), and says what it did, a line each */
+/** Sets an issue's Status where one is wanted, and its iteration where wanted (null: none), and says
+ * what it did, a line each */
 export function set(repo: string, issue: string, wowMd: string, wanted: Wanted): string[] {
   const where = projectOf('', undefined, wowMd);
   if (!where) return [NONE];
@@ -109,24 +116,30 @@ export function set(repo: string, issue: string, wowMd: string, wanted: Wanted):
 
   // By its exact name, as plan.ts reads it (fieldValueByName)
   const statusField = fields.find((f) => f.__typename === 'ProjectV2SingleSelectField' && f.name === 'Status');
-  if (!statusField) throw new Refused(`${name} has no Status field (issues, project.md).`);
-  const options = statusField.options ?? [];
-  const option = options.find((o) => same(o.name, wanted.status));
-  if (!option) throw new Refused(`Status has no option "${wanted.status}". It has: ${quoted(options.map((o) => o.name))}.`);
-  const missing = lacks(options.map((o) => o.name));
-  if (missing.length) console.error(`${name}'s Status has no ${quoted(missing)}: they aren't guarded; rename the Project's options to wow's (adoption, github.md)`);
-  if (same(option.name, 'Done')) throw new Refused(`Done is set by the Project's workflows, when the issue closes or its PR merges (issues, project.md).`);
+  let option: { id: string; name: string } | undefined;
+  if (wanted.status !== undefined) {
+    if (!statusField) throw new Refused(`${name} has no Status field (issues, project.md).`);
+    const options = statusField.options ?? [];
+    option = options.find((o) => same(o.name, wanted.status!));
+    if (!option) throw new Refused(`Status has no option "${wanted.status}". It has: ${quoted(options.map((o) => o.name))}.`);
+    const missing = lacks(options.map((o) => o.name));
+    if (missing.length) console.error(`${name}'s Status has no ${quoted(missing)}: they aren't guarded; rename the Project's options to wow's (adoption, github.md)`);
+    if (same(option.name, 'Done')) throw new Refused(`Done is set by the Project's workflows, when the issue closes or its PR merges (issues, project.md).`);
+  }
 
   // Taken: put in the current sprint where it's in none, so the sprint's view shows it
-  const taking = wanted.iteration === undefined && ['In progress', 'In review'].some((s) => same(s, option.name));
+  const taking = option !== undefined && wanted.iteration === undefined && ['In progress', 'In review'].some((s) => same(s, option!.name));
   // Two iteration fields refuse a move of the iteration, never a take: its Status is still set
   const several = taking && fields.filter((f) => f.__typename === 'ProjectV2IterationField').length > 1;
   const itField = wanted.iteration === undefined && (!taking || several) ? undefined : iterationField(fields, name);
   if (wanted.iteration !== undefined && !itField) throw new Refused(`${name} has no iteration field (issues, project.md).`);
   const iterations = itField?.configuration?.iterations ?? [];
-  const iteration = typeof wanted.iteration === 'string' ? iterations.find((i) => same(i.title, wanted.iteration as string)) : undefined;
-  if (typeof wanted.iteration === 'string' && !iteration) {
-    throw new Refused(`${itField!.name} has no iteration "${wanted.iteration}". It has: ${quoted(iterations.map((i) => i.title))}.`);
+  const today = new Date().toLocaleDateString('sv');
+  const iteration = typeof wanted.iteration === 'string' ? iterations.find((i) => same(i.title, wanted.iteration as string))
+    : wanted.iteration === CURRENT ? iterations.find((i) => current(i, today)) : undefined;
+  if (wanted.iteration !== undefined && wanted.iteration !== null && !iteration) {
+    const lacking = wanted.iteration === CURRENT ? `no iteration holding today (${today})` : `no iteration "${wanted.iteration as string}"`;
+    throw new Refused(`${itField!.name} has ${lacking}. It has: ${quoted(iterations.map((i) => i.title))}; ${ADD}.`);
   }
 
   const [owner, repoName] = repo.split('/');
@@ -142,9 +155,8 @@ export function set(repo: string, issue: string, wowMd: string, wanted: Wanted):
   const said: string[] = [];
   const at = (s?: string) => ORDER.findIndex((o) => same(o, s ?? ''));
   // Leaving a sprint may move an issue back, but never out of Done, which only reopening undoes
-  const back = was !== undefined && at(was) >= 0 && at(option.name) >= 0 && at(option.name) < at(was) && (wanted.iteration !== null || same(was, 'Done'));
-  const setStatus = !back && !(was && same(was, option.name));
-  const today = new Date().toLocaleDateString('sv');
+  const back = option !== undefined && was !== undefined && at(was) >= 0 && at(option.name) >= 0 && at(option.name) < at(was) && (wanted.iteration !== null || same(was, 'Done'));
+  const setStatus = option !== undefined && !back && !(was && same(was, option.name));
   // Whether the Status moved or not, a taken issue joins the sprint, unless it's Done
   const open = taking && !(was && same(was, 'Done'));
   const now = open ? iterations.find((i) => current(i, today)) : undefined;
@@ -158,11 +170,11 @@ export function set(repo: string, issue: string, wowMd: string, wanted: Wanted):
       .addProjectV2ItemById.item.id;
     said.push(`#${issue} added to ${name}`);
   }
-  if (back) said.push(`#${issue} Status: ${was}, not moved back to ${option.name} (it moves only forward; --no-iteration takes an issue out of a sprint)`);
+  if (!option) { /* its Status is left as it is */ } else if (back) said.push(`#${issue} Status: ${was}, not moved back to ${option.name} (it moves only forward; --no-iteration takes an issue out of a sprint)`);
   else if (!setStatus) said.push(`#${issue} Status: already ${option.name}`);
   else {
     graphql(`mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,value:{singleSelectOptionId:$o}}){projectV2Item{id}}}`,
-      { p: project.id, i: itemId!, f: statusField.id!, o: option.id }, name, true);
+      { p: project.id, i: itemId!, f: statusField!.id!, o: option.id }, name, true);
     said.push(`#${issue} Status: ${option.name}${was ? ` (was ${was})` : ''}`);
   }
   if (wanted.iteration === null) {
@@ -185,7 +197,7 @@ export function set(repo: string, issue: string, wowMd: string, wanted: Wanted):
   else if (several) said.push(`#${issue}: ${name} has more than one iteration field, so its sprint isn't set (issues, project.md)`);
   else if (later) {
     said.push(`#${issue} ${itField!.name}: ${later.title}, a later sprint than ${now?.title ?? 'the current one'}: it moves only once the product owner agrees`
-      + (now ? ` (status.ts ${issue} "${option.name}" --iteration "${now.title}")` : ''));
+      + (now ? ` (status.ts ${issue} "${option!.name}" --iteration "${now.title}")` : ''));
   }
   return said;
 }
