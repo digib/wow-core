@@ -351,11 +351,17 @@ test("AC.8.1.12: asked to, the setup renames the field by its name alone, names 
 });
 
 test("AC.8.1.12: a rename that's refused writes nothing and fails the setup; one not needed says the field exists", () => {
-  const two = setup(answer({ fields: [...OLD_FIELDS, field(11, 'Quarter', 'ITERATION')] }));
+  const two = setup(answer({ fields: [...OLD_FIELDS, field(11, 'Quarter', 'ITERATION')], views: [] }));
   const r = two.run('--rename-sprint-field');
   assert.equal(r.status, 1);
   assert.match(r.err, /^--rename-sprint-field: the Project has more than one field of GitHub's iteration type/m);
   assert.equal(two.read('mutations'), '');
+  // Two such fields, neither named Sprint: the views that filter by it aren't made either, and that's said
+  assert.deepEqual(two.read('views').trim().split('\n').map((line) => JSON.parse(line).name), ['To assess', 'Waiting on me', 'Roadmap', 'Epics']);
+  assert.match(r.out, /^example\/7 has more than one field of GitHub's iteration type \(Iteration, Quarter\), none named "Sprint": wow's views filter by sprint:, so they aren't made or compared until one is kept and named so \(issues, project\.md\)\.$/m);
+  // With one of the two named Sprint, the filters name a field that's there
+  const one = viewSteps(readProject(answer({ fields: [...WOW_FIELDS, field(11, 'Quarter', 'ITERATION')] })));
+  assert.deepEqual(one.lines, ["The Project's views are wow's"]);
   const named = setup(answer());
   const again = named.run('--rename-sprint-field');
   assert.equal(again.status, 0, again.err);

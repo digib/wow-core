@@ -253,17 +253,21 @@ function differences(there: ProjectView, wanted: View): string[] {
 
 /** The views to make on a Project, each with the body GitHub's REST views endpoint takes, and a line for
  * each of wow's that's there and differs, or can't be made: a view there is never changed (AC.8.1.4).
- * Where the sprints' field isn't named Sprint, the views whose filter names it are neither made nor
- * compared, and one line says why: such a filter shows the wrong issues (AC.8.1.11) */
+ * Where no field of GitHub's iteration type is named Sprint, one with another name or several, the
+ * views whose filter names it are neither made nor compared, and one line says why: such a filter
+ * shows the wrong issues (AC.8.1.11) */
 export function viewSteps(project: Project, views = VIEWS, name = 'The Project'): { make: { name: string; body: Record<string, unknown> }[]; lines: string[] } {
   const field = (name: string) => project.fields.find((f) => same(f.name, name));
   const make: { name: string; body: Record<string, unknown> }[] = [];
   const lines: string[] = [];
   const sprints = project.fields.filter((f) => f.dataType === 'ITERATION');
-  const other = sprints.length === 1 && !same(sprints[0].name, SPRINT) ? sprints[0].name : undefined;
-  if (other !== undefined) lines.push(otherName(name, other));
+  const unnamed = sprints.length > 0 && !sprints.some((f) => same(f.name, SPRINT));
+  if (unnamed) {
+    lines.push(sprints.length === 1 ? otherName(name, sprints[0].name)
+      : `${name} has more than one field of GitHub's iteration type (${sprints.map((f) => f.name).join(', ')}), none named "${SPRINT}": wow's views filter by sprint:, so they aren't made or compared until one is kept and named so (issues, project.md).`);
+  }
   for (const view of views) {
-    if (other !== undefined && bySprint(view.filter)) continue;
+    if (unnamed && bySprint(view.filter)) continue;
     const there = project.views.find((v) => same(v.name, view.name));
     if (there) {
       const differs = differences(there, view);
@@ -412,7 +416,7 @@ function setupProject(where: { owner: string; number: string }, sprint: ReturnTy
     for (const line of staleFilters(project.views, was)) say(line);
   });
   if (sprintFields.some((f) => same(f.name, SPRINT))) say(`The Project's ${SPRINT} field exists`);
-  else if (sprintFields.length) { /* another name: the views' line says it */ } else step(() => {
+  else if (sprintFields.length) { /* another name, or several: the views' line says it */ } else step(() => {
     const sprints = firstSprints(sprint);
     mutate('mutation($projectId:ID!,$config:ProjectV2IterationFieldConfigurationInput!){createProjectV2Field(input:{projectId:$projectId,dataType:ITERATION,name:"Sprint",iterationConfiguration:$config}){projectV2Field{... on ProjectV2IterationField{databaseId name}}}}',
       { projectId: project.id, config: { startDate: sprints[0].startDate, duration: sprint.days, iterations: sprints } });
