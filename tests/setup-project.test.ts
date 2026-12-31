@@ -378,3 +378,11 @@ test("AC.8.1.12: a rename that's refused writes nothing and fails the setup; one
   assert.equal(named.read('mutations'), '');
   assert.match(again.out, /^The Project's Sprint field exists$/m);
 });
+
+test("AC.8.1.12: asked to rename where there's no Project, the setup says so and fails", () => {
+  const { run } = setup(answer(), '---\nrepo: example/events\n---\n');
+  assert.equal(run().status, 0);
+  const r = run('--rename-sprint-field');
+  assert.equal(r.status, 1);
+  assert.match(r.err, /^--rename-sprint-field: there's no Project whose field to rename: give its number, or name it in the WOW\.md's project:$/m);
+});

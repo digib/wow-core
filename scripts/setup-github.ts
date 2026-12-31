@@ -641,6 +641,10 @@ function main(): number | undefined {
 
   if (!project) {
     console.log("No Project: its step is skipped (no number given, and no project: in the WOW.md), as for a project planning by milestone");
+    if (args.rename) {
+      console.error(`${RENAME}: there's no Project whose field to rename: give its number, or name it in the WOW.md's project:`);
+      process.exitCode = 1;
+    }
     return;
   }
   // The Project's other repositories, each set up from its own checkout: named, never set up from here
