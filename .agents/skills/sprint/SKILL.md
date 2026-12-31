@@ -129,7 +129,7 @@ milestone created, or work moved between milestones, linking where it was decide
 ## Preparing the planning
 
 The technical lead's, before the sprint starts; an agent does most of it and the lead checks it. Its
-steps and their commands are in [preparing.md](preparing.md), read when preparing: last sprint's
+steps and their commands are in [preparing.md](preparing.md), read when preparing: last
 sprint, grooming (bookkeeping, what people said, security advisories), the candidates, the open
 decisions, draft assessments, wow's defaults and the companions waiting on wow, all of it on the
 sprint's issue.
