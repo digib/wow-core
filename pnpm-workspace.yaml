@@ -9,14 +9,17 @@ allowBuilds:
 # Only versions published at least a week ago (in minutes), for every package and sub-dependency:
 # time for a broken or compromised release to be found
 minimumReleaseAge: 10080
-# A security fix younger than that, by exact version, each removed once it's a week old
-minimumReleaseAgeExclude:
-  # GHSA-x786-6gw9-p85p (GH-96): Node's fix, released 17 December 2026; out once pnpm resolves it
-  # without this (from 25 December: the week counts from the end of its release day, UTC)
-  - node@26.15.1
 # Security fixes for a package only a dependency pulls in, each removed once that dependency's own
 # release has it
 overrides:
-  # GHSA-gg6h-894w-4m9c: markdownlint 0.42.0 pins 2.8.6; only the vulnerable versions are
-  # replaced, and it's out once pnpm why re2js shows one above them
-  're2js@<2.8.7': 2.8.7
+  # GHSA-238p-pmpm-9mq7 (GH-145): micromark-extension-math 3.1.0, under markdownlint, allows only
+  # 0.16; only the vulnerable versions are replaced, and it's out once pnpm why katex shows 0.18.2
+  # or later without this
+  'katex@<0.18.2': 0.18.2
+# A version younger than that, taken by the owner's decision, each removed once it's a week old
+minimumReleaseAgeExclude:
+  # pnpm 12.31.0 (GH-144), released 25 December 2026, and its platform binaries: a scoped name
+  # with a version takes a *, an unscoped one doesn't. Out once pnpm installs it without this
+  # (from 1 January 2027, 01:15 UTC: the week counts from the minute it was published)
+  - pnpm@12.31.0
+  - '@pnpm/exe.*@12.31.0'

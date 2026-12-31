@@ -1325,7 +1325,7 @@ function firstCommit(): void {
   git(p, 'add', '-A');
   const commit = run(p, 'git', ['-c', 'user.name=check', '-c', 'user.email=check@example.test', 'commit', '-qm', 'chore(GH-1): Take wow'], undefined, env);
   assert.equal(commit.status, 0, commit.out + commit.err);
-  for (const job of ['markdown', 'synced']) assert.match(commit.out + commit.err, new RegExp(`✔️ ${job}`), `pre-commit's ${job} didn't run`);
+  for (const job of ['markdown', 'synced']) assert.match(commit.out + commit.err, new RegExp(`✓ ${job}`), `pre-commit's ${job} didn't run`);
   // Quietly, though HEAD is unborn (digib/wow#352) and the project's package.json names no "type" (digib/wow#202)
   assert.doesNotMatch(commit.out + commit.err, /fatal:|MODULE_TYPELESS_PACKAGE_JSON/);
   assert.equal(git(p, 'status', '--porcelain'), '');
