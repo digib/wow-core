@@ -96,7 +96,7 @@ function main(): void {
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--snapshot') snapshot = true;
     else if (args[i] === '--sprint' && args[i + 1]) wanted = args[++i];
-    else if (args[i] in RENAMED) throw new Refused(`${renamed(args[i])}\n${USAGE}`);
+    else if (Object.hasOwn(RENAMED, args[i])) throw new Refused(`${renamed(args[i])}\n${USAGE}`);
     else throw new Refused(USAGE);
   }
   const wowMd = existsSync('WOW.md') ? readFileSync('WOW.md', 'utf8') : '';

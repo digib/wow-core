@@ -217,7 +217,7 @@ if (import.meta.main) {
       if (args[i] === '--repo' && value) repo = args[++i];
       else if (args[i] === '--sprint' && value && sprint === undefined) sprint = args[++i];
       else if (args[i] === '--no-sprint' && sprint === undefined) sprint = null;
-      else if (args[i] in RENAMED) throw new Refused(`${renamed(args[i])}\n${USAGE}`);
+      else if (Object.hasOwn(RENAMED, args[i])) throw new Refused(`${renamed(args[i])}\n${USAGE}`);
       else if (args[i].startsWith('--')) throw new Refused(USAGE);
       else rest.push(args[i]);
     }

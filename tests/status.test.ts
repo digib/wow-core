@@ -309,3 +309,10 @@ test('AC.2.2.11: refuses --iteration and --no-iteration, each naming the flag th
   assert.match(none.err, /^--no-iteration is now --no-sprint, as the Project's field is named Sprint\.\nUsage: status\.ts/);
   assert.equal(gh.calls(), '');
 });
+
+test('AC.2.2.11: a word every object has is not taken for a flag that was renamed', () => {
+  answers();
+  const r = status('12', 'Ready', 'toString');
+  assert.equal(r.status, 1);
+  assert.match(r.err, /^Usage: status\.ts/);
+});
