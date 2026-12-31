@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { VIEWS } from '../.wow/scripts/project.ts';
+import { bySprint, VIEWS } from '../.wow/scripts/project.ts';
 import { readProject, renameStep, staleFilters, statusOptions, viewSteps, workflowLines } from '../scripts/setup-github.ts';
 import { fakeGh, node, wow } from './helpers.ts';
 
@@ -331,6 +331,16 @@ test("AC.8.1.12: each view whose filter still says the old word is named, a proj
   const own = [view({ name: 'A', layout: 'table', filter: 'label:iteration reiteration:x' }), view({ name: 'B', layout: 'table', filter: 'status:Ready no:work-cycle' }), view({ name: 'C', layout: 'table' })];
   assert.deepEqual(staleFilters(readProject(answer({ views: own })).views, 'Iteration'), []);
   assert.deepEqual(staleFilters(readProject(answer({ views: own })).views, 'Work cycle').map((l) => l.slice(0, 8)), ['View "B"']);
+  // has: names a field as no: does, and a name may be quoted
+  const forms = ['has:iteration', '-has:iteration status:Ready', 'no:"iteration"', '"iteration":@current', 'status:Ready,iteration:"Week 7"'].map((filter, at) => view({ name: `V${at}`, layout: 'table', filter }));
+  assert.equal(staleFilters(readProject(answer({ views: forms })).views, 'Iteration').length, forms.length);
+  assert.equal(staleFilters(readProject(answer({ views: [view({ name: 'Q', layout: 'table', filter: 'no:"work cycle"' })] })).views, 'Work cycle').length, 1);
+});
+
+test("AC.8.1.11: a view filters by the sprint where its filter names the field, not where a label, free text or a longer name holds the word", () => {
+  assert.deepEqual(VIEWS.filter((v) => bySprint(v.filter)).map((v) => v.name), ['This sprint', 'Ready', 'Backlog']);
+  for (const filter of ['sprint:@current', '-sprint:"Week 7"', 'status:Ready no:sprint', 'has:sprint', 'Sprint:@next']) assert.ok(bySprint(filter), filter);
+  for (const filter of ['-label:sprint', 'sprint', 'sprint review', 'sprint-review:x', 'no:sprint-week', 'label:"needs: sprint"']) assert.ok(!bySprint(filter), filter);
 });
 
 test("AC.8.1.12: asked to, the setup renames the field by its name alone, names the stale filters and rewrites none", () => {

@@ -27,7 +27,7 @@ import { keysOf } from '../.wow/scripts/check-message.ts';
 import { ciOn, parse, projectOf } from '../.wow/scripts/front-matter.ts';
 import { tokenLacks, tokenRefused } from '../.wow/scripts/issue-field.ts';
 import { isoWeek, sprintOf } from '../.wow/scripts/sprint.ts';
-import { AUTO_ADD, AUTO_ADD_FILTER, autoAdd, bySprint, OFF, ORDER, otherName, SPRINT, type View, VIEWS, WORKFLOWS as NEEDED } from '../.wow/scripts/project.ts';
+import { AUTO_ADD, AUTO_ADD_FILTER, autoAdd, bySprint, filtersBy, OFF, ORDER, otherName, SPRINT, type View, VIEWS, WORKFLOWS as NEEDED } from '../.wow/scripts/project.ts';
 import { repos as listed, sameProject } from '../.wow/scripts/repos.ts';
 import { gh as projectGh, lacks } from '../.wow/scripts/status.ts';
 
@@ -229,13 +229,11 @@ export function renameStep(project: Project): { field?: Field; was?: string; ref
 }
 
 /** A line for each view, a project's own too, whose filter still names the field by the name it had:
- * none is rewritten (AC.8.1.4), and until one is, <name>:@current finds nothing and no:<name> every item */
+ * as <name>:, no:<name> or has:<name> (project.ts's filtersBy); none is rewritten (AC.8.1.4), and until one is, <name>:@current finds nothing and no:<name> every item */
 export function staleFilters(views: ProjectView[], was: string): string[] {
   // A filter names a field in lower case, its spaces as hyphens
   const qualifier = was.trim().toLowerCase().replace(/\s+/g, '-');
-  const word = qualifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const names = new RegExp(`(^|[\\s,-])(no:${word}(?![\\w-])|${word}:)`, 'i');
-  return views.filter((v) => names.test(v.filter)).map((v) =>
+  return views.filter((v) => filtersBy(v.filter, was)).map((v) =>
     `View "${v.name}" still filters by ${qualifier}: ("${v.filter}"): write ${SPRINT.toLowerCase()}: in its place, in the Project's page; until then ${qualifier}:@current finds nothing and no:${qualifier} every item`);
 }
 
