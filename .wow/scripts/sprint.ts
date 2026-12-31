@@ -1,27 +1,28 @@
 #!/usr/bin/env node
-// An issue's iteration on the Project WOW.md's `project:` names, set alone, its Status left as it is, and
-// the Project's next iterations added (sprint, Planning and preparing.md; issues, project.md):
-//   node .wow/scripts/iteration.ts <n> "Week 53"     into that iteration, by its title
-//   node .wow/scripts/iteration.ts <n> --current     into the one holding today
-//   node .wow/scripts/iteration.ts <n> --none        out of its iteration
-//   node .wow/scripts/iteration.ts --add [count]     the next iterations, four where no count is given
+// An issue's sprint on the Project WOW.md's `project:` names, set alone, its Status left as it is, and
+// the Project's next sprints added (sprint, Planning and preparing.md; issues, project.md):
+//   node .wow/scripts/sprint.ts <n> "Week 53"     into that sprint, by its title
+//   node .wow/scripts/sprint.ts <n> --current     into the one holding today
+//   node .wow/scripts/sprint.ts <n> --none        out of its sprint
+//   node .wow/scripts/sprint.ts --add [count]     the next sprints, four where no count is given
 // On the current repository's issue, or another's with --repo <owner>/<name>; an issue not on the
 // Project yet is added to it. Setting one goes through status.ts's set(), which sets a Status and the
-// iteration in one step for a planning (status.ts <n> Ready --iteration "<title>").
-// --add follows the field, not WOW.md, since one Project is several repositories': the new iterations
+// sprint in one step for a planning (status.ts <n> Ready --sprint "<title>"). The field's sprints are
+// what GitHub's API calls its iterations, the word the code keeps where it reads or writes them.
+// --add follows the field, not WOW.md, since one Project is several repositories': the new sprints
 // come after the last one, with its length, titled as it is ("Week <n>" by ISO week, "Sprint <n>" by
-// the next number). Where no iteration holds today, the sprint holding it comes first: before a new
+// the next number). Where no sprint holds today, the one holding it comes first: before a new
 // Project's first one, or after a field that lapsed, whose weeks nobody planned aren't made; a break
-// between two iterations is left as it is. GitHub replaces the field's whole list (updateProjectV2Field),
-// so every iteration, the completed ones too, is sent back with its id: one sent without is made again,
-// and its items lose their iteration. What each iteration held is said before the write, and afterwards
-// every iteration is checked by its id, every new one to be there as sent, and every item to be in the
+// between two sprints is left as it is. GitHub replaces the field's whole list (updateProjectV2Field),
+// so every sprint, the completed ones too, is sent back with its id: one sent without is made again,
+// and its items lose their sprint. What each sprint held is said before the write, and afterwards
+// every sprint is checked by its id, every new one to be there as sent, and every item to be in the
 // same one (digib/wow-core#15).
 import { existsSync, readFileSync } from 'node:fs';
 import { parse, projectOf } from './front-matter.ts';
 import { CURRENT, current, gh, iterationField, plus, Refused, set, type Wanted } from './status.ts';
 
-const USAGE = 'Usage: iteration.ts <issue> (<title> | --current | --none) [--repo <owner>/<name>]\n       iteration.ts --add [count]';
+const USAGE = 'Usage: sprint.ts <issue> (<title> | --current | --none) [--repo <owner>/<name>]\n       sprint.ts --add [count]';
 
 /** The weekdays from Monday, the week's first day as ISO 8601 counts it, as the ISO weeks the titles use */
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -57,15 +58,15 @@ export interface Iteration { id?: string; title: string; startDate: string; dura
 /** Whole days from one day to another, each YYYY-MM-DD */
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
 
-/** The iterations to add to those there are, and what's said of them: the sprint holding today where
+/** The sprints to add to those there are, and what's said of them: the sprint holding today where
  * none does, then those after the last, on its cadence and titled as it is */
-export function next(existing: Iteration[], count: number, today: string, field = 'The iteration field'): { added: Iteration[]; said: string[] } {
-  if (!existing.length) throw new Refused(`${field} has no iteration to continue from: add its first in the Project's settings.`);
+export function next(existing: Iteration[], count: number, today: string, field = 'The Sprint field'): { added: Iteration[]; said: string[] } {
+  if (!existing.length) throw new Refused(`${field} has no sprint to continue from: add its first in the Project's settings.`);
   const last = existing.reduce((a, b) => (b.startDate > a.startDate ? b : a));
   const length = last.duration;
   const numbered = /^Sprint (\d+)$/.test(last.title);
   if (!numbered && !(/^Week \d+$/.test(last.title) && length === 7)) {
-    throw new Refused(`${field}'s last iteration is "${last.title}", ${length} days: neither a week titled "Week <n>" nor "Sprint <n>", so the next one's title can't be told; add them in the Project's settings.`);
+    throw new Refused(`${field}'s last sprint is "${last.title}", ${length} days: neither a week titled "Week <n>" nor "Sprint <n>", so the next one's title can't be told; add them in the Project's settings.`);
   }
   let number = Math.max(...existing.map((i) => Number(/^Sprint (\d+)$/.exec(i.title)?.[1] ?? 0)));
   const at = (slot: number): Iteration => {
@@ -79,9 +80,9 @@ export function next(existing: Iteration[], count: number, today: string, field 
   if (todays < 0 && !existing.some((i) => current(i, today))) {
     const start = plus(last.startDate, todays * length);
     const first = existing.reduce((a, b) => (b.startDate < a.startDate ? b : a));
-    if (first.startDate <= today) said.push(`${field}: no iteration holds today (${today}), a break between two that's left as it is`);
-    else if (numbered) said.push(`${field}: no iteration holds today (${today}), and none is numbered before "${first.title}": add it in the Project's settings`);
-    else if (plus(start, length) > first.startDate) said.push(`${field}: no iteration holds today (${today}), and one from ${start} would run into "${first.title}": add it in the Project's settings`);
+    if (first.startDate <= today) said.push(`${field}: no sprint holds today (${today}), a break between two that's left as it is`);
+    else if (numbered) said.push(`${field}: no sprint holds today (${today}), and none is numbered before "${first.title}": add it in the Project's settings`);
+    else if (plus(start, length) > first.startDate) said.push(`${field}: no sprint holds today (${today}), and one from ${start} would run into "${first.title}": add it in the Project's settings`);
     else added.push(at(todays));
   }
   if (todays > 1) said.push(`${field} lapsed after "${last.title}": the new ones start from the sprint holding today, and the ${todays - 1} before it that nobody planned ${todays === 2 ? "isn't" : "aren't"} made`);
@@ -101,8 +102,8 @@ const ITEMS = `query($owner:String!,$number:Int!,$after:String){repositoryOwner(
 const UPDATE = `mutation($fieldId:ID!,$config:ProjectV2IterationFieldConfigurationInput!){updateProjectV2Field(input:{fieldId:$fieldId,iterationConfiguration:$config}){
   projectV2Field{... on ProjectV2IterationField{configuration{iterations{id title startDate duration} completedIterations{id title startDate duration}}}}}}`;
 
-/** Each item on the Project that's in an iteration, the archived ones too: its name (#12, or owner/name#12 in another
- * repository; a draft by its id) and its iteration's id */
+/** Each item on the Project that's in a sprint, the archived ones too: its name (#12, or owner/name#12 in another
+ * repository; a draft by its id) and its sprint's id */
 function held(owner: string, number: string, fieldId: string, repo: string): Map<string, { name: string; iteration: string }> {
   const found = new Map<string, { name: string; iteration: string }>();
   let after: string | undefined;
@@ -122,9 +123,9 @@ function held(owner: string, number: string, fieldId: string, repo: string): Map
   return found;
 }
 
-const NONE = "No Project: WOW.md names none (project:), so there's no iteration to set.";
+const NONE = "No Project: WOW.md names none (project:), so there's no sprint to set.";
 
-/** Adds the Project's next iterations, saying each line as it's known, so what was held is said before
+/** Adds the Project's next sprints, saying each line as it's known, so what was held is said before
  * the write */
 export function add(wowMd: string, count: number, repo: string, say: (line: string) => void = console.log): void {
   const where = projectOf('', undefined, wowMd);
@@ -133,7 +134,7 @@ export function add(wowMd: string, count: number, repo: string, say: (line: stri
   const project = JSON.parse(gh(['api', 'graphql', '-f', `query=${FIELD}`, '-f', `owner=${where.owner}`, '-F', `number=${where.number}`], name)).data?.repositoryOwner?.projectV2;
   if (!project) throw new Refused(`${name}: GitHub has no such Project, or this account can't see it.`);
   const field = iterationField(project.fields.nodes as { id?: string; name?: string; __typename?: string }[], name);
-  if (!field) throw new Refused(`${name} has no iteration field: setup-github.ts makes it (issues, project.md).`);
+  if (!field) throw new Refused(`${name} has no Sprint field: setup-github.ts makes it (issues, project.md).`);
   const { iterations, completedIterations } = (field as { configuration: { iterations: Iteration[]; completedIterations: Iteration[] } }).configuration;
   const existing = [...completedIterations, ...iterations].sort((a, b) => a.startDate.localeCompare(b.startDate));
   const today = new Date().toLocaleDateString('sv');
@@ -142,7 +143,7 @@ export function add(wowMd: string, count: number, repo: string, say: (line: stri
   const length = added[0].duration;
   let agreed: number | undefined;
   try { agreed = sprintOf(wowMd).days; } catch { /* WOW.md's sprint settings are setup-github.ts's to refuse */ }
-  if (agreed !== undefined && agreed !== length) say(`WOW.md's sprint is ${agreed} days and ${field.name}'s last iteration ${length}: the field is followed, being the one the Project's repositories share`);
+  if (agreed !== undefined && agreed !== length) say(`WOW.md's sprint is ${agreed} days and ${field.name}'s last sprint ${length}: the field is followed, being the one the Project's repositories share`);
 
   const before = held(where.owner, where.number, field.id!, repo);
   for (const it of existing) {
@@ -168,9 +169,9 @@ export function add(wowMd: string, count: number, repo: string, say: (line: stri
   if (made.length) say(`${field.name}: added ${made.map((it) => `${it.title} (from ${it.startDate})`).join(', ')}`);
   lost.push(...added.filter((it) => !made.includes(it)).map((it) => `${it.title} (from ${it.startDate}) wasn't added as it was sent`));
   if (lost.length) {
-    throw new Refused(`${field.name} isn't as it was before the iterations were added; set each back (iteration.ts <n> "<title>"), from what's said above:\n${lost.join('\n')}`);
+    throw new Refused(`${field.name} isn't as it was before the sprints were added; set each back (sprint.ts <n> "<title>"), from what's said above:\n${lost.join('\n')}`);
   }
-  say(`${existing.length} iteration${existing.length === 1 ? '' : 's'} kept by id, ${before.size} item${before.size === 1 ? '' : 's'} still in the same one`);
+  say(`${existing.length} sprint${existing.length === 1 ? '' : 's'} kept by id, ${before.size} item${before.size === 1 ? '' : 's'} still in the same one`);
 }
 
 if (import.meta.main) {
@@ -186,7 +187,7 @@ if (import.meta.main) {
       else console.log(NONE);
     } else {
       let repo: string | undefined;
-      let iteration: Wanted['iteration'];
+      let iteration: Wanted['sprint'];
       const rest: string[] = [];
       for (let i = 0; i < args.length; i++) {
         if (args[i] === '--repo' && args[i + 1] !== undefined && !args[i + 1].startsWith('--')) repo = args[++i];
@@ -197,7 +198,7 @@ if (import.meta.main) {
       }
       if (iteration === undefined && rest.length === 2) iteration = rest.pop();
       if (rest.length !== 1 || iteration === undefined || !/^#?\d+$/.test(rest[0]) || (repo !== undefined && !/^[^/\s]+\/[^/\s]+$/.test(repo))) throw new Refused(USAGE);
-      console.log(projectOf('', undefined, wowMd) ? set(repo ?? own(), rest[0].replace(/^#/, ''), wowMd, { iteration }).join('\n') : NONE);
+      console.log(projectOf('', undefined, wowMd) ? set(repo ?? own(), rest[0].replace(/^#/, ''), wowMd, { sprint: iteration }).join('\n') : NONE);
     }
   } catch (error) {
     if (!(error instanceof Refused) && !(error instanceof Error && /WOW\.md's project/.test(error.message))) throw error;

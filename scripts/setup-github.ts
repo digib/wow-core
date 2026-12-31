@@ -2,7 +2,7 @@
 // Sets a repository up for the way of working (adoption skill): checks the organisation's issue types
 // and fields, makes the labels (type labels only where there are no issue types), labels the open
 // issues with sub-issues `epic`, makes a `team:` label for each role the WOW.md agreed
-// (and `needs: designer` with a designer), and makes its Project's Iteration field of the sprint's
+// (and `needs: designer` with a designer), and makes its Project's Sprint field of the sprint's
 // length, from its next first day (WOW.md's sprint), the organisation's Priority on it, wow's Status
 // options and views, and names the workflows wow needs that are off (#141); and for each tracker's key the autolink that
 // links it there (WOW.md's keys), and where WOW.md's ci is on, the ruleset requiring wow's check (wow-check.yml) on
@@ -26,8 +26,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { keysOf } from '../.wow/scripts/check-message.ts';
 import { ciOn, parse, projectOf } from '../.wow/scripts/front-matter.ts';
 import { tokenLacks, tokenRefused } from '../.wow/scripts/issue-field.ts';
-import { isoWeek, sprintOf } from '../.wow/scripts/iteration.ts';
-import { AUTO_ADD, AUTO_ADD_FILTER, autoAdd, OFF, ORDER, type View, VIEWS, WORKFLOWS as NEEDED } from '../.wow/scripts/project.ts';
+import { isoWeek, sprintOf } from '../.wow/scripts/sprint.ts';
+import { AUTO_ADD, AUTO_ADD_FILTER, autoAdd, bySprint, OFF, ORDER, otherName, SPRINT, type View, VIEWS, WORKFLOWS as NEEDED } from '../.wow/scripts/project.ts';
 import { repos as listed, sameProject } from '../.wow/scripts/repos.ts';
 import { gh as projectGh, lacks } from '../.wow/scripts/status.ts';
 
@@ -60,10 +60,10 @@ export function orgFieldId(owner: string, name: string): string {
   }
 }
 
-/** The Project's first four iterations: sprints from the next first day after today, as YYYY-MM-DD,
+/** The Project's first four sprints: those from the next first day after today, as YYYY-MM-DD,
  * a one-week sprint titled by the ISO week most of it falls in ("Week 45"), which is its fourth day's,
  * a longer one by its number ("Sprint 1") */
-export function iterations({ days, starts }: { days: number; starts: number }, today = new Date()) {
+export function firstSprints({ days, starts }: { days: number; starts: number }, today = new Date()) {
   const first = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
   const weekday = first.getUTCDay() || 7;
   first.setUTCDate(first.getUTCDate() + ((starts - weekday + 7) % 7 || 7));
@@ -93,12 +93,15 @@ export function teamLabels(wowMd: string): [name: string, description: string][]
 /** The arguments after the repository: a Project's number, a WOW.md file, both in that order, or neither.
  * Anything else is undefined: a placeholder where the number goes ("none"), before a file, is never
  * taken for one; alone, it's a file that isn't there */
-export function argsOf(rest: string[]): { number?: string; wowMdFile?: string } | undefined {
+export function argsOf(all: string[]): { number?: string; wowMdFile?: string; rename?: boolean } | undefined {
+  const rename = all.includes(RENAME);
+  const rest = all.filter((arg) => arg !== RENAME);
+  if (rest.some((arg) => arg.startsWith('--'))) return undefined;
   const [first, second, ...more] = rest;
   if (more.length) return undefined;
-  if (first === undefined) return {};
-  if (/^\d+$/.test(first)) return { number: first, wowMdFile: second };
-  return second === undefined ? { wowMdFile: first } : undefined;
+  if (first === undefined) return { rename };
+  if (/^\d+$/.test(first)) return { number: first, wowMdFile: second, rename };
+  return second === undefined ? { wowMdFile: first, rename } : undefined;
 }
 
 /** The repository's autolinks for its trackers' keys (WOW.md's keys, git's The issue's key), so GitHub links
@@ -209,6 +212,33 @@ export function readProject(answer: string): Project {
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
+/** The flag that renames the Project's field of GitHub's iteration type Sprint (digib/wow-core#134) */
+export const RENAME = '--rename-sprint-field';
+
+/** The field to rename Sprint, with the name it had, or why it's refused: read before anything is
+ * written. Nothing to do where it's named Sprint already (AC.8.1.12) */
+export function renameStep(project: Project): { field?: Field; was?: string; refused?: string } {
+  const sprints = project.fields.filter((f) => f.dataType === 'ITERATION');
+  if (!sprints.length) return {};
+  if (sprints.length > 1) return { refused: `${RENAME}: the Project has more than one field of GitHub's iteration type (${sprints.map((f) => f.name).join(', ')}), so which is the sprint can't be told; keep one (issues, project.md).` };
+  const [field] = sprints;
+  if (same(field.name, SPRINT)) return {};
+  const taken = project.fields.find((f) => f !== field && same(f.name, SPRINT));
+  if (taken) return { refused: `${RENAME}: the Project has another field named ${taken.name}, which isn't its sprints; rename or remove that one first, in the Project's settings.` };
+  return { field, was: field.name };
+}
+
+/** A line for each view, a project's own too, whose filter still names the field by the name it had:
+ * none is rewritten (AC.8.1.4), and until one is, <name>:@current finds nothing and no:<name> every item */
+export function staleFilters(views: ProjectView[], was: string): string[] {
+  // A filter names a field in lower case, its spaces as hyphens
+  const qualifier = was.trim().toLowerCase().replace(/\s+/g, '-');
+  const word = qualifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const names = new RegExp(`(^|[\\s,-])(no:${word}(?![\\w-])|${word}:)`, 'i');
+  return views.filter((v) => names.test(v.filter)).map((v) =>
+    `View "${v.name}" still filters by ${qualifier}: ("${v.filter}"): write ${SPRINT.toLowerCase()}: in its place, in the Project's page; until then ${qualifier}:@current finds nothing and no:${qualifier} every item`);
+}
+
 /** How a view that's there differs from wow's, a phrase each: its layout, filter, grouping, columns and sort */
 function differences(there: ProjectView, wanted: View): string[] {
   const named = (a?: string, b?: string) => (a ?? '').toLowerCase() === (b ?? '').toLowerCase();
@@ -222,12 +252,18 @@ function differences(there: ProjectView, wanted: View): string[] {
 }
 
 /** The views to make on a Project, each with the body GitHub's REST views endpoint takes, and a line for
- * each of wow's that's there and differs, or can't be made: a view there is never changed (AC.8.1.4) */
-export function viewSteps(project: Project, views = VIEWS): { make: { name: string; body: Record<string, unknown> }[]; lines: string[] } {
+ * each of wow's that's there and differs, or can't be made: a view there is never changed (AC.8.1.4).
+ * Where the sprints' field isn't named Sprint, the views whose filter names it are neither made nor
+ * compared, and one line says why: such a filter shows the wrong issues (AC.8.1.11) */
+export function viewSteps(project: Project, views = VIEWS, name = 'The Project'): { make: { name: string; body: Record<string, unknown> }[]; lines: string[] } {
   const field = (name: string) => project.fields.find((f) => same(f.name, name));
   const make: { name: string; body: Record<string, unknown> }[] = [];
   const lines: string[] = [];
+  const sprints = project.fields.filter((f) => f.dataType === 'ITERATION');
+  const other = sprints.length === 1 && !same(sprints[0].name, SPRINT) ? sprints[0].name : undefined;
+  if (other !== undefined) lines.push(otherName(name, other));
   for (const view of views) {
+    if (other !== undefined && bySprint(view.filter)) continue;
     const there = project.views.find((v) => same(v.name, view.name));
     if (there) {
       const differs = differences(there, view);
@@ -331,10 +367,10 @@ export function strayLine(repo: string, numbers: number[]): string {
   return `${numbers.length} open issue${numbers.length > 1 ? 's' : ''} of ${repo} not on the Project: ${shown}. Add each with node .wow/scripts/status.ts <n> Backlog, or in the Project's page, and check ${autoAdd(repo)} is on, filtered ${AUTO_ADD_FILTER} (adoption skill, github.md)`;
 }
 
-/** The Project's setup, a line said as each step is done: its Priority, Status's options, Iteration field,
+/** The Project's setup, a line said as each step is done: its Priority, Status's options, Sprint field,
  * views and workflows, read before anything is made. A refused read stops it; a refused change is said
  * with the permission it needs and the rest still done, and it answers false at its end (AC.8.1.9) */
-function setupProject(where: { owner: string; number: string }, sprint: ReturnType<typeof sprintOf>, repo: string, onIt: string[], say: (line: string) => void, warn: (line: string) => void): boolean {
+function setupProject(where: { owner: string; number: string }, sprint: ReturnType<typeof sprintOf>, repo: string, onIt: string[], rename: boolean, say: (line: string) => void, warn: (line: string) => void): boolean {
   let done = true;
   const step = (change: () => void) => { try { change(); } catch (error) { warn((error as Error).message); done = false; } };
   const name = `${where.owner}/${where.number}`;
@@ -363,17 +399,28 @@ function setupProject(where: { owner: string; number: string }, sprint: ReturnTy
     say(`The Project's Status options made wow's: ${options.map((o) => o.name).join(', ')}; check the Item closed and Pull request merged workflows still set Done (the Project's ⋯ → Workflows)`);
   });
 
-  // The Iteration field, the sprints (issues, project.md, The iteration)
-  if (project.fields.some((f) => f.dataType === 'ITERATION')) say("The Project's Iteration field exists");
-  else step(() => {
-    const sprints = iterations(sprint);
-    mutate('mutation($projectId:ID!,$config:ProjectV2IterationFieldConfigurationInput!){createProjectV2Field(input:{projectId:$projectId,dataType:ITERATION,name:"Iteration",iterationConfiguration:$config}){projectV2Field{... on ProjectV2IterationField{databaseId name}}}}',
+  // The Sprint field, the sprints (issues, project.md, The sprint)
+  const sprintFields = project.fields.filter((f) => f.dataType === 'ITERATION');
+  const renaming = rename ? renameStep(project) : {};
+  if (renaming.refused) { warn(renaming.refused); done = false; }
+  else if (renaming.field) step(() => {
+    const { field, was } = renaming as Required<typeof renaming>;
+    // Its name alone: the field's sprints and each item's are kept (tried on a Project, digib/wow-core#134)
+    mutate('mutation($fieldId:ID!,$name:String!){updateProjectV2Field(input:{fieldId:$fieldId,name:$name}){projectV2Field{... on ProjectV2FieldCommon{name}}}}', { fieldId: field.id, name: SPRINT });
+    field.name = SPRINT;
+    say(`The Project's "${was}" field renamed ${SPRINT}: its sprints and every item's are kept`);
+    for (const line of staleFilters(project.views, was)) say(line);
+  });
+  if (sprintFields.some((f) => same(f.name, SPRINT))) say(`The Project's ${SPRINT} field exists`);
+  else if (sprintFields.length) { /* another name: the views' line says it */ } else step(() => {
+    const sprints = firstSprints(sprint);
+    mutate('mutation($projectId:ID!,$config:ProjectV2IterationFieldConfigurationInput!){createProjectV2Field(input:{projectId:$projectId,dataType:ITERATION,name:"Sprint",iterationConfiguration:$config}){projectV2Field{... on ProjectV2IterationField{databaseId name}}}}',
       { projectId: project.id, config: { startDate: sprints[0].startDate, duration: sprint.days, iterations: sprints } });
-    say(`The Project's Iteration field created: four sprints of ${sprint.days / 7} week${sprint.days > 7 ? 's' : ''} from ${sprints[0].startDate}; add more before they run out: node .wow/scripts/iteration.ts --add`);
+    say(`The Project's ${SPRINT} field created: four sprints of ${sprint.days / 7} week${sprint.days > 7 ? 's' : ''} from ${sprints[0].startDate}; add more before they run out: node .wow/scripts/sprint.ts --add`);
   });
 
   // The views, made by REST, the only API that sets a view's grouping and columns (#141)
-  const { make, lines } = viewSteps(project);
+  const { make, lines } = viewSteps(project, VIEWS, name);
   const views = project.userId ? `users/${project.userId}` : `orgs/${where.owner}`;
   for (const { name: view, body } of make) step(() => {
     projectGh(['api', '-X', 'POST', `${views}/projectsV2/${where.number}/views`, '--input', '-'], name, true, undefined, JSON.stringify(body));
@@ -484,7 +531,7 @@ function main(): number | undefined {
   const [repo, ...rest] = process.argv.slice(2);
   const args = argsOf(rest);
   if (!repo?.includes('/') || !args) {
-    console.error('usage: setup-github.ts <owner>/<repo> [project number] [WOW.md file]');
+    console.error(`usage: setup-github.ts <owner>/<repo> [project number] [WOW.md file] [${RENAME}]`);
     return 2;
   }
   const wowMdFile = args.wowMdFile;
@@ -603,7 +650,7 @@ function main(): number | undefined {
   for (const line of found.lines) console.log(line);
   for (const line of found.unread) console.error(line);
   if (found.unread.length) process.exitCode = 1;
-  try { if (!setupProject(project, sprint, repo, found.onIt, (line) => console.log(line), (line) => console.error(line))) process.exitCode = 1; } catch (error) {
+  try { if (!setupProject(project, sprint, repo, found.onIt, args.rename === true, (line) => console.log(line), (line) => console.error(line))) process.exitCode = 1; } catch (error) {
     console.error((error as Error).message);
     process.exitCode = 1;
   }

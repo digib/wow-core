@@ -5,7 +5,7 @@ description: The team's sprint on GitHub - its length and days (WOW.md's sprint 
 
 # The sprint
 
-Iterations of a length the project sets, one week from Monday by default: four short meetings, about
+Sprints of a length the project sets, one week from Monday by default: four short meetings, about
 two hours a week in all for the whole team, a written check-in each working day, and everything else
 written on issues. The agent prepares and records; people decide. Every choice of what goes into the
 sprint, its order, and what a lesson changes goes to its decider, the role whose call it is, with a
@@ -39,7 +39,7 @@ wow's words are defined in its [glossary](../documentation/references/glossary.m
 - **`starts`:** the weekday its first day falls on, `Monday`.
 - **`issue`:** the sprint's issue's title, `Week <n>: planning, review and retro` as its form prefills, `<n>`
   its ISO week. A project on another length names its own (`Sprint <n>: …`, `<n>`
-  counted as the Project's `Iteration` field counts), and retitles an issue opened from the form by hand.
+  counted as the Project's `Sprint` field counts), and retitles an issue opened from the form by hand.
 - **`planning`, `refinement`, `review`, `retro`:** each meeting's day, said within the sprint, so it
   holds at any length: `first day`, `every Wednesday`, `last working day`, `after the review`, or a
   week of a longer sprint and its day (`week 2, Thursday`), or its own words. `none` drops one, with why under
@@ -104,13 +104,13 @@ when preparing; fill it in as each part happens, not at the end.
 one Project, each in its own repository (`adoption`'s `repos.md`):
 [sprint-issue.ts](sprint-issue.ts) says (`node .agents/skills/sprint/sprint-issue.ts`). It reads the
 open issues labelled `sprint` in every repository on the Project and matches each title to the
-iteration it starts with: the sprint's issue is the iteration holding today's, a later one's is being
+sprint it starts with: the sprint's issue is the sprint holding today's, a later one's is being
 prepared, and an earlier one's is named to close. Never the title's number or when it was opened, so
 Week 1 follows Week 53, and next week's, opened while preparing, never takes this week's check-ins.
-Two open for one iteration, or a title that starts with no iteration's, are refused, to be closed or
+Two open for one sprint, or a title that starts with no sprint's, are refused, to be closed or
 retitled. Where `WOW.md` names no Project, it's this repository's newest open one.
 
-**The plan is the Project's iteration:** each chosen issue's `Iteration`, in `issues`' order.
+**The plan is the Project's sprint:** each chosen issue's `Sprint`, in `issues`' order.
 [plan.ts](plan.ts) lists it in that order (`node .agents/skills/sprint/plan.ts`): what's open, taken
 or waiting, any still in Backlog or No Status with the command that sets it Ready, and the next to
 take. The issues of every repository on the Project are the plan's own, each named `owner/name#n`,
@@ -130,7 +130,7 @@ milestone created, or work moved between milestones, linking where it was decide
 
 The technical lead's, before the sprint starts; an agent does most of it and the lead checks it. Its
 steps and their commands are in [preparing.md](preparing.md), read when preparing: last sprint's
-iteration, grooming (bookkeeping, what people said, security advisories), the candidates, the open
+sprint, grooming (bookkeeping, what people said, security advisories), the candidates, the open
 decisions, draft assessments, wow's defaults and the companions waiting on wow, all of it on the
 sprint's issue.
 
@@ -147,12 +147,12 @@ sprint's issue.
    (decisions, review, check by hand), less when someone is away, with room for the unplanned
    (bugs, the sponsor's question). An unfinished issue isn't carried over by default: it competes
    with the rest.
-4. **Each chosen issue** gets this sprint's `Iteration` in the Project and Ready in the same step
-   (`node .wow/scripts/status.ts <n> Ready --iteration "<title>"`), so none shows as backlog while
+4. **Each chosen issue** gets this sprint in the Project's `Sprint` field and Ready in the same step
+   (`node .wow/scripts/status.ts <n> Ready --sprint "<title>"`), so none shows as backlog while
    it's planned, and the Priority the product owner gave it (`issues` skill, Setting Priority), in the
    meeting or recorded the same day;
    the sprint's issue gets the plan's snapshot as a comment (The sprint's issue;
-   `plan.ts --iteration <title>` before its first day). No assignee yet: an issue is taken by assigning it when its
+   `plan.ts --sprint <title>` before its first day). No assignee yet: an issue is taken by assigning it when its
    work starts (`session`, Starting). The plan names a person only where the issue needs them
    (the designer, the one who knows that code).
 5. **The open decisions:** each gets an owner and a deadline. Decisions made in the meeting go onto
@@ -201,13 +201,13 @@ developer's sprint doesn't churn:
 
 - **The plan is done early:** the next from Ready, in the product owner's order.
 - **An issue the product owner rates `High` or above arrives:** a bug, or a `needs: wow` one.
-- **`Urgent`:** into the current iteration, taken (assigned) the day it's set.
+- **`Urgent`:** into the current sprint, taken (assigned) the day it's set.
 
 Written, not a meeting: the technical lead drafts it on the sprint's issue as "Grooming (date)": what set
 it off, what comes in (each Ready), and, unless the plan was done, which planned issue leaves to make room. The
-product owner agrees it there. What comes in gets this sprint's `Iteration` and Ready in one step
-(`status.ts <n> Ready --iteration "<title>"`), taken from the pool like the rest; what leaves goes back
-to Ready, in no iteration (`status.ts <n> Ready --no-iteration`). An issue that isn't ready doesn't
+product owner agrees it there. What comes in gets this sprint and Ready in one step
+(`status.ts <n> Ready --sprint "<title>"`), taken from the pool like the rest; what leaves goes back
+to Ready, in no sprint (`status.ts <n> Ready --no-sprint`). An issue that isn't ready doesn't
 come in. Where the plan is a checklist, it's added or
 struck there. The developer reads it, not pulled in. Several
 in one sprint are a topic for the retro.

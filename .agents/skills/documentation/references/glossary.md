@@ -43,13 +43,12 @@ neighbours. A skill named in backticks (`session`) is the skill of that name.
 | analysis | An issue whose result is decisions, not a diff (`analysis` skill) | |
 | type | What kind of work an issue is: the organisation's issue types (Bug, Feature, Task) | A label |
 | Priority | An issue field the product owner sets: Urgent, High, Medium, Low | |
-| milestone | A stage of the product, with a goal: what has to be true when it closes, in one sentence in its description. It holds the work its goal needs and the upkeep done while it's current | An iteration |
+| milestone | A stage of the product, with a goal: what has to be true when it closes, in one sentence in its description. It holds the work its goal needs and the upkeep done while it's current | A sprint |
 | current milestone | The earlier of the two open milestones (by due date, else the first made): the stage the team works toward now, and where upkeep goes | The next milestone, whose goal is agreed but not yet worked |
 | upkeep | Keeping what already ships working: a shipped feature's bug, upgrades, security fixes, what the product runs on. It goes into the current milestone (`issues`, Milestone) | How the repository is worked (`milestone: none`); new work (a goal's) |
 | `milestone: none` | The label of an issue about how the repository is worked, serving no milestone; with no milestone and neither label, an issue isn't placed yet | A status |
 | `milestone: no goal yet` | The label of new work that ships, which no open milestone's goal fits: the list the next milestones are proposed from | A status, a priority; upkeep |
-| the Project | GitHub's board across issues, with its `Status` and `Iteration` fields and views | A project ([wow and a project](#wow-and-a-project)) |
-| iteration | A sprint, as the Project's `Iteration` field holds it | |
+| the Project | GitHub's board across issues, with its `Status` and `Sprint` fields and views | A project ([wow and a project](#wow-and-a-project)) |
 | `needs:` label | That an issue waits on someone's answer (`needs: product owner`) or on wow's change (`needs: wow`); whoever it waits on is assigned | A status: status is the Project's `Status` |
 | assessment | The technical lead's judgement that an issue fits a sprint (or its split) and what it depends on, on the issue | |
 | Definition of Ready | What an issue meets before its work starts (`session`, Starting) | |
@@ -60,7 +59,7 @@ neighbours. A skill named in backticks (`session`) is the skill of that name.
 
 | Term | What it is | Not, or told apart |
 | --- | --- | --- |
-| sprint | The project's iteration, one week from Monday by default (`WOW.md`'s `sprint:`): planning, check-ins, refinement, review and retro. Its plan is the candidates in order, judged, not counted | No story points, no velocity, no commitment beyond the plan; "week" is one length |
+| sprint | The project's cycle of work, one week from Monday by default (`WOW.md`'s `sprint:`): planning, check-ins, refinement, review and retro. The Project's `Sprint` field holds it. Its plan is the candidates in order, judged, not counted | "Iteration", GitHub's word for the field's type, kept only where its API is named. No story points, no velocity, no commitment beyond the plan; "week" is one length |
 | the sprint's issue | One issue per sprint, labelled `sprint`, holding its plan, check-ins, review and retro | Work: it isn't one |
 | planning | The sprint's first meeting, choosing its plan from the candidates | |
 | grooming | Bookkeeping on the backlog before planning: labels, Priorities, epics' checklists (`sprint`, Preparing the planning, step 2); a grooming in between changes the plan mid-sprint when something sets it off | Refinement |

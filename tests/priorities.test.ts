@@ -259,7 +259,7 @@ test("preparing.md's Priority step names its sources, its table, its record and 
   assert.match(step, /\*\*Priority `<option>`\*\* \(YYYY-MM-DD\): set by @<login> \(<role>\), at <where>/);
   assert.match(step, /oldest first/);
   assert.match(step, /`priorities:`/);
-  assert.match(step, /`Urgent`[^.]*current iteration[^.]*\[Grooming in between\]\(SKILL\.md#grooming-in-between\)/);
+  assert.match(step, /`Urgent`[^.]*current sprint[^.]*\[Grooming in between\]\(SKILL\.md#grooming-in-between\)/);
 });
 
 test('the template sets priorities: 10 under sprint:, and issues links the step', () => {

@@ -12,7 +12,7 @@ body:
     id: plan
     attributes:
       label: This sprint's plan
-      description: The plan is the Project's iteration, a pool taken from by assigning an issue when its work starts. Link its This sprint view here; `#n (@login)` only where an issue needs that person. At planning, what `node .agents/skills/sprint/plan.ts --snapshot` prints is posted as a comment, never edited after. With no `project:` in WOW.md, replace this with the issues in order as `- [ ] #` lines, ticked as they close.
+      description: The plan is the Project's sprint, a pool taken from by assigning an issue when its work starts. Link its This sprint view here; `#n (@login)` only where an issue needs that person. At planning, what `node .agents/skills/sprint/plan.ts --snapshot` prints is posted as a comment, never edited after. With no `project:` in WOW.md, replace this with the issues in order as `- [ ] #` lines, ticked as they close.
       value: |
         This sprint on the board: <the This sprint view's link>
   - type: textarea

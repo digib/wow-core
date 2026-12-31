@@ -2,8 +2,8 @@
  * @userStory Story 17: A session finds the sprint in every repository on its Project
  */
 // sprint's sprint-issue.ts against a fake gh, in a made-up project with a sibling beside it on the same
-// Project: the Project's iterations from one file, each repository's open sprint's issues from its own.
-// The current iteration is the one holding today, so the fixtures' dates are made from today.
+// Project: the Project's sprints from one file, each repository's open sprint's issues from its own.
+// The current sprint is the one holding today, so the fixtures' dates are made from today.
 import assert from 'node:assert/strict';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -35,7 +35,7 @@ const WEEK_12 = { title: 'Week 12', startDate: day(-300), duration: 7 };
 const front = (lines: string[]) => ['---', ...lines, '---', '', '# How it works', ''].join('\n');
 
 /** The made-up project, example/events, with example/infra beside it on the same Project, and the
- * Project's iterations, current and completed */
+ * Project's sprints, current and completed */
 function setup(wowLines = ['repo: example/events', 'project: example/3', 'repos:', '  example/infra:'],
   iterations = [WEEK_1, WEEK_2], completed = [WEEK_53, WEEK_12]): string {
   const root = scratch();
@@ -59,7 +59,7 @@ const issues = (repo: string, list: { number: number; title: string; createdAt?:
 const find = (p: string) => node(p, '.agents/skills/sprint/sprint-issue.ts', [], undefined, gh.env);
 
 // @covers AC.17.1.2
-test("the sprint's issue is the one of the iteration holding today, in any repository on the Project; a later one is being prepared, an earlier one to close", () => {
+test("the sprint's issue is the one of the sprint holding today, in any repository on the Project; a later one is being prepared, an earlier one to close", () => {
   const p = setup();
   issues('example/events', [{ number: 13, title: 'Week 2: planning, review and retro' }, { number: 11, title: 'Week 53: planning, review and retro' }]);
   issues('example/infra', [{ number: 4, title: 'Week 1: planning, review and retro' }, { number: 2, title: 'Week 12: planning, review and retro' }]);
@@ -74,7 +74,7 @@ test("the sprint's issue is the one of the iteration holding today, in any repos
 });
 
 // @covers AC.17.1.2
-test('says when no open issue is the current iteration\'s, and when no iteration holds today', () => {
+test('says when no open issue is the current sprint\'s, and when no sprint holds today', () => {
   const p = setup();
   issues('example/events', [{ number: 13, title: 'Week 2: planning, review and retro' }]);
   const r = find(p);
@@ -84,11 +84,11 @@ test('says when no open issue is the current iteration\'s, and when no iteration
   const q = setup(undefined, [WEEK_2], [WEEK_53]);
   const none = find(q);
   assert.equal(none.status, 0, none.err);
-  assert.match(none.out, /^No iteration of example\/3 holds today: the planning gives it one \(sprint, Planning\)$/m);
+  assert.match(none.out, /^No sprint of example\/3 holds today: the planning gives it one \(sprint, Planning\)$/m);
 });
 
 // @covers AC.17.1.3
-test('two open issues of one iteration are refused, and so is a title that starts with no iteration\'s', () => {
+test('two open issues of one sprint are refused, and so is a title that starts with no sprint\'s', () => {
   const p = setup();
   issues('example/events', [{ number: 12, title: 'Week 1: planning, review and retro' }]);
   issues('example/infra', [{ number: 4, title: 'Week 1: planning, review and retro' }, { number: 5, title: 'Sprint planning' }]);
@@ -96,7 +96,7 @@ test('two open issues of one iteration are refused, and so is a title that start
   assert.equal(r.status, 1);
   assert.doesNotMatch(r.out, /^The sprint's issue/m);
   assert.match(r.err, /^Two open sprint's issues for Week 1: #12, example\/infra#4: close the one that isn't the sprint's$/m);
-  assert.match(r.err, /^example\/infra#5 "Sprint planning": its title starts with no iteration's of example\/3: retitle it as WOW\.md's sprint: issue: says \(sprint, The sprint's issue\)$/m);
+  assert.match(r.err, /^example\/infra#5 "Sprint planning": its title starts with no sprint's of example\/3: retitle it as WOW\.md's sprint: issue: says \(sprint, The sprint's issue\)$/m);
 });
 
 // @covers AC.17.1.3
@@ -144,7 +144,7 @@ test("a listed clone that can't be read fails it, named, before GitHub is asked 
 });
 
 // @covers AC.17.1.2
-test("of two iterations with one title, a year apart, a title is the latest's, whatever order GitHub lists them in", () => {
+test("of two sprints with one title, a year apart, a title is the latest's, whatever order GitHub lists them in", () => {
   const p = setup(undefined, [WEEK_2], [{ title: 'Week 1', startDate: day(-366), duration: 7 }, WEEK_1, WEEK_53]);
   issues('example/events', [{ number: 12, title: 'Week 1: planning, review and retro' }]);
   const r = find(p);

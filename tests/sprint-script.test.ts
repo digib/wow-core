@@ -2,13 +2,13 @@
  * @userStory Story 2: The board shows where each issue is
  * @covers AC.2.2.5 AC.2.2.6 AC.2.2.7 AC.2.2.8 AC.2.2.9 AC.2.2.10
  */
-// iteration.ts against a fake gh, as status.test.ts: the Project's fields, its items and the issue's
+// sprint.ts against a fake gh, as status.test.ts: the Project's fields, its items and the issue's
 // are files in the fake's directory, each call logged, and what a mutation was sent on stdin kept.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { type Iteration, next } from '../.wow/scripts/iteration.ts';
+import { type Iteration, next } from '../.wow/scripts/sprint.ts';
 import { fakeGh, node, wow } from './helpers.ts';
 
 const gh = fakeGh((fake) => `case "$*" in
@@ -22,7 +22,7 @@ const gh = fakeGh((fake) => `case "$*" in
 esac
 `);
 const fake = gh.dir;
-const iteration = (...args: string[]) => node(fake, '.wow/scripts/iteration.ts', args, undefined, gh.env);
+const run = (...args: string[]) => node(fake, '.wow/scripts/sprint.ts', args, undefined, gh.env);
 
 /** A day some days from today, in local time: from noon, so a change of clocks never moves it */
 const day = (offset: number) => {
@@ -61,28 +61,28 @@ function answers({ open = OPEN, done = DONE, was, sprint, wowMd = '---\nrepo: ex
 const mutations = () => gh.calls().split('\n').filter((l) => /mutation/.test(l));
 const sent = () => JSON.parse(readFileSync(join(fake, 'sent.json'), 'utf8')).variables;
 
-test("sets an issue's iteration alone by its title, its Status left as it is", () => {
+test("sets an issue's sprint alone by its title, its Status left as it is", () => {
   answers({ was: 'Backlog' });
-  const r = iteration('12', 'sprint 3');
+  const r = run('12', 'sprint 3');
   assert.equal(r.status, 0, r.err);
   assert.equal(r.out, '#12 Sprint: Sprint 3\n');
   const [m, ...more] = mutations();
   assert.match(m, /iterationId:\$it.* -f p=P_3 -f i=ITEM_12 -f f=F_IT -f it=103$/);
   assert.deepEqual(more, []);
   answers({ was: 'Backlog', sprint: 'Sprint 3' });
-  assert.equal(iteration('#12', 'Sprint 3').out, '#12 Sprint: already Sprint 3\n');
+  assert.equal(run('#12', 'Sprint 3').out, '#12 Sprint: already Sprint 3\n');
   assert.deepEqual(mutations(), []);
 });
 
-test('sets the current iteration without its title, and empties it', () => {
+test('sets the current sprint without its title, and empties it', () => {
   answers({ was: 'In review', sprint: 'Sprint 3' });
-  let r = iteration('12', '--current', '--repo', 'example/site');
+  let r = run('12', '--current', '--repo', 'example/site');
   assert.equal(r.status, 0, r.err);
   assert.equal(r.out, '#12 Sprint: Sprint 2 (was Sprint 3)\n');
   assert.match(gh.calls(), /-f owner=example -f name=site -F n=12/);
   assert.match(mutations()[0], /-f it=102$/);
   answers({ was: 'In review', sprint: 'Sprint 2' });
-  r = iteration('12', '--none');
+  r = run('12', '--none');
   assert.equal(r.out, '#12 Sprint: none (was Sprint 2)\n');
   assert.match(mutations()[0], /clearProjectV2ItemFieldValue.* -f f=F_IT$/);
   assert.equal(mutations().length, 1);
@@ -90,104 +90,104 @@ test('sets the current iteration without its title, and empties it', () => {
 
 test('refuses a title the field lacks, and the current one where none holds today, naming how they are added', () => {
   answers();
-  let r = iteration('12', 'Sprint 9');
+  let r = run('12', 'Sprint 9');
   assert.equal(r.status, 1);
-  assert.match(r.err, /Sprint has no iteration "Sprint 9"\. It has: "Sprint 2", "Sprint 3"; add the next with node \.wow\/scripts\/iteration\.ts --add\./);
-  r = iteration('12', '');
+  assert.match(r.err, /Sprint has no sprint "Sprint 9"\. It has: "Sprint 2", "Sprint 3"; add the next with node \.wow\/scripts\/sprint\.ts --add\./);
+  r = run('12', '');
   assert.equal(r.status, 1);
-  assert.match(r.err, /Sprint has no iteration ""/);
+  assert.match(r.err, /Sprint has no sprint ""/);
   answers({ open: [OPEN[1]] });
-  r = iteration('12', '--current');
+  r = run('12', '--current');
   assert.equal(r.status, 1);
-  assert.match(r.err, /Sprint has no iteration holding today \(\d{4}-\d\d-\d\d\)\. It has: "Sprint 3"; add the next with node \.wow\/scripts\/iteration\.ts --add\./);
+  assert.match(r.err, /Sprint has no sprint holding today \(\d{4}-\d\d-\d\d\)\. It has: "Sprint 3"; add the next with node \.wow\/scripts\/sprint\.ts --add\./);
   assert.deepEqual(mutations(), []);
   for (const args of [['12'], ['12', '--current', '--none'], ['Sprint 3'], ['12', 'Sprint 3', 'more'], ['--add', 'many'], ['12', '--soon']]) {
-    r = iteration(...args);
+    r = run(...args);
     assert.equal(r.status, 1, args.join(' '));
-    assert.match(r.err, /^Usage: iteration\.ts <issue>/);
+    assert.match(r.err, /^Usage: sprint\.ts <issue>/);
   }
 });
 
-test('adds the next iterations after the last, every one there sent back with its id', () => {
+test('adds the next sprints after the last, every one there sent back with its id', () => {
   answers();
-  const r = iteration('--add', '2');
+  const r = run('--add', '2');
   assert.equal(r.status, 0, r.err);
   assert.equal(sent().fieldId, 'F_IT');
   assert.deepEqual(sent().config, { startDate: DONE[0].startDate, duration: 14, iterations: [...DONE, ...OPEN, ...ADDED.map(({ id: _, ...rest }) => rest)] });
   assert.equal(r.out, [
     'Sprint 1 (101) holds #7', 'Sprint 2 (102) holds #12, example/site#4', 'Sprint 3 (103) holds a draft (IT_5)',
     `Sprint: added Sprint 4 (from ${ADDED[0].startDate}), Sprint 5 (from ${ADDED[1].startDate})`,
-    '3 iterations kept by id, 4 items still in the same one', '',
+    '3 sprints kept by id, 4 items still in the same one', '',
   ].join('\n'));
   assert.equal(gh.calls().split('\n').filter((l) => /--input/.test(l)).length, 1);
-  // The archived items are read too: one in an iteration loses it as any other would
+  // The archived items are read too: one in a sprint loses it as any other would
   assert.match(gh.calls(), /items\(first:100,after:\$after,archivedStates:\[ARCHIVED,NOT_ARCHIVED\]\)/);
   // Four where no count is given; the fake answers with what it was sent, each new one given an id
   answers();
   const more = [...ADDED, { id: '106', title: 'Sprint 6', startDate: day(54), duration: 14 }, { id: '107', title: 'Sprint 7', startDate: day(68), duration: 14 }];
   writeFileSync(join(fake, 'updated.json'), JSON.stringify({ data: { updateProjectV2Field: { projectV2Field: { configuration: { completedIterations: DONE, iterations: [...OPEN, ...more] } } } } }));
-  assert.equal(iteration('--add').status, 0);
+  assert.equal(run('--add').status, 0);
   assert.deepEqual(sent().config.iterations.slice(3).map((i: Iteration) => i.title), ['Sprint 4', 'Sprint 5', 'Sprint 6', 'Sprint 7']);
 });
 
 test("says where WOW.md's sprint length differs from the field's, and follows the field", () => {
   answers({ wowMd: '---\nrepo: example/events\nproject: example/3\n---\n' });
-  const r = iteration('--add', '1');
+  const r = run('--add', '1');
   assert.equal(r.status, 0, r.err);
-  assert.match(r.out, /^WOW\.md's sprint is 7 days and Sprint's last iteration 14: the field is followed/);
+  assert.match(r.out, /^WOW\.md's sprint is 7 days and Sprint's last sprint 14: the field is followed/);
   assert.equal(sent().config.iterations[3].duration, 14);
 });
 
-test("fails naming an iteration that isn't there as it was, and an item that left its own", () => {
+test("fails naming a sprint that isn't there as it was, and an item that left its own", () => {
   answers({ kept: [DONE[0], { ...OPEN[0], id: '999' }, OPEN[1]] });
   writeFileSync(join(fake, 'items-after.json'), page([ITEMS[0], item('IT_2', undefined, issue(12)), item('IT_3', '999', issue(4, 'example/site')), ITEMS[4]]));
-  const r = iteration('--add', '2');
+  const r = run('--add', '2');
   assert.equal(r.status, 1);
   assert.match(r.out, /^Sprint 2 \(102\) holds #12, example\/site#4$/m);
-  assert.match(r.err, /^Sprint isn't as it was before the iterations were added/);
+  assert.match(r.err, /^Sprint isn't as it was before the sprints were added/);
   assert.match(r.err, /^Sprint 2 \(102, from \d{4}-\d\d-\d\d\) isn't there as it was$/m);
   assert.match(r.err, /^#12 was in Sprint 2 \(102\) and is in none$/m);
   assert.match(r.err, /^example\/site#4 was in Sprint 2 \(102\) and is in Sprint 2$/m);
   assert.doesNotMatch(r.err, /#7|IT_5/);
 });
 
-test("fails where GitHub's answer lacks an iteration it was sent, or holds it changed", () => {
+test("fails where GitHub's answer lacks a sprint it was sent, or holds it changed", () => {
   answers();
   const answer = { completedIterations: DONE, iterations: [{ ...OPEN[0], duration: 7 }, OPEN[1], ADDED[0]] };
   writeFileSync(join(fake, 'updated.json'), JSON.stringify({ data: { updateProjectV2Field: { projectV2Field: { configuration: answer } } } }));
-  const r = iteration('--add', '2');
+  const r = run('--add', '2');
   assert.equal(r.status, 1);
   assert.match(r.out, /^Sprint: added Sprint 4 \(from \d{4}-\d\d-\d\d\)$/m);
   assert.match(r.err, /^Sprint 5 \(from \d{4}-\d\d-\d\d\) wasn't added as it was sent$/m);
   assert.match(r.err, /^Sprint 2 \(102, from \d{4}-\d\d-\d\d\) isn't there as it was$/m);
 });
 
-test('refuses a field with no iteration or a title it can\'t continue, writing nothing', () => {
+test('refuses a field with no sprint or a title it can\'t continue, writing nothing', () => {
   answers({ open: [], done: [] });
-  let r = iteration('--add');
+  let r = run('--add');
   assert.equal(r.status, 1);
-  assert.match(r.err, /Sprint has no iteration to continue from/);
+  assert.match(r.err, /Sprint has no sprint to continue from/);
   answers({ open: [{ id: '201', title: 'Kick-off', startDate: day(-1), duration: 7 }] });
-  r = iteration('--add');
+  r = run('--add');
   assert.equal(r.status, 1);
-  assert.match(r.err, /Sprint's last iteration is "Kick-off", 7 days: neither a week titled "Week <n>" nor "Sprint <n>"/);
+  assert.match(r.err, /Sprint's last sprint is "Kick-off", 7 days: neither a week titled "Week <n>" nor "Sprint <n>"/);
   assert.equal(existsSync(join(fake, 'sent.json')), false);
 });
 
 test('names the permission when GitHub refuses, and asks nothing where there is no Project', () => {
   answers();
   writeFileSync(join(fake, 'write-refused'), 'gh: Resource not accessible by personal access token\n');
-  let r = iteration('--add');
+  let r = run('--add');
   assert.equal(r.status, 1);
   assert.match(r.err, /GitHub refused to change example\/3's Project: the token needs write access to Projects/);
   answers();
   writeFileSync(join(fake, 'refused'), 'GraphQL: Your token has not been granted the required scopes to execute this query.\n');
-  r = iteration('--add');
+  r = run('--add');
   assert.equal(r.status, 1);
   assert.match(r.err, /GitHub refused to read example\/3's Project/);
   answers({ wowMd: '---\nrepo: example/events\n---\n' });
   for (const args of [['--add'], ['12', '--current']]) {
-    r = iteration(...args);
+    r = run(...args);
     assert.equal(r.status, 0, r.err);
     assert.match(r.out, /^No Project: WOW\.md names none/);
   }
@@ -207,7 +207,7 @@ test('titles a week by its ISO week, a year of 53 weeks too, and a numbered spri
 });
 
 test('adds the sprint holding today first, where none holds it', () => {
-  // A new Project: its first iteration starts next Monday
+  // A new Project: its first sprint starts next Monday
   const fresh = [week('Week 2', '2027-01-11'), week('Week 3', '2027-01-18')];
   assert.deepEqual(starts(next(fresh, 2, '2027-01-07').added), ['Week 1 2027-01-04', 'Week 4 2027-01-25']);
   // A field that lapsed: from today's sprint, the weeks nobody planned not made
@@ -219,23 +219,23 @@ test('adds the sprint holding today first, where none holds it', () => {
   assert.deepEqual([starts(over.added), over.said], [['Week 53 2026-12-28'], []]);
 });
 
-test("leaves a break between two iterations, and a numbered sprint before the first, to the Project's settings", () => {
+test("leaves a break between two sprints, and a numbered sprint before the first, to the Project's settings", () => {
   const broken = next([week('Week 51', '2026-12-14'), week('Week 2', '2027-01-11')], 1, '2026-12-30');
   assert.deepEqual(starts(broken.added), ['Week 3 2027-01-18']);
-  assert.match(broken.said[0], /no iteration holds today \(2026-12-30\), a break between two that's left as it is/);
+  assert.match(broken.said[0], /no sprint holds today \(2026-12-30\), a break between two that's left as it is/);
   const numbered = next([{ id: '1', title: 'Sprint 1', startDate: '2027-01-11', duration: 14 }], 1, '2027-01-07');
   assert.deepEqual(starts(numbered.added), ['Sprint 2 2027-01-25']);
   assert.match(numbered.said[0], /none is numbered before "Sprint 1": add it in the Project's settings/);
-  // A first iteration off the last one's cadence: today's would run into it
+  // A first sprint off the last one's cadence: today's would run into it
   const off = next([week('Week 1', '2027-01-06'), week('Week 3', '2027-01-18')], 1, '2027-01-05');
   assert.deepEqual(starts(off.added), ['Week 4 2027-01-25']);
   assert.match(off.said[0], /one from 2027-01-04 would run into "Week 1"/);
 });
 
-test('the skills name the command where iterations run out', () => {
+test('the skills name the command where sprints run out', () => {
   const project = readFileSync(join(wow, '.agents/skills/issues/project.md'), 'utf8');
   const preparing = readFileSync(join(wow, '.agents/skills/sprint/preparing.md'), 'utf8');
-  assert.match(project, /node \.wow\/scripts\/iteration\.ts --add/);
-  assert.match(project, /node \.wow\/scripts\/iteration\.ts <n> --current/);
-  assert.match(preparing, /node \.wow\/scripts\/iteration\.ts --add/);
+  assert.match(project, /node \.wow\/scripts\/sprint\.ts --add/);
+  assert.match(project, /node \.wow\/scripts\/sprint\.ts <n> --current/);
+  assert.match(preparing, /node \.wow\/scripts\/sprint\.ts --add/);
 });

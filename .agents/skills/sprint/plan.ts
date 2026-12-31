@@ -1,14 +1,15 @@
 #!/usr/bin/env node
-// The sprint's plan as the Project holds it (sprint, Planning): the iteration's issues by Priority, then
+// The sprint's plan as the Project holds it (sprint, Planning): the sprint's issues by Priority, then
 // the cards' position (issues, project.md). Run from the project's root:
-//   node .agents/skills/sprint/plan.ts                   the current iteration's open issues, each one
+//   node .agents/skills/sprint/plan.ts                   the current sprint's open issues, each one
 //                                                        taken or waiting said, and the next to take
 //   node .agents/skills/sprint/plan.ts --snapshot        the plan as it stands, dated, for the sprint's
 //                                                        issue at planning: posted by a person, never edited
-//   node .agents/skills/sprint/plan.ts --iteration <title>   another iteration, as a planning before its first day
+//   node .agents/skills/sprint/plan.ts --sprint <title>   another sprint, as a planning before its first day
 // The Project is WOW.md's `project:`; where it names none, the plan is the sprint's issue's checklist and
-// this says so. The iteration is the Project's one field of that type, whatever it's named; a Project
-// with two is refused, since which is the sprint can't be told. Taken is assigned for its work; an issue
+// this says so. The sprints are the Project's one field of GitHub's iteration type, found by its type; a
+// Project with two is refused, since which is the sprint can't be told, and one whose field isn't named
+// Sprint is said, with how it's renamed (project.ts's otherName, digib/wow-core#134). Taken is assigned for its work; an issue
 // with a `needs:` label is waiting, whoever is assigned (session, Starting). The issues of the
 // repositories on this Project (repos.ts's onProject: each listed one whose WOW.md names the same
 // `project:`) are the plan's own, its title and fix command, even with `cite-private` off, each named
@@ -17,14 +18,15 @@
 // `cite-private` is off, not even that (issues, Citing issues). PRs and draft items aren't the plan's. A
 // Project that doesn't show Priority is said, its order then the cards' position alone. An open issue of
 // the plan still in Backlog or No Status is named with status.ts's command that sets it Ready, since a
-// planning or a grooming sets Ready with the iteration (sprint, Planning).
+// planning or a grooming sets Ready with the sprint (sprint, Planning).
 // It only reads: GitHub refusing is said with the permission it needs, never taken for an empty plan.
 import { existsSync, readFileSync } from 'node:fs';
 import { parse, projectOf } from '../../../.wow/scripts/front-matter.ts';
+import { otherName, SPRINT } from '../../../.wow/scripts/project.ts';
 import { onProject } from '../../../.wow/scripts/repos.ts';
-import { current, gh, iterationField, plus, Refused } from '../../../.wow/scripts/status.ts';
+import { current, gh, iterationField, plus, Refused, RENAMED, renamed } from '../../../.wow/scripts/status.ts';
 
-const USAGE = 'Usage: plan.ts [--snapshot] [--iteration <title>]';
+const USAGE = 'Usage: plan.ts [--snapshot] [--sprint <title>]';
 /** The Priority's levels, first first (issues, Types and fields) */
 const LEVELS = ['Urgent', 'High', 'Medium', 'Low'];
 
@@ -43,10 +45,11 @@ const QUERY = `query($owner:String!,$number:Int!,$after:String){repositoryOwner(
       ... on ProjectV2ItemIssueFieldValue{issueFieldValue{... on IssueFieldSingleSelectValue{name}}}}}}}}}}`;
 
 /** Every issue on the Project, in the cards' order, a page at a time */
-function items(owner: string, number: string): { url: string; priority: boolean; items: Item[] } {
+function items(owner: string, number: string): { url: string; priority: boolean; field?: string; items: Item[] } {
   const found: Item[] = [];
   let url = '';
   let priority = false;
+  let named: string | undefined;
   let after: string | undefined;
   do {
     const args = ['api', 'graphql', '-f', `query=${QUERY}`, '-f', `owner=${owner}`, '-F', `number=${number}`, ...(after ? ['-f', `after=${after}`] : [])];
@@ -55,6 +58,7 @@ function items(owner: string, number: string): { url: string; priority: boolean;
     url = project.url;
     priority ||= project.fields.nodes.some((f: { name?: string }) => f.name === 'Priority');
     const field = iterationField(project.fields.nodes as { __typename?: string; id?: string; name?: string }[], `${owner}/${number}`);
+    named = field?.name;
     for (const node of project.items.nodes) {
       const c = node.content;
       if (c?.__typename !== 'Issue') continue;
@@ -70,7 +74,7 @@ function items(owner: string, number: string): { url: string; priority: boolean;
     }
     after = project.items.pageInfo.hasNextPage ? project.items.pageInfo.endCursor : undefined;
   } while (after);
-  return { url, priority, items: found };
+  return { url, priority, field: named, items: found };
 }
 
 const rank = (item: Item) => (item.priority && LEVELS.includes(item.priority) ? LEVELS.indexOf(item.priority) : LEVELS.length);
@@ -91,7 +95,8 @@ function main(): void {
   let wanted: string | undefined;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--snapshot') snapshot = true;
-    else if (args[i] === '--iteration' && args[i + 1]) wanted = args[++i];
+    else if (args[i] === '--sprint' && args[i + 1]) wanted = args[++i];
+    else if (args[i] in RENAMED) throw new Refused(`${renamed(args[i])}\n${USAGE}`);
     else throw new Refused(USAGE);
   }
   const wowMd = existsSync('WOW.md') ? readFileSync('WOW.md', 'utf8') : '';
@@ -109,10 +114,11 @@ function main(): void {
   const ours = (item: Item) => on.repos.some((r) => r.toLowerCase() === item.repo.toLowerCase());
   const all = items(project.owner, project.number);
   if (!all.priority) console.error(`${name} shows no Priority field, so the order is the cards' position alone: add the organisation's Priority to the Project (issues, project.md).`);
+  if (all.field !== undefined && all.field.toLowerCase() !== SPRINT.toLowerCase()) console.error(otherName(name, all.field));
   const day = new Date().toLocaleDateString('sv');
   const chosen = all.items.filter((item) => item.iteration && (wanted ? item.iteration.title === wanted : current(item.iteration, day)));
   if (!chosen.length) {
-    console.log(`No issue of ${name} is in ${wanted ?? 'the current iteration'}: the planning gives each chosen issue its iteration (sprint, Planning).`);
+    console.log(`No issue of ${name} is in ${wanted ?? 'the current sprint'}: the planning gives each chosen issue its sprint (sprint, Planning).`);
     return;
   }
   const it = chosen[0].iteration!;

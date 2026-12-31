@@ -1,9 +1,9 @@
 /**
  * @userStory Story 2: The board shows where each issue is
- * @covers AC.2.2.3
+ * @covers AC.2.2.3 AC.2.2.11 AC.2.2.12
  */
 // sprint's plan.ts against a fake gh: the Project's items are pages in the fake's directory, in the
-// cards' order, each call logged. The current iteration is the one holding today, so the fixtures' dates
+// cards' order, each call logged. The current sprint is the one holding today, so the fixtures' dates
 // are made from today.
 import assert from 'node:assert/strict';
 import { rmSync, writeFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ const day = (offset: number) => {
 const FIELD = { id: 'F_IT', name: 'Sprint' };
 const THIS = { title: 'Week 7', startDate: day(-2), duration: 7, field: FIELD };
 const NEXT = { title: 'Week 8', startDate: day(5), duration: 7, field: FIELD };
-/** The Project's iteration fields, by name; any other field is a plain one */
+/** The Project's fields of the iteration type, by name; any other field is a plain one */
 const ITERATIONS: Record<string, { id: string; name: string }> = { Sprint: FIELD, Quarter: { id: 'F_Q', name: 'Quarter' } };
 
 interface Card {
@@ -38,7 +38,7 @@ interface Card {
   priority?: string; select?: boolean; sprint?: typeof THIS; also?: typeof THIS; type?: string; status?: string | null;
 }
 
-/** An item as GitHub answers it: the iteration among its field values, named anything (found by its
+/** An item as GitHub answers it: the sprint among its field values, named anything (found by its
  * type); Priority as the organisation's issue field, or with select as a Project's own single select; Status
  * Ready unless given, null for none */
 const item = ({ n, title = `Issue ${n}`, state = 'OPEN', reason, repo = 'example/events', assignees = [], labels = [], priority, select, sprint, also, type = 'Issue', status = 'Ready' }: Card) => ({
@@ -78,7 +78,7 @@ test("refuses a project: line that names no Project, rather than reading it as n
   assert.match(r.err, /WOW\.md's project "<owner>\/<number>"/);
 });
 
-test("lists the current iteration's open issues by Priority, then the cards' position, and names the next", () => {
+test("lists the current sprint's open issues by Priority, then the cards' position, and names the next", () => {
   project([
     { n: 5, priority: 'Medium', sprint: THIS },
     { n: 6, priority: 'High', sprint: THIS, assignees: ['ana'] },
@@ -134,17 +134,17 @@ test("names another repository's issue not even by its reference where WOW.md's 
   assert.doesNotMatch(r.out, /internal|Something private/);
 });
 
-test('refuses a Project whose issues carry two iteration fields, since which is the sprint is unclear', () => {
+test('refuses a Project whose issues carry two fields of the iteration type, since which is the sprint is unclear', () => {
   const QUARTER = { title: 'Q1', startDate: day(-30), duration: 90, field: { id: 'F_Q', name: 'Quarter' } };
   const both = ['Title', 'Status', 'Priority', 'Sprint', 'Quarter'];
   project([{ n: 5, sprint: THIS, also: QUARTER }], [], undefined, both);
   let r = plan();
   assert.equal(r.status, 1);
-  assert.match(r.err, /more than one iteration field \(Sprint, Quarter\)/);
+  assert.match(r.err, /more than one field of GitHub's iteration type \(Sprint, Quarter\)/);
   project([{ n: 5, sprint: THIS }, { n: 6, sprint: QUARTER }], [], undefined, both);
   r = plan();
   assert.equal(r.status, 1);
-  assert.match(r.err, /more than one iteration field/);
+  assert.match(r.err, /more than one field of GitHub's iteration type/);
 });
 
 test("prints the plan's snapshot for the sprint's issue: dated, ordered, each issue's Priority and state", () => {
@@ -161,20 +161,20 @@ test("prints the plan's snapshot for the sprint's issue: dated, ordered, each is
   assert.deepEqual(list, ['1. #10 (`Urgent`, closed)', '2. #6 (`High`)', '3. #5 (`Medium`)', '4. #14 (no Priority, closed as not planned)']);
 });
 
-test('takes an iteration by its title, for a planning before its first day', () => {
+test('takes a sprint by its title, for a planning before its first day', () => {
   project([{ n: 5, sprint: THIS }, { n: 7, priority: 'Medium', sprint: NEXT }]);
-  const r = plan('--iteration', 'Week 8');
+  const r = plan('--sprint', 'Week 8');
   assert.equal(r.status, 0, r.err);
   assert.match(r.out, /^Week 8 /);
   assert.match(r.out, /#7 /);
   assert.doesNotMatch(r.out, /#5 /);
 });
 
-test('says when no issue is in the iteration, and when none is left to take', () => {
+test('says when no issue is in the sprint, and when none is left to take', () => {
   project([{ n: 7, sprint: NEXT }]);
   let r = plan();
   assert.equal(r.status, 0, r.err);
-  assert.match(r.out, /No issue of example\/3 is in the current iteration/);
+  assert.match(r.out, /No issue of example\/3 is in the current sprint/);
   project([{ n: 6, sprint: THIS, assignees: ['ana'] }]);
   r = plan();
   assert.match(r.out, /^Next: none open and untaken: the plan is done early \(sprint, Grooming in between\)$/m);
@@ -288,4 +288,24 @@ test("a listed clone that can't be read fails the plan, named, since whether it'
   const r = plan();
   assert.equal(r.status, 1);
   assert.match(r.err, /^example\/infra: can't be read, no clone at \/nowhere\/infra/m);
+});
+
+test('AC.2.2.11: refuses --iteration, naming --sprint, the flag that replaced it', () => {
+  project([]);
+  const r = plan('--iteration', 'Week 8');
+  assert.equal(r.status, 1);
+  assert.match(r.err, /^--iteration is now --sprint, as the Project's field is named Sprint\.\nUsage: plan\.ts \[--snapshot\] \[--sprint <title>\]/);
+  assert.equal(gh.calls(), '');
+});
+
+test("AC.2.2.12: a field of another name is read by its type, and said with the flag that renames it", () => {
+  const quarter = { ...THIS, field: ITERATIONS.Quarter };
+  project([{ n: 12, sprint: quarter, priority: 'High' }], [], undefined, ['Title', 'Status', 'Priority', 'Quarter']);
+  const r = plan();
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, /#12/);
+  assert.match(r.err, /^example\/3's sprints are in a field named "Quarter", not "Sprint": wow's views filter by sprint:, so they aren't made or compared until it's renamed, once for the Project, with setup-github\.ts's --rename-sprint-field \(adoption, github\.md\)\.$/m);
+  // Named Sprint, in any case, nothing is said
+  project([{ n: 12, sprint: THIS, priority: 'High' }]);
+  assert.doesNotMatch(plan().err, /field named/);
 });
