@@ -235,3 +235,7 @@ test('a brace in quotes is its own text; an unquoted one expands (AC.29.1.2)', (
   passed(["gh pr edit 5 --title 'GH-1: Support {a,b} in paths'", "rm -rf 'dist/{a,b}'", "git push -f origin 'feature/{x,y}'"]);
   refused(['rm -rf dist/{a,b}'], /can't be checked before the command runs/);
 });
+
+test("gh pr ready refuses a repository it can't read before the shell runs (AC.29.3.1)", () => {
+  refused(['gh pr ready 5 -R "$X"', 'gh pr ready 5 --repo=$X', 'GH_REPO=$X gh pr ready 5'], /The repository \$X can't be read before the command runs: write it as owner\/name/);
+});

@@ -561,6 +561,8 @@ function bodyFile(path: Word): string | { problem: string } {
 function ready(one: Gh, check: string, template: string[], named: string[]): string[] {
   const selector = positional(one.args)[0];
   if (selector?.expands) return [`The PR ${selector.value} can't be read before the command runs: name it by its number, branch or URL`];
+  const { unread } = target(one);
+  if (unread) return [`The repository ${unread.value} can't be read before the command runs: write it as owner/name`];
   const repo = one.repo && !one.repo.expands ? ['-R', one.repo.value] : [];
   let pr: { body: string; headRefOid: string };
   try {
