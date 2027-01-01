@@ -74,28 +74,10 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
    it's a blocker to say rather than a start; and open PRs and issues someone else is assigned that
    touch the same area or files are named to the person, so two people don't change the same thing.
 2. A previous session's handoff comment is where to continue from; ticked items are done.
-3. **Check it meets the Definition of Ready** (or `WOW.md`'s own, which the team changes at a retro):
-   - **The problem is clear:** who has it and why it matters, in the product owner's words.
-   - **The result is testable:** what someone will see or be able to do when it's done, as acceptance
-     criteria.
-   - **A page it adds or changes names its patterns:** the project's shared components and patterns
-     it uses, or the new one it designs first (`design` skill, Designing before building).
-   - **The technical lead has assessed it:** it fits a sprint, or it's split into issues that do (under
-     an epic), and what it depends on is written on it.
-   - **The decisions it needs are made,** written on it; or it's an analysis issue, whose result is
-     those decisions.
-   - **Nothing outside the team blocks it:** access, data, another unit's answer.
-   - **It has a type, a Priority and a milestone, `milestone: none` or
-     `milestone: no goal yet`, and no `needs:` label is left.** A Priority missing is asked for with one proposed and why (`issues`, Types and fields),
-     never asked bare; a milestone, with the one whose goal it serves proposed (`issues`, Milestone).
-
-   What's missing is a question, not a guess, asked in the session first of the
-   person whose call it is (who holds the role: `WOW.md`'s `roles`), with options and a recommendation
-   (a draft assessment to confirm or correct, a decision to make); their answer goes on the issue and
-   its label comes off. What they can't answer now stays a question on the issue, with the `needs:`
-   label of whose answer it waits on, and that person assigned (`issues`, Labels). Once it's ready,
-   its Status is Ready (`node .wow/scripts/status.ts <n> Ready`), where `WOW.md` names a `project:`, as
-   are the moves below (`issues`, project.md).
+3. **Check it meets the Definition of Ready** (or `WOW.md`'s own, which the team changes at a retro),
+   read now from [ready.md](ready.md): its items, and how what's missing is asked. What's missing is
+   a question, not a guess, for the person whose call it is; once it's ready, its Status is Ready
+   (`node .wow/scripts/status.ts <n> Ready`).
 4. **Look at what the checkout already holds,** before branching, and name each finding to the person
    in the first message: `git status`, commits not pushed on any branch
    (`git log --branches --not --remotes --oneline`), and what's running from the checkout that
@@ -118,12 +100,10 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
    project.md, The sprint).
 6. Read the code the issue names before planning: a second use of something it has is shared, not
    copied (`principles` skill).
-7. **Before building something that keeps data or adds a role,** weigh what it costs once it runs
-   (`principles` skill), and offer a simpler model first where it needs a queue of flags, reviews
-   or disputes (`ownership` skill). Before something that adds or changes an
-   interface others call (an endpoint, a webhook), a part, a job or an outside service, or chooses a
-   framework, a database, a host or a provider, read the project's architecture skill, where it has one, and say on the issue
-   where it fits and what it changes there.
+7. **Before building something that keeps data or adds a role,** that adds or changes an interface
+   others call, a part, a job or an outside service, or that chooses a framework, a database, a host
+   or a provider, read [before-building.md](before-building.md): what's weighed first, and what goes
+   on the issue.
 8. **Questions that are someone else's call** (architecture, removing functionality, choosing between
    valid approaches, anything the product owner decides) go to the person holding that role
    (`roles`), each with options, trade-offs and a recommendation. **The set has its round first,**
@@ -179,19 +159,8 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
 ## Finishing
 
 1. **The issue's whole result is in place,** as the Definition of Done asks (or `WOW.md`'s own, which
-   the team changes at a retro). The issue is done when its PR is merged (an analysis with no diff:
-   `analysis`) and:
-   - **The acceptance criteria are met,** shown by tests where practical and checked by hand where not.
-   - **Tests are written or updated** for what changed, the stale ones among them; all of them pass.
-   - **The docs say what changed:** its user story and journeys where the project keeps them (`ux`
-     skill), user-facing help, the architecture, the skills.
-   - **The issue's checklist is ticked;** what can't be done yet is left unticked with why, and moved to
-     the issue that unblocks it, or to a new one, linked.
-   - **It was reviewed by someone other than its author,** after this session's review round (step 2),
-     and what they found is fixed or answered.
-   - **It's on the test environment,** where the sprint's review shows it; where there's none, the real check
-     `WOW.md` names has run, changing nothing (`testing` skill, Where there's no test environment), and
-     the PR says what it showed.
+   the team changes at a retro), read now from [done.md](done.md). The issue is done when its PR is
+   merged (an analysis with no diff: `analysis`) and each of its items holds.
 2. **Review the branch against `main`** before proposing the PR, a review round (Building), as
    [review.md](review.md) says: the work committed first, not pushed, which starting the round
    asks for, and the check passed; correctness and simplicity always; security, privacy, performance,
@@ -202,28 +171,19 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
 3. **Look back** over the whole session for what's wow's, beyond what Building's **Watch for what's
    wow's** already raised: a workaround, a limit hit, a refusal (a tool's, the sandbox's, a hook's), a
    step of a skill skipped or done differently, a question no skill answered, a correction from the
-   person. An open issue that has the finding is searched for first, in the repository `lesson.ts` names and here
-   (`issues`, Issues). Each is then proposed to the person, with its why, as one of: a wow issue,
-   as Building says; "seen again" commented on the issue that has it, opening as
-   `handoff-comment.md` gives it so a grooming can count them, with how many sessions have hit it
-   (the issue's such comments, and this one) and its Priority kept, or a raise asked of the product
-   owner with one recommended: never set by the session, and not asked where the issue waits on a
-   decision rather than on work (digib/wow#296); or dropped. The person agrees
+   person. Each is searched for, then proposed to the person with its why, as
+   [look-back.md](look-back.md) says, read now: a wow issue, "seen again" on the issue that has it,
+   or dropped. The person agrees
    before anything is opened, commented or dropped, and before "nothing for wow" is written (digib/wow#294).
    The PR's **Review** *Way of working* line and the handoff's **Found** come from it, or say "nothing".
 
-   **It stays open until the session ends.** What a later step meets (steps 4 to 7) is raised when
-   it's seen, proposed the same way, and recorded where the record is still open: the PR's *Way of working* line
-   while the PR is open (its body edited once it's opened), the handoff's **Found** before it's
-   posted, a short comment under the handoff after that (`handoff-comment.md`). Said only in the
-   conversation, it reaches neither the next session nor the retro.
+   **It stays open until the session ends:** what a later step meets (steps 4 to 7) is raised when
+   it's seen and recorded where that file says, never left in the conversation.
 4. Once the person asks (other commits, pushes and PRs only when asked): run `WOW.md`'s `check` by
    `node .wow/scripts/check.ts`, which records it passed (the gate refuses a PR before it,
-   `git`), push with `-u` (where a sandbox refuses writing the upstream to `.git/config`,
-   `git branch -u origin/<branch>` runs outside it, or the editor offers to publish a branch already
-   pushed), and open the PR with its body from `.github/pull_request_template.md`, saying what was run and
-   seen, which reviews ran and what they found, and how to try it. The body is written to a file with
-   the file tool and passed to `--body-file` by its literal path (`git`, Pull requests); then each
+   `git`), push with `-u`, and open the PR with its body from `.github/pull_request_template.md`, saying what was run and
+   seen, which reviews ran and what they found, and how to try it, both as
+   [pull-request.md](pull-request.md) says, read now; then each
    round's report is its comment there, linked under **Review** (review.md, Its report), and the
    issue's Status is In review (`status.ts <n> "In review"`). Where
    `WOW.md` names `agents:`, the PR is the agents' account's: where `gh api user` names anyone else,
@@ -232,16 +192,10 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
    either way (`principles`, whoever typed it).
 5. **Leave a handoff comment** (`handoff-comment.md` beside this skill): done, decided, left, found, scope.
    What the start found in the checkout and is still there is named in it again, so it isn't forgotten
-   across sessions. Give each issue opened in the session a type, a milestone only if
-   it serves that milestone's goal, otherwise none for the grooming to place (`issues`, Milestone), labels, an assignee only if someone starts it now, and the Priority the product owner gave, asked for with one
-   proposed when they haven't (`node .wow/scripts/issue-field.ts <n> Priority <option>`, who decided and when on the issue,
-   `issues`, Types and fields); this sprint only if the team put it there.
+   across sessions. Each issue opened in the session gets its fields as that file says.
 6. **Once the PR is merged,** delete its branch, locally and on GitHub (`git`, After the
-   merge), in the same session that hears it's merged. The merge is checked by the command there,
-   which fails unless the PR has merged, not taken from being told. Then, where the sprint's plan is a
-   checklist, tick the issue there with its PR and any issue the session added beside it. What this step
-   meets (a switch or a pull refused or half-applied) is the look back's (step 3): it's the first time
-   the checkout changes after the handoff.
+   merge), in the same session that hears it's merged, as [after-the-merge.md](after-the-merge.md)
+   says, read now: the merge checked, not taken from being told, and the sprint's plan ticked.
 7. Suggest a fresh session for the next issue, naming the plan's next open item no one else has taken:
    "Next: #45; start a fresh session with 'work on #45'". With none left, the plan is done early
    (`sprint`, Grooming in between). **Work decided for a later session is on an issue first:** this
