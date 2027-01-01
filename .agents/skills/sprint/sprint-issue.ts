@@ -143,11 +143,13 @@ function main(): void {
     console.log(theOne ? `The sprint's issue: ${line(theOne)}` : `No open sprint's issue for ${now.title} in ${on.repos.join(', ')}: open one from the form (sprint, The sprint's issue)`);
   }
   const sorted = [...byIteration].filter(([it]) => it !== now).sort(([a], [b]) => a.startDate.localeCompare(b.startDate));
+  // The current sprint's empty sections, said once, on the next sprint's line: it's that planning that waits
+  let empty = theOne && now ? emptyOf(theOne, kept) : [];
   for (const [it, [issue]] of sorted) {
     if (it.startDate > day) {
-      const empty = theOne && now ? emptyOf(theOne, kept) : [];
-      const waits = empty.length ? `; ${now?.title}'s ${ref(theOne as Found)} has its ${empty.join(' and ')} empty: its planning comes after ${empty.length > 1 ? 'them' : 'it'} (sprint, preparing.md, step 1)` : '';
+      const waits = empty.length ? `; ${now?.title}'s ${ref(theOne as Found)} has its ${empty.join(' and ')} empty: ${it.title}'s planning comes after ${empty.length > 1 ? 'them' : 'it'} (sprint, preparing.md, step 1)` : '';
       console.log(`Being prepared: ${line(issue)}${waits}`);
+      empty = [];
     } else console.log(`To close, ${it.title} ended ${plus(it.startDate, it.duration - 1)}: ${line(issue)}${lacking(issue, kept)}`);
   }
 }

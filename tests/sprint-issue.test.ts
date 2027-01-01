@@ -205,16 +205,18 @@ test("a `### ` heading of a section's own text stays in it, and a heading quoted
 });
 
 // @covers AC.26.2.1
-test("while the next sprint's issue is open, the current one's empty Review or Retro is said on its line: the planning waits for them", () => {
-  const p = setup();
+test("while the next sprint's issue is open, the current one's empty Review or Retro is said once, on the next one's line: its planning waits for them", () => {
+  const p = setup(undefined, [WEEK_1, WEEK_2, { title: 'Week 3', startDate: day(12), duration: 7 }]);
   issues('example/events', [
     { number: 12, title: 'Week 1: planning, review and retro', body: body('Shown and accepted.', '') },
     { number: 13, title: 'Week 2: planning, review and retro' },
+    { number: 14, title: 'Week 3: planning, review and retro' },
   ]);
   const r = find(p);
   assert.equal(r.status, 0, r.err);
   assert.match(r.out, /^The sprint's issue: #12 Week 1: planning, review and retro$/m);
-  assert.match(r.out, /^Being prepared: #13 Week 2: planning, review and retro; Week 1's #12 has its Retro empty: its planning comes after it \(sprint, preparing\.md, step 1\)$/m);
+  assert.match(r.out, /^Being prepared: #13 Week 2: planning, review and retro; Week 1's #12 has its Retro empty: Week 2's planning comes after it \(sprint, preparing\.md, step 1\)$/m);
+  assert.match(r.out, /^Being prepared: #14 Week 3: planning, review and retro$/m);
   issues('example/events', [{ number: 12, title: 'Week 1: planning, review and retro', body: body('', '') }]);
   const alone = find(p);
   assert.equal(alone.status, 0, alone.err);
