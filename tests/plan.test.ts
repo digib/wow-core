@@ -364,7 +364,7 @@ test("AC.2.2.14: names each open issue in the sprint whose parent is a group, wi
   ]);
   const r = plan();
   assert.equal(r.status, 0, r.err);
-  const at = r.out.indexOf('In the sprint though its parent is a group');
+  const at = r.out.indexOf("In the sprint though its parent isn't labelled epic");
   assert.ok(at > 0, r.out);
   const lines = r.out.slice(at).split('\n').slice(1).filter((l) => /^ {2}\S/.test(l)).map((l) => l.trim().replace(/ +/g, ' '));
   assert.deepEqual(lines, [
@@ -372,4 +372,19 @@ test("AC.2.2.14: names each open issue in the sprint whose parent is a group, wi
     'example/internal#8 of example/internal#3 node .wow/scripts/status.ts --repo example/internal 8 Backlog --no-sprint',
   ]);
   assert.match(r.out.slice(at, r.out.indexOf('\n', at)), /worked as one issue \(sprint, preparing\.md\)/);
+});
+
+test("AC.2.2.14: a group's member is only named to take out: never to set Ready, nor as the next to take", () => {
+  project([
+    { n: 5, priority: 'High', sprint: THIS, status: 'Backlog', parent: { n: 4 } },
+    { n: 6, priority: 'Medium', sprint: THIS, parent: { n: 4 } },
+    { n: 7, priority: 'Low', sprint: THIS, parent: { n: 40, labels: ['Epic'] } },
+  ]);
+  const r = plan();
+  assert.equal(r.status, 0, r.err);
+  assert.doesNotMatch(r.out, /status\.ts 5 Ready/);
+  assert.match(r.out, /status\.ts 5 Backlog --no-sprint/);
+  assert.match(r.out, /^Next: #7$/m);
+  assert.match(r.out, /#7 +Low +Issue 7, epic #40/);
+  assert.match(r.out, /its parent isn't labelled epic: a group, worked as one issue \(sprint, preparing\.md\), so take each out, or an epic missing its label, so label it/);
 });

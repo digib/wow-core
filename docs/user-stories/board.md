@@ -68,6 +68,7 @@ backlog
 - [x] `AC.2.2.13` The plan and its snapshot name the epic each issue serves: its nearest ancestor
   labelled `epic`, a group's parent passed over on the way up, and another repository's epic named
   as the plan names that repository's issues
-- [x] `AC.2.2.14` The plan names each open issue in the sprint whose parent is a group (a parent
-  without the `epic` label), with the command that takes it out of the sprint and back to Backlog: a
-  group is worked as one issue, its parent in the sprint
+- [x] `AC.2.2.14` The plan names each open issue in the sprint whose parent isn't labelled `epic`, in
+  any case, with the command that takes it out of the sprint and back to Backlog, or says to label
+  an epic missing its label: a group is worked as one issue, its parent in the sprint. Such an issue
+  is never named to set Ready, nor as the next to take

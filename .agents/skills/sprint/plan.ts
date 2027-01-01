@@ -19,9 +19,10 @@
 // Project that doesn't show Priority is said, its order then the cards' position alone. An open issue of
 // the plan still in Backlog or No Status is named with status.ts's command that sets it Ready, since a
 // planning or a grooming sets Ready with the sprint (sprint, Planning). Each issue's epic is named: its
-// nearest ancestor labelled `epic`, within four levels, a group's parent passed over (issues, Epics),
-// named as the plan names its repository's issues. An open issue in the sprint whose parent is a group
-// is named with the command that takes it out of the sprint and back to Backlog, since the group is
+// nearest ancestor labelled `epic`, in any case, within four levels, a group's parent passed over
+// (issues, Epics), named as the plan names its repository's issues. An open issue in the sprint whose
+// parent isn't labelled `epic` is a group's member, or an epic's missing its label: it's named with the
+// command that takes it out of the sprint and back to Backlog, since the group is
 // worked as one issue, its parent in the sprint (sprint, preparing.md, step 2; digib/wow-core#151).
 // It only reads: GitHub refusing is said with the permission it needs, never taken for an empty plan.
 import { existsSync, readFileSync } from 'node:fs';
@@ -47,7 +48,8 @@ interface Item {
 /** How far up an issue's parents are read for its epic */
 const LEVELS_UP = 4;
 const PARENT = (depth: number): string => (depth ? `parent{number repository{nameWithOwner} labels(first:30){nodes{name}} ${PARENT(depth - 1)}}` : '');
-const isEpic = (p: Parent) => p.labels.nodes.some((l) => l.name === 'epic');
+/** GitHub's labels are matched in any case */
+const isEpic = (p: Parent) => p.labels.nodes.some((l) => l.name.toLowerCase() === 'epic');
 /** The nearest ancestor labelled epic */
 function epicOf(parent: Parent | null): Ref | undefined {
   for (let p = parent; p; p = p.parent) if (isEpic(p)) return { number: p.number, repo: p.repository.nameWithOwner };
@@ -170,7 +172,8 @@ function main(): void {
   }
   const closed = plan.filter((item) => item.state !== 'OPEN');
   if (closed.length) console.log(`Closed: ${closed.map((item) => (item.notPlanned ? `${ref(item)} (not planned)` : ref(item))).join(', ')}`);
-  const behind = open.filter((item) => !item.status || item.status.toLowerCase() === 'backlog');
+  // A group's member is named only to take out, below: never to set Ready, nor as the next to take
+  const behind = open.filter((item) => !item.group && (!item.status || item.status.toLowerCase() === 'backlog'));
   if (behind.length) {
     console.log("Not Ready on the board, though planned: set each Ready (sprint, Planning)");
     const at = Math.max(...behind.map((item) => ref(item).length)) + 1;
@@ -182,7 +185,7 @@ function main(): void {
   }
   const grouped = open.filter((item) => item.group);
   if (grouped.length) {
-    console.log("In the sprint though its parent is a group, worked as one issue (sprint, preparing.md): take each out");
+    console.log("In the sprint though its parent isn't labelled epic: a group, worked as one issue (sprint, preparing.md), so take each out, or an epic missing its label, so label it");
     const at = Math.max(...grouped.map((item) => ref(item).length)) + 1;
     const of = Math.max(...grouped.map((item) => ref(item.group!).length)) + 4;
     for (const item of grouped) {
@@ -191,7 +194,7 @@ function main(): void {
       console.log(`  ${ref(item).padEnd(at)} ${`of ${ref(item.group!)}`.padEnd(of)} ${fix}`);
     }
   }
-  const next = open.find((item) => !taken(item) && !waiting(item).length);
+  const next = open.find((item) => !item.group && !taken(item) && !waiting(item).length);
   console.log(next ? `Next: ${ref(next)}` : 'Next: none open and untaken: the plan is done early (sprint, Grooming in between)');
 }
 
