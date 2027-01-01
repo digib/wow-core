@@ -77,7 +77,8 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
 3. **Check it meets the Definition of Ready** (or `WOW.md`'s own, which the team changes at a retro),
    read now from [ready.md](ready.md): its items, and how what's missing is asked. What's missing is
    a question, not a guess, for the person whose call it is; once it's ready, its Status is Ready
-   (`node .wow/scripts/status.ts <n> Ready`).
+   (`node .wow/scripts/status.ts <n> Ready`), where `WOW.md` names a `project:`, as are the moves
+   below (`issues`, project.md).
 4. **Look at what the checkout already holds,** before branching, and name each finding to the person
    in the first message: `git status`, commits not pushed on any branch
    (`git log --branches --not --remotes --oneline`), and what's running from the checkout that

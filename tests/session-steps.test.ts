@@ -35,7 +35,9 @@ test('Starting 3 links ready.md and Finishing 1 done.md, each holding its defini
   for (const item of ['The problem is clear:', 'The result is testable:', 'A page it adds or changes names its patterns:', 'The technical lead has assessed it:',
     'The decisions it needs are made,', 'Nothing outside the team blocks it:', 'no `needs:` label is left.'])
     assert.ok(ready.includes(`${item}**`), `ready.md lacks "${item}"`);
-  assert.match(ready, /What's missing is a question, not a guess/);
+  assert.match(step('Starting', 3), /a question, not a guess.*where `WOW\.md` names a `project:`, as are the moves below/);
+  assert.match(ready, /asked in the session first of the person whose call it is/);
+  assert.match(ready, /how what's missing is asked holds either way/);
   assert.match(ready, /its label comes off/);
 
   assert.match(step('Finishing', 1), /Definition of Done.*\[done\.md\]\(done\.md\)/);

@@ -1,7 +1,8 @@
 # The Definition of Ready
 
 Beside `session`'s `SKILL.md`, read when checking that an issue is ready before its work starts
-(Starting 3). A project's own, in its `WOW.md`, stands in its place; the team changes it at a retro.
+(Starting 3). A project's own items, in its `WOW.md`, stand in this list's place, and the team changes
+them at a retro; how what's missing is asked holds either way.
 
 - **The problem is clear:** who has it and why it matters, in the product owner's words.
 - **The result is testable:** what someone will see or be able to do when it's done, as acceptance
@@ -17,10 +18,8 @@ Beside `session`'s `SKILL.md`, read when checking that an issue is ready before 
   `milestone: no goal yet`, and no `needs:` label is left.** A Priority missing is asked for with one proposed and why (`issues`, Types and fields),
   never asked bare; a milestone, with the one whose goal it serves proposed (`issues`, Milestone).
 
-What's missing is a question, not a guess, asked in the session first of the
+What's missing is asked in the session first of the
 person whose call it is (who holds the role: `WOW.md`'s `roles`), with options and a recommendation
 (a draft assessment to confirm or correct, a decision to make); their answer goes on the issue and
 its label comes off. What they can't answer now stays a question on the issue, with the `needs:`
-label of whose answer it waits on, and that person assigned (`issues`, Labels). Once it's ready,
-its Status is Ready (`node .wow/scripts/status.ts <n> Ready`), where `WOW.md` names a `project:`, as
-are the moves of `SKILL.md`'s later steps (`issues`, project.md).
+label of whose answer it waits on, and that person assigned (`issues`, Labels).
