@@ -117,8 +117,9 @@ test("a body written to another repository is judged against it: its own citatio
   writeFileSync(join(product, 'events/WOW.md'), '---\nrepo: example/events\nrepos:\n  example/shop:\n---\n');
   assert.deepEqual(gate.body('Decided in example/notes#2.', join(product, 'events'), 'example/shop'), []);
   // Listed, but no clone there: off, the strictest
-  writeFileSync(join(product, 'events/WOW.md'), '---\nrepo: example/events\ncite-private: on\nrepos:\n  example/shop: ../nowhere\n---\n');
-  assert.equal(gate.body('Decided in example/notes#2.', join(product, 'events'), 'example/shop').length, 1);
+  mkdirSync(join(product, 'shop-elsewhere'));
+  writeFileSync(join(product, 'shop-elsewhere/WOW.md'), '---\nrepo: example/events\ncite-private: on\nrepos:\n  example/shop: ../nowhere\n---\n');
+  assert.equal(gate.body('Decided in example/notes#2.', join(product, 'shop-elsewhere'), 'example/shop').length, 1);
   // The session's own repository named is the session's own, as before
   assert.deepEqual(gate.body('Decided in example/plans#12.', repository('example/events', 'cite-private: on\n'), 'Example/Events'), []);
 });
