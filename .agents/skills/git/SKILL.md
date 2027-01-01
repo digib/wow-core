@@ -92,6 +92,10 @@ A pull request is the change that closes an issue, or one of several on it.
   each review it lists found, or "not needed" and why, on its label's line or indented under it;
   *Way of working* among them; a review round's line and its report's comment as `session`'s
   `review.md` says), **Try it** (how to try it by hand).
+  A group's PR closes its parent and each of its open sub-issues, a `Closes #<n>` to each, since
+  GitHub closes only the issue right after each `Closes`: the body check asks GitHub for the
+  sub-issues of each issue the body closes, and refuses a body leaving one open, unless the issue is
+  an `epic`, whose sub-issues have PRs of their own (digib/wow-core#285).
   The file is written before the command, with the agent's file tool or a command of its own, and
   named by its literal path, never `$dir/pr.md`, `~/pr.md` or `-`, nor written by a heredoc in the
   same command: a coding agent's hook reads it before the shell runs (digib/wow#357).

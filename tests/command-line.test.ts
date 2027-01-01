@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { fakeGh, filled, git, node, scratch, wow } from './helpers.ts';
+import { fakeGh, filled, git, node, NO_SUB_ISSUES, scratch, wow } from './helpers.ts';
 
 const repo = scratch();
 git(repo, 'init', '-q', '-b', 'main');
@@ -27,7 +27,7 @@ writeFileSync(join(repo, 'bad.md'), 'REFUSE this\n');
 writeFileSync(join(repo, 'good.md'), 'A made-up comment.\n');
 
 // A fake gh: `pr view` answers the JSON in `view`; anything else answers nothing
-const gh = fakeGh((dir) => `if [ "$1 $2" = "pr view" ]; then cat "${dir}/view"; fi\nexit 0\n`);
+const gh = fakeGh((dir) => `${NO_SUB_ISSUES}if [ "$1 $2" = "pr view" ]; then cat "${dir}/view"; fi\nexit 0\n`);
 const view = (answer: { body: string; headRefOid: string }) => writeFileSync(join(gh.dir, 'view'), JSON.stringify(answer));
 
 /** The hook run on a command in the scratch repository, as Claude Code runs it */

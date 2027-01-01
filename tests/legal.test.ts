@@ -15,7 +15,7 @@ import { body, isSource, problems, references, type Text } from '../.agents/skil
 import { main } from '../.agents/skills/legal/legal.ts';
 import { every, places } from '../.agents/skills/legal/places.ts';
 import { day, type Reading, readings, RECORD } from '../.wow/scripts/sources.ts';
-import { copyTree, filled, git, node, run, scratch, wow } from './helpers.ts';
+import { copyTree, filled, git, groupless, node, run, scratch, wow } from './helpers.ts';
 
 const GATE = '.agents/skills/legal/gate.ts';
 
@@ -389,7 +389,7 @@ test('the gate refuses a gh body citing law without its source, and passes it ci
 test("pr-body.yml's check refuses a PR's body citing law without its source, as the gate does", () => {
   const dir = repository();
   const pr = filled(readFileSync(join(wow, '.github/pull_request_template.md'), 'utf8').replace(/^Closes #$/m, 'Closes #12'));
-  const says = (text: string) => node(dir, '.wow/scripts/check-message.ts', ['pr', '-'], `${text}\n`);
+  const says = (text: string) => node(dir, '.wow/scripts/check-message.ts', ['pr', '-'], `${text}\n`, groupless().env);
   assert.equal(says(pr).status, 0, says(pr).out);
   const refused = says(`${pr}\nThe rule rests on KMS § 10¹ lg 6.`);
   assert.equal(refused.status, 1);
@@ -407,7 +407,7 @@ test("where WOW.md skips the skill, nothing is refused for a legal reference: a 
   const command = 'gh issue comment 12 --body "The rule rests on KMS § 10¹ lg 6."';
   assert.equal(node(dir, '.wow/scripts/agent-gate.ts', [], JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: dir })).status, 0);
   const pr = filled(readFileSync(join(wow, '.github/pull_request_template.md'), 'utf8').replace(/^Closes #$/m, 'Closes #12'));
-  const body = node(dir, '.wow/scripts/check-message.ts', ['pr', '-'], `${pr}\nThe rule rests on KMS § 10¹ lg 6.\n`);
+  const body = node(dir, '.wow/scripts/check-message.ts', ['pr', '-'], `${pr}\nThe rule rests on KMS § 10¹ lg 6.\n`, groupless().env);
   assert.equal(body.status, 0, `pr-body.yml's check: ${body.out}`);
 });
 

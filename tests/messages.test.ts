@@ -5,11 +5,12 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { keysOf, reviews } from '../.wow/scripts/check-message.ts';
-import { fakeGh, filled, node, scratch, wow } from './helpers.ts';
+import { fakeGh, filled, groupless, node, NO_SUB_ISSUES, scratch, wow } from './helpers.ts';
 
-// A gh refusing every call: no test here asks the real one, whose answer depends on the machine, the
-// repository's cite-private and CI's token (digib/wow-core#12). issues' gate has its own tests.
-const offline = fakeGh(() => "echo 'gh: offline in this test' >&2\nexit 1\n");
+// A gh answering only that an issue a body closes has no sub-issues (digib/wow-core#285), refusing every other
+// call: no test here asks the real one, whose answer depends on the machine, the repository's cite-private and
+// CI's token (digib/wow-core#12). issues' gate has its own tests; a group's body has groups.test.ts.
+const offline = groupless();
 
 /** What the script says of a message, or '' when it accepts it */
 function says(kind: 'commit' | 'pr', text: string): string {
@@ -152,7 +153,7 @@ test("a PR's body is refused for an agent's line, no issue, or a missing section
 });
 
 // A fake gh: issue n's state and address are the file named n in `state`, or gh fails saying what `fail` holds
-const gh = fakeGh((fake) => `if [ -f "${fake}/fail" ]; then cat "${fake}/fail" >&2; exit 1; fi
+const gh = fakeGh((fake) => `${NO_SUB_ISSUES}if [ -f "${fake}/fail" ]; then cat "${fake}/fail" >&2; exit 1; fi
 cat "${fake}/state/$3"
 `);
 mkdirSync(join(gh.dir, 'state'));
@@ -166,12 +167,15 @@ const saysWithGh = (text: string) => {
   return out;
 };
 
-test("a follow-up of a closed issue names it with 'Follows', asking gh only then (digib/wow#357)", () => {
+/** gh's calls but for the sub-issues of the issues a body closes (groups.test.ts) */
+const stateCalls = () => gh.calls().split('\n').filter((call) => call && !call.endsWith(' --json labels,subIssues,url')).join('\n');
+
+test("a follow-up of a closed issue names it with 'Follows', asking gh its state only then (digib/wow#357)", () => {
   gh.forget();
   assert.equal(saysWithGh(body), '');
-  assert.equal(gh.calls(), '');
+  assert.equal(stateCalls(), '');
   assert.equal(saysWithGh(follows(7)), '');
-  assert.match(gh.calls(), /^issue view 7 --json state/);
+  assert.match(stateCalls(), /^issue view 7 --json state/);
   assert.match(saysWithGh(follows(8)), /#8 is open: close it with 'Closes #8'/);
   assert.match(saysWithGh(follows(9)), /#9 is a PR: 'Follows' names the closed issue/);
   try {
@@ -205,11 +209,12 @@ test("a PR that's only part of an open issue names it with 'Refs', and 'Part of'
   } finally {
     rmSync(join(gh.dir, 'fail'));
   }
-  // Closes wins, asking gh nothing; a word ending in refs isn't Refs
+  // Closes wins, asking gh no state; a word ending in refs isn't Refs
   gh.forget();
   assert.equal(saysWithGh(body.replace('Closes #12', 'Closes #12\nRefs #7')), '');
   assert.match(saysWithGh(body.replace('Closes #12', 'Saved as prefs #8')), /names no issue/);
-  assert.equal(gh.calls(), '');
+  assert.equal(stateCalls(), '');
+  gh.forget();
   assert.match(saysWithGh(body.replace('Closes #12', 'Part of #8')), /'Part of #8' closes nothing and isn't checked: write 'Refs #8'/);
   assert.equal(gh.calls(), '');
 });
@@ -237,8 +242,9 @@ test("a PR's body is refused for a review its Review doesn't name, or names with
   const moved = body.replace(line, '').replace('## Try it', '## Try it\n\n- **Way of working:** nothing');
   assert.match(says('pr', moved), /\*\*Way of working:\*\*/);
   assert.equal(says('pr', body.replace(line, "- **Way of working:** wow's issue and its companion #3")), '');
-  // nothing here asked gh: a body citing another repository's issue is issues' gate's, tested there
-  assert.equal(offline.calls(), '');
+  // gh was asked only for the sub-issues of the issue the body closes: a body citing another repository's
+  // issue is issues' gate's, tested there
+  assert.deepEqual([...new Set(offline.calls().trim().split('\n'))], ['issue view 12 --json labels,subIssues,url']);
 });
 
 test("a review answered by the indented lines under its label, up to the next label (digib/wow#317)", () => {

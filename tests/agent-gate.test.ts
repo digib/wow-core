@@ -11,7 +11,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { fakeGh, filled, git, node, scratch, sibling, wow } from './helpers.ts';
+import { fakeGh, filled, git, groupless, node, NO_SUB_ISSUES, scratch, sibling, wow } from './helpers.ts';
 
 const repo = scratch();
 git(repo, 'init', '-q', '-b', 'main');
@@ -20,8 +20,10 @@ git(repo, 'add', 'WOW.md');
 git(repo, 'commit', '-q', '-m', 'feat(GH-1): Start');
 writeFileSync(join(repo, 'pr.md'), filled(readFileSync(join(wow, '.github/pull_request_template.md'), 'utf8')));
 
-/** The hook run on a command in the scratch repository, as Claude Code runs it */
-const gate = (command: string, cwd = repo) => node(repo, '.wow/scripts/agent-gate.ts', [], JSON.stringify({ tool_input: { command }, cwd }));
+/** The hook run on a command in the scratch repository, as Claude Code runs it, with a gh that knows only that the
+ * issue a body closes has no sub-issues (digib/wow-core#285) */
+const bare = groupless();
+const gate = (command: string, cwd = repo) => node(repo, '.wow/scripts/agent-gate.ts', [], JSON.stringify({ tool_input: { command }, cwd }), bare.env);
 
 const unreadable = /can't be read before the command runs: write it first, then pass its literal path to --body-file/;
 
@@ -241,7 +243,7 @@ test('a project whose WOW.md names no check is told to set one', () => {
 
 // A fake gh: an open PR's head is a file named for its branch in `open`, holding the
 // line gh prints for it; a file named `fail` makes every call fail with its text
-const gh = fakeGh((fake) => `if [ -f "${fake}/fail" ]; then cat "${fake}/fail" >&2; exit 1; fi
+const gh = fakeGh((fake) => `${NO_SUB_ISSUES}if [ -f "${fake}/fail" ]; then cat "${fake}/fail" >&2; exit 1; fi
 while [ $# -gt 0 ]; do [ "$1" = --head ] && head=$2; shift; done
 [ -f "${fake}/open/$head" ] && cat "${fake}/open/$head"
 exit 0
@@ -619,7 +621,7 @@ test("an agent's PR is opened only as the agents' account WOW.md names, never as
   git(project, 'add', 'WOW.md');
   git(project, 'commit', '-q', '-m', 'feat(GH-1): Start');
   // A fake gh signed in as the login in `user`, or failing with the text in `fail`
-  const signed = fakeGh((dir) => `if [ -f "${dir}/fail" ]; then cat "${dir}/fail" >&2; exit 1; fi
+  const signed = fakeGh((dir) => `${NO_SUB_ISSUES}if [ -f "${dir}/fail" ]; then cat "${dir}/fail" >&2; exit 1; fi
 if [ "$1 $2" = "api user" ]; then if [ -n "$GH_CONFIG_DIR" ]; then cat "$GH_CONFIG_DIR/user"; else cat "${dir}/user"; fi; fi
 exit 0
 `);

@@ -8,8 +8,9 @@ the gate guards, and where a project's own rule goes.
 each coding agent's hooks run before its command and its edit, through its adapter
 ([Each coding agent](#each-coding-agent)), refuses a commit or push that turns git's hooks off, and a PR, or a draft marked ready, unless
 `WOW.md`'s `check` passed on its branch's last commit and its body has `Closes #<issue>` (or
-`Refs #<issue>` where `gh` says that issue is open, `Follows #<issue>` where it's closed) and the
-sections of the project's PR template. It refuses a PR created without `--title`, and one created or
+`Refs #<issue>` where `gh` says that issue is open, `Follows #<issue>` where it's closed), a
+`Closes #<n>` for each open sub-issue of an issue it closes, where `gh` says that issue is a group
+and not an `epic` (digib/wow-core#285), and the sections of the project's PR template. It refuses a PR created without `--title`, and one created or
 edited (`gh pr create`, `gh pr edit`) with a title that isn't `<key>-<issue>: Description` or has a
 commit's type (digib/wow#529). Where `WOW.md` names `agents:`, it refuses `gh pr create`, a draft's
 too, unless `gh api user` answers that account: a PR opened as a person's own login is one the default
@@ -157,7 +158,7 @@ wow, as a folder of its own, never kept in a project.
 | Markdown lint, the skills' gates on what's staged, a synced file changed, a lockfile the pinned pnpm wouldn't write | The pre-commit hook (`check.ts --commit`) | Yes, unless skipped |
 | The check passed before a push, no push to `main` | The pre-push hook (`wow.sh`) | Yes, unless skipped |
 | The check passed on a PR, its skills' gates on the branch with it | `wow-check.yml` (`WOW.md`'s `ci: on`), required by the ruleset ([github.md](github.md)) | Yes, after the PR is opened |
-| A PR's title without a commit type, and its body: its sections, `Closes #<issue>` and the skills' body gates | `pr-body.yml`, where the ruleset requires it ([github.md](github.md)) | Yes, after the PR is opened |
+| A PR's title without a commit type, and its body: its sections, `Closes #<issue>` and each open sub-issue of a group it closes, and the skills' body gates | `pr-body.yml`, where the ruleset requires it ([github.md](github.md)) | Yes, after the PR is opened |
 | An approval counted only from a code owner | The default branch's ruleset | Yes |
 | Git's hooks never skipped (`--no-verify`, `LEFTHOOK=0`, `core.hooksPath`) | The gate | Only under an agent whose adapter runs it |
 | A PR only after the check passed, with its title and a full body | The gate | Only under an adapter; on GitHub, after it's opened |

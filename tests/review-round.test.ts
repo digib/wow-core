@@ -9,7 +9,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { problems } from '../.wow/scripts/check-message.ts';
-import { wow } from './helpers.ts';
+import { groupless, wow } from './helpers.ts';
+
+// the body check asks gh for the sub-issues of the issue a body closes (digib/wow-core#285): a fake's answer, never the real gh's
+process.env.PATH = groupless().env.PATH;
 
 const read = (file: string) => readFileSync(join(wow, file), 'utf8');
 /** A file's text as one line a sentence can be matched in, whatever its wrapping */
