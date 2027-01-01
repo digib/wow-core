@@ -38,8 +38,9 @@ neighbours. A skill named in backticks (`session`) is the skill of that name.
 | Term | What it is | Not, or told apart |
 | --- | --- | --- |
 | issue | One piece of work, small enough for a sprint; its checklist and comments are the record between sessions | "Ticket" |
-| epic | An issue whose sub-issues are its work; it holds their goal and order | |
-| sub-issue | An issue under an epic, as GitHub's sub-issues | |
+| epic | A goal bigger than a sprint, labelled `epic`: an issue whose sub-issues are its work, in the order GitHub's list keeps; in no sprint, with no Priority | A group |
+| group | Issues sharing one cause, made at grooming: a parent issue without the `epic` label, worked as one issue, the parent in the sprint and its sub-issues out of it (`sprint`, Preparing the planning, step 2) | An epic |
+| sub-issue | An issue under an epic or a group, as GitHub's sub-issues | |
 | analysis | An issue whose result is decisions, not a diff (`analysis` skill) | |
 | type | What kind of work an issue is: the organisation's issue types (Bug, Feature, Task) | A label |
 | Priority | An issue field the product owner sets: Urgent, High, Medium, Low | |
@@ -62,7 +63,7 @@ neighbours. A skill named in backticks (`session`) is the skill of that name.
 | sprint | The project's cycle of work, one week from Monday by default (`WOW.md`'s `sprint:`): planning, check-ins, refinement, review and retro. The Project's `Sprint` field holds it. Its plan is the candidates in order, judged, not counted | "Iteration", GitHub's word for the field's type, kept only where its API is named. No story points, no velocity, no commitment beyond the plan; "week" is one length |
 | the sprint's issue | One issue per sprint, labelled `sprint`, holding its plan, check-ins, review and retro | Work: it isn't one |
 | planning | The sprint's first meeting, choosing its plan from the candidates | |
-| grooming | Bookkeeping on the backlog before planning: labels, Priorities, epics' checklists (`sprint`, Preparing the planning, step 2); a grooming in between changes the plan mid-sprint when something sets it off | Refinement |
+| grooming | Bookkeeping on the backlog before planning: labels, Priorities, milestones, groups (`sprint`, Preparing the planning, step 2); a grooming in between changes the plan mid-sprint when something sets it off | Refinement |
 | refinement | The weekly meeting where the next sprint's candidates are brought to meet the Definition of Ready | Grooming |
 | candidate | An issue proposed for the next sprint's plan, in order | |
 | check-in | A comment on the sprint's issue each working day, in place of a daily standup: what happened since the last one, and what's stopping me | A commit |

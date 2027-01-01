@@ -14,8 +14,8 @@ its adoption, by script where GitHub's API allows and by hand where it doesn't.
       in `repos:` ([repos.md](repos.md)). The setup makes the rest. A team keeps one Project, whatever
       the organisation calls it ([`issues`' project.md](../issues/project.md#its-views)).
 - [ ] `node scripts/setup-github.ts <owner>/<repo> [project number] ../<project>/WOW.md`: checks the types and fields, the
-      labels (`milestone: none` and `milestone: no goal yet` among them; type labels only where the organisation has no types),
-      `epic` on the open issues that have sub-issues, a `team:` label for each role `WOW.md`'s `roles` agreed (run again after a
+      labels (`milestone: none` and `milestone: no goal yet` among them; type labels only where the organisation has no types;
+      `epic`, which the epic form sets and the setup puts on no issue, a group's parent having sub-issues too), a `team:` label for each role `WOW.md`'s `roles` agreed (run again after a
       role is added), and the ruleset requiring `wow check` where `WOW.md` says `ci: on`. Where there's a Project (the number,
       or `WOW.md`'s `project:`), it adds the organisation's Priority to it, makes wow's Status options and the `Sprint`
       field from `WOW.md`'s `sprint`, makes each of [`issues`' views](../issues/project.md#its-views) it hasn't (`.wow/scripts/project.ts`), and names a

@@ -67,8 +67,9 @@ examples are made up (an event search, its organizers and venues).
 8. **Each decision is recorded** in the description, with who decided (named as `issues` says), the
    role, the day, that they'd read it, and that a round ran and what it changed.
 9. **The follow-ups are opened once the decider agrees,** each searched for first, typed, with its
-   Priority and in order under its epic. One in another repository is opened there, linked from the
-   decisions and the epic's checklist; its Priority is that repository's product owner's.
+   Priority and in order under its epic, as a sub-issue (`issues`, Issues). One in another repository
+   is opened there, linked from the decisions and from its epic's Decisions, since GitHub's sub-issues
+   don't cross owners; its Priority is that repository's product owner's.
 
 ## Finishing
 
@@ -78,8 +79,8 @@ readings. That stands in for "merged" in `session`'s Definition of Done, whose c
 the round of step 5 and the decider's reading stand in for its review, and its tests and test
 environment don't apply. Committing, the PR and deleting the branch are skipped. The look back and the handoff hold: the handoff is the one closing comment, naming the
 follow-ups. The session closes the issue as completed once the decider agrees; "decided to change
-nothing" is completed too. The epic's checklist is ticked, and the sprint's plan where it's a
-checklist, with the follow-ups in place of a PR.
+nothing" is completed too. The sprint's plan is ticked where it's a checklist, with the follow-ups
+in place of a PR.
 
 **Waiting for the decider.** Where the session ends before the decider has read it, the handoff's
 **Left** names the decisions and whose each is, and the decider is assigned with the `needs:` label of

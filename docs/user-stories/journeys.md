@@ -93,7 +93,7 @@ says, two open milestones, and `gh` signed in.
    sentence. `node .wow/scripts/milestones.ts`: each open stage's counts, summed across the
    repositories on the Project, are the review's progress.
 2. Open the Roadmap view, then the epics' link from `project.md` with the view's number. The link
-   shows each epic as a group with its progress, and its filter box holds the Roadmap's whole filter.
+   shows each epic as a row with its sub-issues' progress, and its filter box holds the Roadmap's whole filter.
 3. On the Project's Workflows page, Auto-archive items is Off.
 
 ## A project set up on GitHub
@@ -105,7 +105,7 @@ setup, does the few steps it leaves by hand, and runs it again after a later syn
 | --- | --- | --- | --- |
 | 0 | An organisation admin | Makes the team's Project, empty, as `adoption`'s github.md says, and names it in `WOW.md`'s `project:` | `AC.8.1.10` |
 | 1 | An organisation admin | Runs the setup with a token that may not read the organisation's issue fields; it stops before anything is made, naming the permission | `AC.7.1.1`, `AC.7.1.10` |
-| 2 | An organisation admin | Runs it with the right token; the labels, `team:` labels, epics' label, autolinks and ruleset are made, and a missing issue field is named with where it's added | `AC.7.1.2`, `AC.7.1.3`, `AC.7.1.4`, `AC.7.1.5`, `AC.7.1.6`, `AC.7.1.7`, `AC.7.1.8` |
+| 2 | An organisation admin | Runs it with the right token; the labels, `team:` labels, autolinks and ruleset are made, no issue labelled `epic` for its sub-issues, and a missing issue field is named with where it's added | `AC.7.1.2`, `AC.7.1.3`, `AC.7.1.4`, `AC.7.1.5`, `AC.7.1.6`, `AC.7.1.7`, `AC.7.1.8` |
 | 3 | An organisation admin | Sees the Project's Sprint field, Priority, Status options and views made, and the workflows it leaves by hand named with their pages | `AC.8.1.1`, `AC.8.1.2`, `AC.8.1.3`, `AC.8.1.6`, `AC.8.1.7`, `AC.2.1.7` |
 | 4 | An organisation admin | Without the repository's Administration permission, sees the autolink and ruleset refused with the permission named, the rest still made, and the setup failing at its end | `AC.7.1.9` |
 | 5 | An organisation admin | Regroups a view by hand, then runs the setup again; nothing is made twice, and the regrouped view is named as differing from wow's, not changed | `AC.8.1.4`, `AC.7.1.4` |

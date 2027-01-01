@@ -17,9 +17,9 @@ checklist, its comments and the code (`principles`, 1). A new session needs only
 worked on another issue, say so and suggest starting a fresh one: a long session costs more for every
 message it adds.
 
-**An epic grouped at grooming is the one issue** (`sprint`'s `preparing.md`, step 2: its sub-issues
-share a cause, or change one file whose every change reaches others): one branch and one PR closing
-them, the shared fix first, each sub-issue shown done by its own test or criteria. What grows past a
+**A group made at grooming is the one issue** (`sprint`'s `preparing.md`, step 2: a parent without
+the `epic` label, whose sub-issues share a cause, or change one file whose every change reaches
+others): one branch and one PR closing them, the shared fix first, each sub-issue shown done by its own test or criteria. What grows past a
 session is split off (Building).
 
 ## The model and the context
@@ -169,7 +169,7 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
   nothing of the project (no names, paths or stack details); a project's file repeating or contradicting
   a synced rule; a difference being written into `WOW.md` that isn't only this project's. Each is
   raised with the person when it's seen, with a draft of wow's issue in general words and of its
-  companion here labelled `needs: wow` (`sprint`, The retro, For whom first), each searched for
+  companion here labelled `needs: wow` (`sprint`'s `retro.md`, For whom first), each searched for
   first, in the repository `node .wow/scripts/lesson.ts <file>...` names and here (`issues`,
   Issues), opened once they agree and never without asking, not left for the retro. Until wow's change merges, the rule waits in
   the project's own skill (`adoption`, 3. Sync). Finishing's **Look back** catches what wasn't raised
@@ -231,7 +231,7 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
    either way (`principles`, whoever typed it).
 5. **Leave a handoff comment** (`handoff-comment.md` beside this skill): done, decided, left, found, scope.
    What the start found in the checkout and is still there is named in it again, so it isn't forgotten
-   across sessions. Tick the issue on its epic's checklist; give each issue opened in the session a type, a milestone only if
+   across sessions. Give each issue opened in the session a type, a milestone only if
    it serves that milestone's goal, otherwise none for the grooming to place (`issues`, Milestone), labels, an assignee only if someone starts it now, and the Priority the product owner gave, asked for with one
    proposed when they haven't (`node .wow/scripts/issue-field.ts <n> Priority <option>`, who decided and when on the issue,
    `issues`, Types and fields); this sprint only if the team put it there.

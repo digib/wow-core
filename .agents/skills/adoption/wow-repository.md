@@ -65,7 +65,7 @@ To check when adopting wow outside the organisation it came from:
   repository that one's `WOW.md` names as its `wow:`, and says of one done there that its change
   arrives with the next core version the wow repository takes and the project's next sync.
 - **Where a lesson is searched for and opened:** the repository `lesson.ts` names (`session`, Watch
-  for what's wow's; `sprint`, The retro): `wow:`, or the core's repository for a core file its wow
+  for what's wow's; `sprint`'s `retro.md`, Where each lesson goes): `wow:`, or the core's repository for a core file its wow
   repository takes unchanged. `lesson.ts` reads that repository's `.wow/core` and `WOW.md` on GitHub,
   and the core's tree. Someone on the team needs to be able to open an issue in each.
 - **Where a `Projects:` footer's answer goes:** the issue it names, `<repo>#<n>`, in the repository

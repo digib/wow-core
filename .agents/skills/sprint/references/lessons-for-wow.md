@@ -1,6 +1,6 @@
 # A lesson for wow
 
-Beside `sprint`'s `SKILL.md`, whose For whom first links here: read it when a lesson, from a retro or
+Beside `sprint`'s `retro.md`, whose For whom first links here: read it when a lesson, from a retro or
 a session, is for more than this project, before writing its issues.
 
 - **wow's, never worked around:** a lesson that improves one of wow's skills or a technology's, or

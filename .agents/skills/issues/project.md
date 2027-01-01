@@ -52,8 +52,9 @@ Project's description holds it, the Roadmap view's number for `<n>`:
 
 `https://github.com/orgs/<org>/projects/<number>/views/<n>?groupedBy%5BcolumnId%5D=Parent+issue&filterQuery=has%3Aparent-issue+-closed%3A%3C%40today-14d+-label%3Asprint+-label%3Aepic+-label%3A%22milestone%3A+none%22+-label%3A%22milestone%3A+no+goal+yet%22`
 
-Each epic is a group with its sub-issues' progress, and a span drawn from their sprints
-(digib/wow-core#104, Decision 3).
+Each epic is a row with its sub-issues under it, their progress, and a span drawn from their
+sprints (digib/wow-core#104, Decision 3). A group's parent shows as a row too: the address can't
+filter by a parent's label.
 
 ## What GitHub's APIs make of it
 
