@@ -18,9 +18,9 @@ worked on another issue, say so and suggest starting a fresh one: a long session
 message it adds.
 
 **A group made at grooming is the one issue** (`sprint`'s `preparing.md`, step 2: a parent without
-the `epic` label, whose sub-issues share a cause, or change one file whose every change reaches
-others): one branch and one PR closing them, the shared fix first, each sub-issue shown done by its own test or criteria. What grows past a
-session is split off (Building).
+the `epic` label): one branch and one PR, its body a `Closes #<n>` for the parent and each open
+sub-issue (`git`); the shared fix first, each shown done by its own test or criteria. What grows past
+a session is split off (Building).
 
 ## The model and the context
 

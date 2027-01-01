@@ -10,7 +10,7 @@ import { yamlErrors } from '../scripts/check-yaml.ts';
 import { agentSettings, agentsOf, clashes, coAuthored, codingAgentsKnown, placesKnown, synced, technologies } from '../scripts/sync.ts';
 import type { Adapter } from '../.wow/scripts/coding-agents.ts';
 import { list, setting } from '../.wow/scripts/front-matter.ts';
-import { copyTree, edit, fakeGh, filled, git, node, run, scratch, withoutCheck, wow } from './helpers.ts';
+import { copyTree, edit, fakeGh, filled, git, groupless, node, run, scratch, withoutCheck, wow } from './helpers.ts';
 
 const clone = scratch();
 type Sync = (project: string, ...args: string[]) => ReturnType<typeof run>;
@@ -255,7 +255,9 @@ test("the gate arrives with its hooks, and runs there on the project's check, re
   writeFileSync(join(p, 'pr.md'), filled(readFileSync(join(p, '.github/pull_request_template.md'), 'utf8')));
   git(p, 'add', '-A');
   git(p, 'commit', '-qm', 'feat(GH-1): Take wow');
-  const gate = (command: string) => run(p, process.execPath, ['.wow/scripts/agent-gate.ts'], JSON.stringify({ tool_input: { command }, cwd: p }));
+  // gh knows only that the issue the body closes has no sub-issues (digib/wow-core#285)
+  const bare = groupless();
+  const gate = (command: string) => run(p, process.execPath, ['.wow/scripts/agent-gate.ts'], JSON.stringify({ tool_input: { command }, cwd: p }), bare.env);
 
   const before = gate('gh pr create --body-file pr.md');
   assert.equal(before.status, 2);

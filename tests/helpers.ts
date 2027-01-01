@@ -49,6 +49,14 @@ export function fakeGh(body: (dir: string) => string) {
   };
 }
 
+/** A fake gh's first lines: every issue has no sub-issues, as the body check asks of each issue a PR's body
+ * closes (digib/wow-core#285), before the fake's own answers and its `fail` */
+export const NO_SUB_ISSUES = `case "$*" in "issue view "*" --json labels,subIssues") echo '{"labels":[],"subIssues":{"nodes":[],"totalCount":0}}'; exit 0;; esac\n`;
+
+/** A fake gh answering only that every issue has no sub-issues, and refusing every other call: no test asks the
+ * real one, whose answer depends on the machine and the repository */
+export const groupless = () => fakeGh(() => `${NO_SUB_ISSUES}echo 'gh: not faked in this test' >&2\nexit 1\n`);
+
 export interface Run { status: number; out: string; err: string }
 
 /** The environment without the variable wow's own check sets, so a project's check runs in a test as it runs outside one,

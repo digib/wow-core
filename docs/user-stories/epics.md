@@ -32,3 +32,8 @@ group's parts, as work to take
 - [x] `AC.25.1.7` An epic has no checklist: its order is GitHub's sub-issues list, read and set by
   the calls `issues` names, by the sub-issues' ids; the epic form asks for none, and the glossary,
   `preparing.md`, `analysis` and `session` tick none
+- [x] `AC.25.1.8` A group's PR closes its parent and each of its open sub-issues, each by a
+  `Closes #<n>` of its own: the body check, in the gate and on GitHub, refuses a body closing an issue
+  that has open sub-issues and no `epic` label, naming each one it doesn't close. An epic's PR and a
+  sub-issue already closed aren't held to it, and GitHub refusing or not answering is said, never
+  read as no sub-issues; `session`'s group rule and `git`'s Pull requests say so

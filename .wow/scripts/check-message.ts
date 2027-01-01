@@ -7,7 +7,9 @@
 //   check-message.ts title <file|->  `<key>-<n>: Description`, the key one of WOW.md's keys, and no commit
 //                                    type in it (digib/wow#529)
 //   check-message.ts pr <file|->     no agent's line, `Closes #<n>` (or `Follows #<n>`, gh saying n is a closed
-//                                    issue, or `Refs #<n>`, an open one), the sections (its ## headings) of the
+//                                    issue, or `Refs #<n>`, an open one), a `Closes #<n>` for each open sub-issue
+//                                    of an issue it closes that gh says is a group, not an epic (digib/wow-core#285),
+//                                    the sections (its ## headings) of the
 //                                    project's .github/pull_request_template.md: wow's What changed,
 //                                    Testing, Review, Try it, where there's none, each saying more than
 //                                    space, the template's comments and empty list items; and under Review,
@@ -121,26 +123,55 @@ function said(lines: string[]): boolean {
     .some((line) => !/^\s*([-*+]|[0-9]+[.)])?\s*$/.test(line));
 }
 
+/** gh's answer to `gh issue view <n> <fields...>`, or what's wrong with asking: `none` where GitHub says there's no
+ * such issue, `checking` naming what couldn't be checked where gh fails otherwise */
+function askGh(n: string, fields: string[], none: string, checking: string): { answer: string } | { problem: string } {
+  try {
+    return { answer: execFileSync('gh', ['issue', 'view', n, ...fields], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim() };
+  } catch (error) {
+    const said = String((error as { stderr?: string }).stderr || (error as Error).message).trim().split('\n')[0];
+    // a refusal is said as one, naming the permission it needs, never taken for an answer (digib/wow#235)
+    if (/HTTP 403|not accessible|forbidden/i.test(said)) return { problem: `gh was refused reading #${n} (${said}): its token needs issues: read, and pull-requests: read where #${n} is a PR.` };
+    // only GitHub's answer that there's none is taken for none
+    if (/Could not resolve to an issue|HTTP 404/i.test(said)) return { problem: none };
+    return { problem: `Couldn't check ${checking} (gh: ${said}): try again once gh answers.` };
+  }
+}
+
 /** What's wrong with a body naming #n, asked of gh: a body following #n (digib/wow#357) needs it a closed issue, one
  * that's part of it (digib/wow#308) an open one; n a PR, the other state, or gh unable to say is a problem */
 function issueProblem(n: string, word: 'Follows' | 'Refs'): string | undefined {
   const wanted = word === 'Follows' ? 'closed' : 'open';
-  let answer: string;
-  try {
-    answer = execFileSync('gh', ['issue', 'view', n, '--json', 'state,url', '--jq', '.state + " " + .url'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-  } catch (error) {
-    const said = String((error as { stderr?: string }).stderr || (error as Error).message).trim().split('\n')[0];
-    // a refusal is said as one, naming the permission it needs, never taken for an answer (digib/wow#235)
-    if (/HTTP 403|not accessible|forbidden/i.test(said)) return `gh was refused reading #${n} (${said}): its token needs issues: read, and pull-requests: read where #${n} is a PR.`;
-    // only GitHub's answer that there's none is taken for none
-    if (/Could not resolve to an issue|HTTP 404/i.test(said)) return `#${n} isn't an issue here: '${word}' names ${wanted === 'open' ? 'an open' : 'a closed'} issue of this repository.`;
-    return `Couldn't check that #${n} is ${wanted} (gh: ${said}): try again once gh answers.`;
-  }
-  const [state, url] = answer.split(' ');
+  const asked = askGh(n, ['--json', 'state,url', '--jq', '.state + " " + .url'],
+    `#${n} isn't an issue here: '${word}' names ${wanted === 'open' ? 'an open' : 'a closed'} issue of this repository.`, `that #${n} is ${wanted}`);
+  if ('problem' in asked) return asked.problem;
+  const [state, url] = asked.answer.split(' ');
   if (/\/pull\/[0-9]+$/.test(url ?? '')) return `#${n} is a PR: '${word}' names the ${wanted} issue this ${word === 'Follows' ? 'follows up' : 'is part of'}.`;
   if (word === 'Follows' && state !== 'CLOSED') return `#${n} is open: close it with 'Closes #${n}'; 'Follows' is for a follow-up of a closed issue.`;
   if (word === 'Refs' && state !== 'OPEN') return `#${n} is closed: 'Refs' names an open issue this PR is part of; a follow-up of a closed one says 'Follows #${n}'.`;
   return undefined;
+}
+
+/** What's wrong with a body closing #n, asked of gh: #n with open sub-issues and no `epic` label is a group, whose PR
+ * closes each of them too (digib/wow-core#285); an epic's are closed by PRs of their own. gh's answer read in part, or
+ * not as gh gives it, is a problem, never taken for no sub-issues */
+function groupProblem(n: string, closed: Set<string>): string | undefined {
+  const asked = askGh(n, ['--json', 'labels,subIssues'], `#${n} isn't an issue here: 'Closes' names an issue of this repository.`, `#${n}'s sub-issues`);
+  if ('problem' in asked) return asked.problem;
+  let issue: { labels: { name: string }[]; subIssues: { nodes: { number: number; state: string }[]; totalCount: number } };
+  try {
+    issue = JSON.parse(asked.answer);
+    if (!Array.isArray(issue.labels) || !Array.isArray(issue.subIssues.nodes) || typeof issue.subIssues.totalCount !== 'number') throw new Error();
+  } catch {
+    return `Couldn't read #${n}'s sub-issues: gh answered ${JSON.stringify(asked.answer.slice(0, 80))}, not an issue's labels and sub-issues. Try again once gh answers.`;
+  }
+  if (issue.labels.some((label) => label.name === 'epic')) return undefined;
+  const { nodes, totalCount } = issue.subIssues;
+  if (nodes.length < totalCount) return `Couldn't read all of #${n}'s sub-issues (gh gave ${nodes.length} of ${totalCount}), so which are left open can't be said: try again once gh gives them all.`;
+  const open = nodes.filter((sub) => sub.state === 'OPEN' && !closed.has(String(sub.number))).map((sub) => `#${sub.number}`);
+  if (!open.length) return undefined;
+  const list = open.length === 1 ? open[0] : `${open.slice(0, -1).join(', ')} and ${open.at(-1)}`;
+  return `#${n} has open sub-issues and no \`epic\` label, so it's a group, whose PR closes each of them too: ${list} ${open.length === 1 ? "isn't" : "aren't"} closed by this PR. Add ${open.map((sub) => `'Closes ${sub}'`).join(', ')}, one 'Closes #<n>' to each issue: GitHub closes only the first of 'Closes #1, #2' (session, A group made at grooming is the one issue).`;
 }
 
 /** Each problem with a commit message or a PR's body, a body held to the template's sections and reviews */
@@ -161,7 +192,13 @@ export function problems(kind: 'commit' | 'pr', raw: string, template = SECTIONS
     // one of several on an issue mustn't close it: it says Refs (digib/wow#308). gh is asked about the issue only then
     const after = (word: string) => new RegExp(`(?:^|[^\\p{L}\\p{N}])${word} #([0-9]+)`, 'imu').exec(text)?.[1];
     const follows = after('follows'), refs = after('refs'), partOf = after('part of');
-    const issue = after('closes') ? undefined
+    // each issue the body closes, once: GitHub closes only the issue right after each 'Closes' (digib/wow-core#285)
+    const closed = new Set([...text.matchAll(/(?:^|[^\p{L}\p{N}])closes #([0-9]+)/gimu)].map((match) => match[1]));
+    for (const n of closed) {
+      const group = groupProblem(n, closed);
+      if (group) found.push(group);
+    }
+    const issue = closed.size ? undefined
       : follows ? issueProblem(follows, 'Follows')
       : refs ? issueProblem(refs, 'Refs')
       : partOf ? `'Part of #${partOf}' closes nothing and isn't checked: write 'Refs #${partOf}' for a PR that's one of several on an open issue, or 'Closes #${partOf}' where it finishes it.`
