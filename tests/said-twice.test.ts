@@ -39,6 +39,7 @@ test('AC.31.2.2: quality assurance reads both paragraphs, and the person opens e
   const joined = overlap.replace(/\s+/g, ' ');
   assert.match(joined, /Quality assurance reads both paragraphs of each before deciding/);
   assert.match(joined, /Each issue is opened by the person who read the pair, never by the script/);
+  assert.doesNotMatch(text('scripts/skills-overlap.ts'), /execFileSync\('gh'/, 'the script calls git only, never gh');
 });
 
 test("AC.31.3.1: the sprint's issue's form starts its Retro with the run's line", () => {
