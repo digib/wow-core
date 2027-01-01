@@ -5,7 +5,7 @@ labels: ["epic"]
 body:
   - type: markdown
     attributes:
-      value: Add the work as sub-issues (the issue's "Create sub-issue"), and list them in the checklist in the order they'll be done.
+      value: Add the work as sub-issues (the issue's "Create sub-issue"), in the order they'll be done; GitHub's list of them is the order, dragged to change it. An epic has no Priority and no sprint, its sub-issues have those.
   - type: textarea
     id: goal
     attributes:
@@ -23,10 +23,3 @@ body:
     attributes:
       label: Decisions
       description: What was decided, by whom (@login) and when, as it's decided.
-  - type: textarea
-    id: checklist
-    attributes:
-      label: Implementation checklist
-      description: The sub-issues in order, ticked as they close.
-      value: |
-        - [ ] #

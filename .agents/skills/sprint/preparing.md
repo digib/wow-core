@@ -38,7 +38,8 @@ steps, and the technical lead checks it.
    or labels it `milestone: none` or `milestone: no goal yet` (`issues`, Milestone). The second lists
    the new work that ships, which no open goal fits, for the sponsor when it grows.
 
-   Look for: epics' checklists behind their sub-issues; issues with no label or type (a Priority
+   Look for: an epic with a Priority, a milestone or a sprint, which its sub-issues carry instead
+   (`issues`, Issues); issues with no label or type (a Priority
    missing is the last paragraph's, Priorities);
    an issue in a milestone its description doesn't fit (upkeep aside, which goes into the current
    one: `issues`, Milestone); duplicates; an issue too big for a sprint, or
@@ -63,11 +64,14 @@ steps, and the technical lead checks it.
    **Issues that share a cause:** open issues with one suspected cause, one piece of code or one kind
    of failure ("seen again" comments and `technical-debt` issues are the usual signs), or changing one
    file whose every change reaches others (a default others sync, an interface others call), are
-   proposed as an epic: what its members share, and whether together they fit one session, which
-   works it as one issue (`session`). Grouped when each is small and the shared part would otherwise
-   be built, or taken by the others, more than once; issues that only share an area stay one per
-   session. The technical lead confirms the fit and the product owner gives its Priority, as for any
-   issue (digib/wow#326).
+   proposed as a group: a parent issue without the `epic` label, what its members share, and whether
+   together they fit one session, which works it as one issue (`session`). Grouped when each is small
+   and the shared part would otherwise be built, or taken by the others, more than once; issues that
+   only share an area stay one per session. The technical lead confirms the fit and the product owner
+   gives the parent its Priority, as for any issue (digib/wow#326). The parent goes into the sprint;
+   its sub-issues stay out of the sprint and of Ready: one already there goes back with
+   `node .wow/scripts/status.ts <n> Backlog --no-sprint`, the command `plan.ts` names for any it
+   finds in the sprint (digib/wow-core#151).
 
    **What people said,** where the product hears from them (`ux` skill): the help and feedback that
    came in since the last grooming, its patterns drafted as issues in the words people used, each

@@ -13,8 +13,7 @@ comments, PRs' **Review** sections, PRs that needed a second round of a person's
 refused something, flaky tests. And the Project's Insights' chart of what closed per sprint (`issues`,
 `project.md`): where it changed, the retro asks why (what was taken in, what was blocked); it's
 never a pace or a cap on the next plan. The issues sessions ran into again, from the grooming's list
-(`preparing.md`, step 2, Seen again), are the cases for "a pattern seen twice". For each epic grouped
-for a shared cause: whether it closed in fewer sessions than its parts would have. And the
+(`preparing.md`, step 2, Seen again), are the cases for "a pattern seen twice". For each group made for a shared cause: whether it closed in fewer sessions than its parts would have. And the
 permission prompts that kept interrupting the coding agent's sessions, from the sessions' transcripts or the tool's own list of them,
 are sorted into rules in the project's shared settings: what was always allowed is allowed, what was
 refused is denied, and what leaves the machine (a push, a PR, a comment on an issue) keeps asking,

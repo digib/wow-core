@@ -22,8 +22,9 @@ wow's words are defined in its [glossary](../documentation/references/glossary.m
 | Piece | Means | Example |
 | --- | --- | --- |
 | **Issue** | One piece of work, small enough for a sprint | "Search results show the event's date" |
-| **Epic** | An issue whose sub-issues are its work; it holds the goal and their order | "Event search" with five sub-issues |
-| **Sub-issue** | An issue under an epic (GitHub's sub-issues, not only a link) | |
+| **Epic** | A goal bigger than a sprint, labelled `epic`; its sub-issues are its work, in order | "Event search" with five sub-issues |
+| **Group** | Issues sharing one cause, worked as one issue: a parent without the `epic` label (`sprint`, preparing.md, step 2) | "Dates in three time zones" with its three bugs |
+| **Sub-issue** | An issue under an epic or a group (GitHub's sub-issues, not only a link) | |
 | **Type** | What kind of work: the organisation's issue types | Bug, Feature, Task |
 | **Issue fields** | The organisation's fields on every issue: Priority, Target date | Urgent; 2026-12-15 |
 | **Milestone** | A stage of the product, with a goal: what has to be true when it closes | "Beta", "1.0.0" |
@@ -65,10 +66,15 @@ needs so the product owner doesn't face a blank page, or this structure, leaving
   `analysis` skill says.
 - **Assignee:** whoever works on it now; unassigned means no one has started.
 - **Closing** without doing it: "not planned" or "duplicate", with a comment saying why.
-- **Epics:** the work as GitHub sub-issues (`gh api repos/<owner>/<repo>/issues/<epic>/sub_issues`),
-  and listed in order in the epic's checklist, ticked as they close. An epic carries the `epic` label,
-  so the search finds it before it has sub-issues: its form sets it, `gh issue create --label epic`
-  otherwise.
+- **Epics:** a goal bigger than a sprint, its work as GitHub sub-issues, and no checklist: the order
+  is GitHub's sub-issues list, the one place it's kept (digib/wow-core#150). It's read with
+  `gh api repos/<owner>/<repo>/issues/<epic>/sub_issues --jq '.[] | "\(.number) \(.id)"'`, and set by
+  placing one sub-issue after another, by their ids from that list, not their numbers:
+  `gh api -X PATCH repos/<owner>/<repo>/issues/<epic>/sub_issues/priority -F sub_issue_id=<id> -F after_id=<id>`,
+  or by dragging in the epic's page. Why an order holds is a line in its Decisions. An epic carries
+  the `epic` label, so the search finds it before it has sub-issues: its form sets it,
+  `gh issue create --label epic` otherwise, and nothing sets it for having sub-issues, a group's
+  parent having them too. An epic goes into no sprint: its sub-issues do, each as it's planned.
 - **Milestone:** the stage it belongs to, named for its goal ("Beta", "Open to the public"). Its
   description holds its stage's goal in one sentence, what has to be true when it closes, and the
   Roadmap view is where it's read. Its basis is a goal the sponsor commits to: the
@@ -113,7 +119,9 @@ every issue, in issue search and in every Project view, and readable by agents.
   them (the lead at planning, an agent they told), saying on the issue who decided and when
   ([Setting Priority](#setting-priority), the person named as [Naming people](#naming-people) says). An agent opening or updating an issue asks the product
   owner for its Priority, recommending one, and sets the one given, or labels `needs: product owner`;
-  it never chooses one, nor leaves it unset unasked.
+  it never chooses one, nor leaves it unset unasked. **An epic has no Priority:** it's never a
+  sprint's work, and its sub-issues carry theirs; GitHub carries nothing between the two, so one
+  given to an epic only drifts (digib/wow-core#150).
 
   | Priority | Means |
   | --- | --- |

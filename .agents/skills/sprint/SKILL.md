@@ -141,7 +141,9 @@ sprint's issue.
 1. **Last sprint in two minutes:** what closed, what moves on and why.
 2. **The product owner orders the Ready view:** its groups by Priority, and by dragging within each.
    Everything in it already has the technical lead's assessment from refinement; questions of how are
-   settled after, on the issue.
+   settled after, on the issue. The Epics view beside it: for each open epic, whether its goal still
+   holds, and whether its next sub-issue is in Ready, or why not. An epic itself is never chosen: it
+   has no Priority and goes into no sprint (`issues`, Issues).
 3. **As much as fits,** the technical lead's judgement, not last sprint's count
    ([preparing.md](preparing.md), step 3): how much of a person's attention each issue takes
    (decisions, review, check by hand), less when someone is away, with room for the unplanned
@@ -188,8 +190,10 @@ sprint's issue with the day's first session, no set hour. The team's chat is for
   "To assess" view, with the agent's drafts ([preparing.md](preparing.md), step 5).
 - Each candidate: is the problem clear, is the result testable; the product owner decides its
   Priority, and a Target date only for a real outside deadline; the technical lead says whether it fits
-  a sprint (or splits it) and what it depends on, confirming or correcting the agent's draft, and
-  removes `needs: assessment` and `assessed: agent`.
+  a sprint and what it depends on, confirming or correcting the agent's draft, and removes
+  `needs: assessment` and `assessed: agent`.
+- A candidate too big for a sprint becomes an epic, its Goal in the product owner's words, each
+  sub-issue fitting a sprint (`session`, the Definition of Ready).
 - What's still open gets its label, `needs: product owner`, `needs: designer` or `needs: sponsor`, and
   the question on the issue, addressed to them.
 - Issues with no `needs:` label left go to Ready.
@@ -224,6 +228,9 @@ in one sprint are a topic for the retro.
   (`issues`, Milestone): `node .wow/scripts/milestones.ts` prints them, summed across the repositories
   on the Project, with GitHub's search listing their issues there (a milestone's counts include its
   pull requests, which the search lists apart).
+- The epics: one line for each epic a closed issue served, with its progress (its sub-issues closed
+  of all). An epic that closed in the sprint has its Goal checked against what was built, as a
+  milestone's goal is at its end.
 - What closed per sprint: Insights' chart (`issues`, `project.md`), never a pace.
 - **A product owner who is the developer** accepts each issue by merging its PR: no meeting, the
   review written before the retro from the sprint's merged PRs.
