@@ -132,3 +132,29 @@ for each finding that was fixed
   comment, naming the earlier one
 - [x] `AC.24.2.4` Where the session ends before a PR is asked for, the report is a comment on the
   issue, named in the handoff and linked from the PR once it opens
+
+## Story 27: A check is reported by its own answer
+
+**As a** developer, whose coding agent runs the project's check and tells me how it went  
+**I want to** be told it passed only when the check itself passed, however the agent's tool ran it,
+in the foreground or the background, or moved from one to the other while it ran  
+**So that** I never act on a pass that was a later command's exit code
+
+- [x] `AC.27.1.1` `testing`'s Judging a check runs the check as its command's only step, its output
+  redirected to a log read in a command of its own, and says why: a tool may move any command to
+  the background, and its notice then gives the last step's exit code
+- [x] `AC.27.1.2` No skill's example, in a code block or in a line's code, follows the runner,
+  `pnpm run check` or `pnpm check` by `;`, a new line, `|`, `||` or a single `&`
+- [x] `AC.27.1.3` `testing` says "passed" only from the runner's `✓ Checked` line or the check's own
+  exit code, never from a task's notice, and that no `✓ Checked` line means it didn't pass
+- [x] `AC.27.1.4` `testing`'s While something runs says a task's notice says the run ended, not that
+  it passed
+- [x] `AC.27.2.1` The gate refuses the runner, `pnpm run check` or `pnpm check` followed by another
+  command after `;`, a new line, `|` or `||`, or put in the background by a single `&`: at a
+  command's start, in a group or a subshell, and behind `!`, `time`, `env`, `nohup` or a compound
+  command's keyword. Its refusal names the command to run instead
+- [x] `AC.27.2.2` The check alone, redirected (`> log 2>&1`, `&> log`), on a continued line, followed
+  by `&&`, a closing `;` or a comment, piped or fed a heredoc, or named in quoted text, a heredoc or
+  a comment, is let through, and so is a script whose name only begins with `check`
+- [x] `AC.27.2.3` Claude Code's adapter calls the gate before the runner, `pnpm run check` and
+  `pnpm check`, as its README says; Codex's calls it before every shell command

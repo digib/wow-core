@@ -7,7 +7,8 @@
 // check-message.ts with the sections and reviews of the project's PR template. It refuses a PR created
 // without a title, and a title on gh pr create or edit that check-message.ts refuses. Where WOW.md names
 // `agents:`, it refuses a PR created while gh is signed in as any other account. A PR to another repository than
-// WOW.md's `repo` is that one's to check. It refuses a body for GitHub (gh issue or pr create, edit,
+// WOW.md's `repo` is that one's to check. It refuses WOW.md's check run with a command after it but &&,
+// whose exit code would then be another's (digib/wow-core#257). It refuses a body for GitHub (gh issue or pr create, edit,
 // comment or review) that a taken skill's gate refuses (its gate.ts, gates.ts). It refuses an edit of a file the sync wrote, which the next
 // sync would overwrite or report as drift, where the project has a record of the sync (.wow/version). It
 // refuses a push deleting a branch that an open PR has as its head, and one gh can't check; a force
@@ -28,7 +29,7 @@ import { repos, unreadable } from './repos.ts';
 import { problems as bodyProblems, type Key, keysOf, reviews, sections, titleProblem } from './check-message.ts';
 import { setting, type Settings, settings } from './front-matter.ts';
 import { adapter, codingAgents, DEFAULT_AGENTS } from './coding-agents.ts';
-import { checkCommand, git, lastPassed, mask, oneLine, recorded, RUNNER, skillGates, skipsHooks } from './gates.ts';
+import { checkCommand, checkFollowed, git, lastPassed, mask, oneLine, recorded, RUNNER, skillGates, skipsHooks } from './gates.ts';
 
 /** What a project's scripts/gate.local.ts exports by default */
 export type LocalGate = (input: { command: string; pr: 'create' | 'ready' | null; root: string }) => string[] | Promise<string[]>;
@@ -81,6 +82,10 @@ async function main(): Promise<number> {
   // What needs a setting neither copy gives is refused, saying why once (below, by the note's line)
   const unknown = wow.from === 'unknown';
   if (skipsHooks(command)) problems.push("Git's hooks can't be skipped by a coding agent: fix what they report");
+  // The check's exit code is the command's only where nothing follows it but &&: a tool may move a
+  // command to the background, and its notice then gives the last step's (digib/wow-core#257)
+  const followed = checkFollowed(command);
+  if (followed) problems.push(`Run ${followed} as its command's only step, nothing after it but &&: a tool may move a command to the background, and then reports only the last step's exit code. Run ${RUNNER} > "$scratch/check.log" 2>&1 alone, then read the log in a command of its own (\`testing\`, Judging a check)`);
 
   // The PR command where the shell runs a command (at the start, after &&, ||, ;, | or a new line, past
   // variables it sets), never its words in a heredoc, quoted text or a comment. Its arguments run to the

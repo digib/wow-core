@@ -118,7 +118,10 @@
           { "type": "command", "if": "Bash(gh pr *)", "command": "node \"$CLAUDE_PROJECT_DIR/.wow/scripts/agent-gate.ts\" claude-code || exit 2" },
           { "type": "command", "if": "Bash(gh issue *)", "command": "node \"$CLAUDE_PROJECT_DIR/.wow/scripts/agent-gate.ts\" claude-code || exit 2" },
           { "type": "command", "if": "Bash(LEFTHOOK*)", "command": "node \"$CLAUDE_PROJECT_DIR/.wow/scripts/agent-gate.ts\" claude-code || exit 2" },
-          { "type": "command", "if": "Bash(rm *)", "command": "node \"$CLAUDE_PROJECT_DIR/.wow/scripts/agent-gate.ts\" claude-code || exit 2" }
+          { "type": "command", "if": "Bash(rm *)", "command": "node \"$CLAUDE_PROJECT_DIR/.wow/scripts/agent-gate.ts\" claude-code || exit 2" },
+          { "type": "command", "if": "Bash(node .wow/scripts/check.ts*)", "command": "node \"$CLAUDE_PROJECT_DIR/.wow/scripts/agent-gate.ts\" claude-code || exit 2" },
+          { "type": "command", "if": "Bash(pnpm run check*)", "command": "node \"$CLAUDE_PROJECT_DIR/.wow/scripts/agent-gate.ts\" claude-code || exit 2" },
+          { "type": "command", "if": "Bash(pnpm check*)", "command": "node \"$CLAUDE_PROJECT_DIR/.wow/scripts/agent-gate.ts\" claude-code || exit 2" }
         ]
       },
       {

@@ -22,7 +22,10 @@ has merged. The default branch (the remote's `HEAD`, `main` where the checkout d
 never force pushed (`--force`, `-f`, `--force-with-lease`, a `+refspec`, `--mirror`) or deleted from a
 session: GitHub's Free plan can't protect a private repository's, and a checkout's own copy is the
 agent's to keep even where rulesets do (digib/wow#220). It refuses an agent's approval of a PR (`gh pr review
---approve` or `-a`); what holds is the default branch's ruleset ([github.md](github.md), digib/wow#208). It refuses a body
+--approve` or `-a`); what holds is the default branch's ruleset ([github.md](github.md), digib/wow#208). It refuses the
+check (the runner, `pnpm run check`, `pnpm check`) with another command after it but `&&`: a tool may
+move a command to the background, and its notice then gives the last step's exit code in the
+check's place (`testing`, Judging a check; digib/wow-core#257). It refuses a body
 `gh` posts (an issue, a PR, a comment or a review, from `--body` or a `--body-file` it can read) that a
 taken skill's gate refuses ([A skill's gate](#a-skills-gate)). It refuses `rm -rf`, `git clean -f` and `git reset
 --hard` reaching outside the repository's root, `~` and absolute paths included, so one session can't
@@ -132,6 +135,7 @@ wow, as a folder of its own, never kept in a project.
 | An approval counted only from a code owner | The default branch's ruleset | Yes |
 | Git's hooks never skipped (`--no-verify`, `LEFTHOOK=0`, `core.hooksPath`) | The gate | Only under an agent whose adapter runs it |
 | A PR only after the check passed, with its title and a full body | The gate | Only under an adapter; on GitHub, after it's opened |
+| The check as its command's only step | The gate | Only under an adapter |
 | A body for GitHub a taken skill's gate refuses | The gate (the skill's gate) | Only under an adapter; a PR's, after it's opened |
 | An open PR's branch, the default branch forced or deleted, an agent's approval | The gate | Only under an adapter |
 | Deleting outside the repository's root and its listed clones | The gate | Only under an adapter |

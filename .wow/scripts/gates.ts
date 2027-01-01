@@ -208,6 +208,26 @@ export function mask(text: string, quotes: [number, number][] = []): string {
   return out.join('');
 }
 
+/** The check (the runner, `pnpm run check`, `pnpm check`, pnpm's short flags before it) where the shell
+ * runs it with another command after it, by `;`, a new line, `|` or `||`, or put in the background by a
+ * single `&`, or '' where there's none: its exit code is then no longer the command's, and a tool that
+ * moves the command to the background reports the last step's (digib/wow-core#257). It's found at a
+ * command's start, in a group or a subshell, and behind `!`, `time`, `env`, `nohup` and a compound
+ * command's keywords. Only `&&` may follow it, which keeps a failure's code; a redirect (`2>&1`,
+ * `&> log`) isn't a `&`, and a closing `;`, a continued line, a comment and a heredoc's body aren't
+ * commands. Quoted text, heredocs and comments name it without running it, so the command `bash -c`
+ * is given isn't read. */
+export function checkFollowed(command: string): string {
+  // A continued line is one line; what mask blanked (a comment, a heredoc's body) is `_`
+  const masked = mask(command).replace(/\\\r?\n/g, '  ');
+  const lone = '(?<![>&<])&(?![>&])';
+  const check = new RegExp(`(?:^|&&|\\|\\|?|;|\\n|[({!]|${lone}|\\b(?:time|env|nohup|if|then|else|elif|do|while|until)\\s)\\s*(?:\\w+=\\S*\\s+)*(node\\s+(?:\\./)?\\.wow/scripts/check\\.ts|pnpm\\s+(?:-\\w+\\s+)*(?:run\\s+)?check)(?=[\\s;&|)<>]|$)`).exec(masked);
+  if (!check) return '';
+  const after = masked.slice(check.index + check[0].length).replace(/&&/g, '  ');
+  // In the background, or a separator with a command after it: not a blank, a closing ; ) } or a blanked line
+  return new RegExp(`${lone}|[;\\n|][\\s;)}]*[^\\s;)}_]`).test(after) ? check[1].replace(/\s+/g, ' ') : '';
+}
+
 /** An error a script didn't expect, in one line naming its file and line among wow's scripts, never its
  * stack (GH-5): what the agent or the person reads, to fix there or sync again */
 export function oneLine(what: string, error: unknown): string {

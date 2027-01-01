@@ -164,6 +164,7 @@ Some rules are held on every machine, others only under a coding agent with an a
   The gate refuses:
   - skipping the hooks;
   - a PR before the check has passed;
+  - the check run with another command after it, whose exit code would be reported in its place;
   - deleting an open PR's branch;
   - force-pushing the default branch;
   - deleting outside the repository and the clones of its product's other repositories;
