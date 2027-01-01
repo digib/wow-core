@@ -47,3 +47,4 @@ of them can be. A new one comes with the story that needs it.
 | 25: An epic is a goal the sprint sees | [epics.md](epics.md) | |
 | 26: A sprint's review and retro reach the next planning | [planning.md](planning.md) | |
 | 27: A check is reported by its own answer | [sessions.md](sessions.md) | |
+| 28: A session's choice reaches its decider with a second reading | [sessions.md](sessions.md) | |

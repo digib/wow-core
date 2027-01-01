@@ -158,3 +158,23 @@ in the foreground or the background, or moved from one to the other while it ran
   a comment, is let through, and so is a script whose name only begins with `check`
 - [x] `AC.27.2.3` Claude Code's adapter calls the gate before the runner, `pnpm run check` and
   `pnpm check`, as its README says; Codex's calls it before every shell command
+
+## Story 28: A session's choice reaches its decider with a second reading
+
+**As a** product owner, asked by a coding agent's session to choose between valid approaches  
+**I want to** see the session's recommendation and an independent round's together, before I answer  
+**So that** I answer once, and never ask for the second reading myself or answer before it's there
+
+- [x] `AC.28.1.1` `session`'s Starting 8 gives a set of questions its round before the decider sees
+  them, run without asking, never an offer of one
+- [x] `AC.28.1.2` The decider sees the questions once, with the session's recommendation and the
+  round's together, and both where they differ, as `round.md`'s A session's questions says
+- [x] `AC.28.1.3` Step 3's confirmations (an assessment, a Priority, a milestone) get no round; a
+  decision step 3 finds missing does
+- [x] `AC.28.1.4` The round is briefed as `analysis`'s `round.md` says, with what the session read
+  in place of an analysis's readings, the person told in one line that it's reading; its report is
+  on the issue as a reading, naming the questions and the options it read
+- [x] `AC.28.1.5` Building's hard design question goes to its decider the same way, its round first,
+  and a set of questions gets one round: another only as Building's A round says
+- [x] `AC.28.1.6` `analysis`'s `round.md` and the glossary's analysis round name a session's choice
+  beside an analysis's result, and `round.md` a second opinion a person asks for

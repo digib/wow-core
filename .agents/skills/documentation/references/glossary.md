@@ -87,7 +87,7 @@ neighbours. A skill named in backticks (`session`) is the skill of that name.
 | agents' account | The organisation's own GitHub account the agents work as, named by `WOW.md`'s `agents:` | "Machine user", GitHub's name for it |
 | round | One reading by a reader who didn't write the work: a subagent on the most capable model | |
 | review round | A round reading a branch's commits before its PR; its report is a comment on the PR, which the PR's **Review** section links | A person's review |
-| analysis round | A round reading an analysis's options before they reach the decider | |
+| analysis round | A round reading a decision's options before they reach the decider: an analysis's, or a session's questions that are someone else's call | |
 | second opinion | An analysis round a person asks for | |
 | constraint | What an analysis takes as given, confirmed by the decider before options are compared | An option |
 | review | A person reading a PR and approving it or asking for changes; that person is its reviewer, anyone but its author whom the project's review asks for, whatever their role, and merges it once approved (`git`, Review) | The sprint's review; a review round, whose reader isn't a reviewer |
