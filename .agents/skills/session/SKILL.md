@@ -196,7 +196,8 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
    across sessions. Each issue opened in the session gets its fields as that file says.
 6. **Once the PR is merged,** delete its branch, locally and on GitHub (`git`, After the
    merge), in the same session that hears it's merged, as [after-the-merge.md](after-the-merge.md)
-   says, read now: the merge checked, not taken from being told, and the sprint's plan ticked.
+   says, read now: the merge checked, not taken from being told, and the issue ticked
+   where the sprint's plan is a checklist.
 7. Suggest a fresh session for the next issue, naming the plan's next open item no one else has taken:
    "Next: #45; start a fresh session with 'work on #45'". With none left, the plan is done early
    (`sprint`, Grooming in between). **Work decided for a later session is on an issue first:** this
