@@ -1,7 +1,8 @@
 # Handoff comment
 
 Left on the issue when a session, a day or a person's work on it ends, so the next one starts from
-here without asking. The comment is the block below, its placeholders filled in:
+here without asking. The comment is the block below, its placeholders filled in; the fields of an
+issue opened in the session are at this file's end:
 
 ```markdown
 ## Handoff (YYYY-MM-DD)
