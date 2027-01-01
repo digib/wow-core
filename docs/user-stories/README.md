@@ -10,6 +10,8 @@ of them can be. A new one comes with the story that needs it.
 
 - **A product owner:** owns what's built and in which order, and what the project's repository shows.
 - **A developer:** takes an issue from the sprint's plan and builds it, with a coding agent's session.
+- **Quality assurance:** owns wow and how quality is shown across the projects that follow it; the
+  technical lead's part where a team has no such person.
 - **A sponsor:** whom the team answers to, outside it: agrees each stage's goal and reads the Roadmap.
 - **An organisation admin:** sets up GitHub for a project once, and again after a sync: the
   organisation's issue types and fields, the repository's labels, autolinks and ruleset, and the Project.
@@ -50,3 +52,4 @@ of them can be. A new one comes with the story that needs it.
 | 28: A session's choice reaches its decider with a second reading | [sessions.md](sessions.md) | |
 | 29: The gate reads a command as the shell runs it | [sessions.md](sessions.md) | |
 | 30: The session skill keeps room for the next lesson | [sessions.md](sessions.md) | |
+| 31: Rules said twice are found and decided before each retro | [retro.md](retro.md) | [Before a retro](journeys.md#before-a-retro) |

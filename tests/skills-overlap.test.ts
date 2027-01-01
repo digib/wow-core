@@ -1,3 +1,6 @@
+/**
+ * @userStory Story 31: Rules said twice are found and decided before each retro
+ */
 // scripts/skills-overlap.ts short of its models: the paragraphs it reads, the pairs it compares (in wow,
 // and in a made-up project, its own skills beside its copies of wow's), --since and --beside's groups. Which pairs the
 // models list is set by --eval, on the machine; never here.
@@ -32,6 +35,7 @@ function project(): string {
   return p;
 }
 
+// @covers AC.31.1.1
 test('paragraphs: list items apart, lines joined, numbered from the file; not front matter, code, headings, comments or short ones', () => {
   const text = skill('testing', '<!-- a stamp, long enough to be a paragraph if it were read as one -->', RULE,
     `- ${OTHER}\n  wrapped onto a second line.\n1. ${RULE}`, '```bash\nnode scripts/a-command-long-enough-to-count-if-code-were-read.ts\n```', 'Too short to hold a rule.');
@@ -42,6 +46,7 @@ test('paragraphs: list items apart, lines joined, numbered from the file; not fr
   ]);
 });
 
+// @covers AC.31.1.1
 test("tables: each row a paragraph at its own line, the header's cells in front of its own; not the header, the separator or a short row", () => {
   const table = [
     'Each kind of data and how long it is kept:',
@@ -61,6 +66,7 @@ test("tables: each row a paragraph at its own line, the header's cells in front 
     [`${RULE} | A row | with no separator under it, so no table |`], "a | line with no separator under it: the paragraph's text, as GitHub shows it");
 });
 
+// @covers AC.31.1.2
 test("wow's skills: the shared paragraphs left out (the opening, the own skill's, a project's own skill's), every skill read", () => {
   const all = read(wow, false);
   assert.ok(all.every((p) => p.wows));
@@ -73,6 +79,7 @@ test("wow's skills: the shared paragraphs left out (the opening, the own skill's
   assert.ok(paragraphs(own).every((p) => !p.text.startsWith("**Beside wow's")), "the own skill's opening");
 });
 
+// @covers AC.31.1.2
 test("a project: its own beside each other and beside its copies of wow's, never two copies; same skill never", () => {
   const all = read(project(), true);
   assert.deepEqual(all.map((p) => [p.skill, p.wows]), [['event-search-money', false], ['event-search-testing', false], ['testing', true], ['ux', true]]);
@@ -82,6 +89,7 @@ test("a project: its own beside each other and beside its copies of wow's, never
   assert.equal(pairs(all, false).length, 6, "in wow, every two skills' paragraphs");
 });
 
+// @covers AC.31.1.3
 test('--since: only pairs with a paragraph changed after the ref, a new skill whole; a removal changes its paragraph', () => {
   const p = project();
   const since = () => {
@@ -122,6 +130,7 @@ test("wow's own: neither it nor its pairs synced, whatever the stack", () => {
   assert.deepEqual(files.filter((f) => f.includes('skills-overlap')), []);
 });
 
+// @covers AC.31.1.4
 test("usage: a folder that isn't there, --since without its ref or with one git doesn't know, --beside without two files there, refused", () => {
   assert.equal(node(wow, 'scripts/skills-overlap.ts', ['../no-such-project']).status, 2);
   assert.equal(node(wow, 'scripts/skills-overlap.ts', ['--since']).status, 2);

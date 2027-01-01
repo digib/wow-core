@@ -6,6 +6,7 @@
 | [A sprint on the board](#a-sprint-on-the-board) | a product owner, a developer, a reviewer | `status`, `plan` |
 | [A stage ends](#a-stage-ends) | a sponsor, a product owner | `stage-goal` |
 | [A project set up on GitHub](#a-project-set-up-on-github) | an organisation admin | `setup-github` |
+| [Before a retro](#before-a-retro) | quality assurance | `skills-overlap`, `said-twice` |
 
 ## Work across two repositories
 
@@ -130,3 +131,29 @@ In a repository that syncs wow, with `gh` signed in as an organisation admin wit
 5. List a second repository of the organisation in `WOW.md`'s `repos:`, with the same `project:` in
    its own `WOW.md`, and run the setup again. It names the second repository as not set up and its
    `Auto-add to project: <repo>` as missing, and the repository's Projects tab now lists the Project.
+
+## Before a retro
+
+The sprint is ending. Quality assurance compares the skills for rules said twice, decides each pair,
+and records the run on the sprint's issue, where the next sprint's run starts from.
+
+| Step | Who | What they do and see | Criteria |
+| --- | --- | --- | --- |
+| 1 | Quality assurance | Runs the report since the commit the last sprint's issue recorded, or without one the first time; gets the pairs with a paragraph changed since, each paragraph with its file and line | `AC.31.1.1`, `AC.31.1.2`, `AC.31.1.3` |
+| 2 | Quality assurance | Gives a commit git doesn't know; the run is refused, naming it | `AC.31.1.4` |
+| 3 | Quality assurance | Reads both paragraphs of each pair and decides it: one home, a difference in `WOW.md`, a lesson for wow, or nothing; opens each issue it decides | `AC.31.2.1`, `AC.31.2.2` |
+| 4 | Quality assurance | Writes the numbers, the decisions and the commit the run was at under the sprint's issue's Retro, where its form asks for them | `AC.31.3.1`, `AC.31.3.2` |
+
+**Tests** (walking it): `tests/skills-overlap.test.ts`, `tests/said-twice.test.ts`
+
+### Try it: before a retro
+
+In a clone of wow, with Node and pnpm. The first run fetches the two models, about 690 MB, into
+`node_modules/.cache/`.
+
+1. `pnpm run skills:overlap`: every pair, closest first, each with both paragraphs' file and line.
+2. Change a sentence in one skill's `SKILL.md`, then `pnpm run skills:overlap --since HEAD`: only the
+   pairs with that paragraph, in seconds.
+3. `pnpm run skills:overlap --since no-such-commit`: refused, naming it.
+4. Open a sprint's issue from its form: its Retro starts with the line for the pairs found, each
+   decided, and the commit.
