@@ -368,8 +368,8 @@ test("AC.2.2.14: names each open issue in the sprint whose parent is a group, wi
   assert.ok(at > 0, r.out);
   const lines = r.out.slice(at).split('\n').slice(1).filter((l) => /^ {2}\S/.test(l)).map((l) => l.trim().replace(/ +/g, ' '));
   assert.deepEqual(lines, [
-    '#5 of #4 node .wow/scripts/sprint.ts 5 --none',
-    'example/internal#8 of example/internal#3 node .wow/scripts/sprint.ts 8 --none --repo example/internal',
+    '#5 of #4 node .wow/scripts/status.ts 5 Backlog --no-sprint',
+    'example/internal#8 of example/internal#3 node .wow/scripts/status.ts --repo example/internal 8 Backlog --no-sprint',
   ]);
   assert.match(r.out.slice(at, r.out.indexOf('\n', at)), /worked as one issue \(sprint, preparing\.md\)/);
 });

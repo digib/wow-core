@@ -21,8 +21,8 @@
 // planning or a grooming sets Ready with the sprint (sprint, Planning). Each issue's epic is named: its
 // nearest ancestor labelled `epic`, within four levels, a group's parent passed over (issues, Epics),
 // named as the plan names its repository's issues. An open issue in the sprint whose parent is a group
-// is named with the command that takes it out, since the group is worked as one issue, its parent in
-// the sprint (sprint, preparing.md, step 2; digib/wow-core#151).
+// is named with the command that takes it out of the sprint and back to Backlog, since the group is
+// worked as one issue, its parent in the sprint (sprint, preparing.md, step 2; digib/wow-core#151).
 // It only reads: GitHub refusing is said with the permission it needs, never taken for an empty plan.
 import { existsSync, readFileSync } from 'node:fs';
 import { parse, projectOf } from '../../../.wow/scripts/front-matter.ts';
@@ -186,8 +186,8 @@ function main(): void {
     const at = Math.max(...grouped.map((item) => ref(item).length)) + 1;
     const of = Math.max(...grouped.map((item) => ref(item.group!).length)) + 4;
     for (const item of grouped) {
-      const fix = item.repo === own ? `node .wow/scripts/sprint.ts ${item.number} --none`
-        : shown(item) ? `node .wow/scripts/sprint.ts ${item.number} --none --repo ${item.repo}` : 'take it out from its own repository';
+      const fix = item.repo === own ? `node .wow/scripts/status.ts ${item.number} Backlog --no-sprint`
+        : shown(item) ? `node .wow/scripts/status.ts --repo ${item.repo} ${item.number} Backlog --no-sprint` : 'take it out from its own repository';
       console.log(`  ${ref(item).padEnd(at)} ${`of ${ref(item.group!)}`.padEnd(of)} ${fix}`);
     }
   }

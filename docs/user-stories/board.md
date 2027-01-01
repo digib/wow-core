@@ -69,5 +69,5 @@ backlog
   labelled `epic`, a group's parent passed over on the way up, and another repository's epic named
   as the plan names that repository's issues
 - [x] `AC.2.2.14` The plan names each open issue in the sprint whose parent is a group (a parent
-  without the `epic` label), with the command that takes it out of the sprint: a group is worked as
-  one issue, its parent in the sprint
+  without the `epic` label), with the command that takes it out of the sprint and back to Backlog: a
+  group is worked as one issue, its parent in the sprint
