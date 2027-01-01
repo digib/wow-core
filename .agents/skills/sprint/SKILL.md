@@ -240,29 +240,10 @@ wow, and the rules said twice, compared by quality assurance (`roles`) with
 in turn, says what helped this sprint, what slowed the team down, what surprised them. The technical
 lead brings what the record shows, quality assurance the pairs it compared and decided.
 
-After the meeting, each lesson goes where it changes something someone or something reads next time:
-"we should be more careful" changes nothing.
-
-- **Name the pattern, with its cases** ("PR #12 and #15 both needed a second round of a person's
-  review for missing tests", not "testing is weak"), and its root cause: a rule missing, unclear, or not checked.
-- **For whom first:** every project, the projects on one technology, or this one, asked in the
-  order the `documentation` skill gives (A rule's home). What's wow's becomes wow's issue in general
-  words and a companion here; how, in [references/lessons-for-wow.md](references/lessons-for-wow.md).
-- **A pattern seen twice:** the strongest place that fits: a check where a machine can tell right from
-  wrong, else a template where it's something people forget to say, else a rule in the skill of its
-  area, saying why and naming the issue that taught it (`GH-15`). In a branch, this sprint; its PR
-  names the sprint's issue ("Retro, Week 45: #12") and is labelled `retro`, as its issue is; the sprint's
-  issue links to the PR. No other commit or PR names the sprint's issue.
-- **Seen once:** a note on the sprint's issue to watch.
-- **Work:** an issue, in the next sprint's candidates.
-- **Each action** has an owner and is done before the next retro, usually as an issue in the next
-  sprint's plan. The sprint's issue records it under its Retro, with its owner and a link to where it
-  landed (the PR, the rule, the issue).
-- **What worked**, kept on the sprint's issue, so it isn't changed by accident.
-- **The process itself:** a step no one needed, or one missing, goes into `WOW.md` as a difference.
-  One that every project would want goes to wow, as **For whom first** says.
-
-Never only on the sprint's issue, which no one reads next month.
+After the meeting, each lesson goes where it changes something someone or something reads next time,
+as [retro.md](retro.md) says (Where each lesson goes): "we should be more careful" changes nothing,
+and the sprint's issue alone is read by no one next month. A lesson for more than this project is
+written as [references/lessons-for-wow.md](references/lessons-for-wow.md) says.
 
 ## Beyond the sprint
 

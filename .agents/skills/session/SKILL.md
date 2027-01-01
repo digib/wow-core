@@ -169,7 +169,7 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
   nothing of the project (no names, paths or stack details); a project's file repeating or contradicting
   a synced rule; a difference being written into `WOW.md` that isn't only this project's. Each is
   raised with the person when it's seen, with a draft of wow's issue in general words and of its
-  companion here labelled `needs: wow` (`sprint`, The retro, For whom first), each searched for
+  companion here labelled `needs: wow` (`sprint`'s `retro.md`, For whom first), each searched for
   first, in the repository `node .wow/scripts/lesson.ts <file>...` names and here (`issues`,
   Issues), opened once they agree and never without asking, not left for the retro. Until wow's change merges, the rule waits in
   the project's own skill (`adoption`, 3. Sync). Finishing's **Look back** catches what wasn't raised
