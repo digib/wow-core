@@ -15,7 +15,8 @@ the page named, read on 13 December 2026.
 ## What the sync writes
 
 - **`.claude/settings.json`, merged:** the hooks before a Bash command (`git`, `gh pr`, `gh issue`,
-  `LEFTHOOK`, `rm`, each an `if` rule) and before an Edit or a Write that run `.wow/scripts/agent-gate.ts claude-code`
+  `LEFTHOOK`, `rm`, the check (`node .wow/scripts/check.ts`, `pnpm run check`, `pnpm check`), each an
+  `if` rule, the check's so the gate can refuse it run with another command after it, digib/wow-core#257) and before an Edit or a Write that run `.wow/scripts/agent-gate.ts claude-code`
   from `$CLAUDE_PROJECT_DIR`, the project's root. A hook failing other than by exit 2, or timing out,
   doesn't block, so each ends in `|| exit 2`: a gate that can't run refuses rather than lets the
   command through ([hooks](https://code.claude.com/docs/en/hooks));

@@ -208,6 +208,19 @@ export function mask(text: string, quotes: [number, number][] = []): string {
   return out.join('');
 }
 
+/** The check (the runner, `pnpm run check`, `pnpm check`) where the shell runs it with another command
+ * after it, by `;`, a new line, `|`, `||` or a single `&`, or '' where there's none: its exit code is
+ * then no longer the command's, and a tool that moves the command to the background reports the last
+ * step's (digib/wow-core#257). Only `&&` may follow it, which keeps a failure's code, and a redirect
+ * (`2>&1`, `&> log`) isn't a `&`. Quoted text, heredocs and comments name it without running it. */
+export function checkFollowed(command: string): string {
+  const masked = mask(command).trimEnd();
+  const check = /(?:^|&&|\|\|?|;|\n|\(|(?<![>&<])&(?![>&]))\s*(?:\w+=\S*\s+)*(node\s+(?:\.\/)?\.wow\/scripts\/check\.ts|pnpm\s+(?:run\s+)?check)(?=[\s;&|)<>]|$)/.exec(masked);
+  if (!check) return '';
+  const after = masked.slice(check.index + check[0].length).replace(/&&/g, '  ');
+  return /[;\n|]|(?<![>&<])&(?![>&])/.test(after) ? check[1] : '';
+}
+
 /** An error a script didn't expect, in one line naming its file and line among wow's scripts, never its
  * stack (GH-5): what the agent or the person reads, to fix there or sync again */
 export function oneLine(what: string, error: unknown): string {
