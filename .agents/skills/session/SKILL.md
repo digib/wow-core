@@ -186,8 +186,9 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
    [pull-request.md](pull-request.md) says, read now; then each
    round's report is its comment there, linked under **Review** (review.md, Its report), and the
    issue's Status is In review (`status.ts <n> "In review"`). Where
-   `WOW.md` names `agents:`, the PR is the agents' account's: where `gh api user` names anyone else,
-   stop and ask. The person who approves it reads every line before approving and merging it; without
+   `WOW.md` names `agents:`, the PR is the agents' account's
+   ([agents-account.md](../adoption/agents-account.md)): where `gh api user` names anyone else,
+   stop and ask. The person who approves it reads and understands every line before approving and merging it; without
    it, the person who opens it has, before asking for a review. The review asks the same questions
    either way (`principles`, whoever typed it).
 5. **Leave a handoff comment** (`handoff-comment.md` beside this skill): done, decided, left, found, scope.
