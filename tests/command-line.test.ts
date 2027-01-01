@@ -224,3 +224,9 @@ test("adoption's gate.md says how the gate reads a command and what it can't see
   assert.match(text, /`\.wow\/scripts\/command-line\.ts`/);
   for (const unseen of ['`eval "$X"`', '`xargs`', '`find -exec`', '`ssh`', 'alias']) assert.ok(text.includes(unseen), `gate.md doesn't name ${unseen}`);
 });
+
+// The review round's findings (#184), each a test of its own
+test("hooks turned off through an exported variable are refused; -uno and a grep for --no-verify aren't a skip (AC.29.1.1)", () => {
+  refused(['export LEFTHOOK=0 && git commit -m x', 'export LEFTHOOK_EXCLUDE=check; git commit -m x', 'declare -x LEFTHOOK=0; git push'], skipping);
+  passed(['git commit -uno -m x', 'grep -rn -- "--no-verify" .', 'export PATH=/usr/bin && git status']);
+});

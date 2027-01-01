@@ -134,15 +134,17 @@ export async function skillGates(root: string, run: (gate: SkillGate) => string[
   return found;
 }
 
-/** Whether a shell command commits or pushes with git's hooks turned off: --no-verify, LEFTHOOK or
- * LEFTHOOK_EXCLUDE set, core.hooksPath set, or git commit's -n alone or among short flags. Each command
+/** Whether a shell command commits or pushes with git's hooks turned off: git's --no-verify, LEFTHOOK or
+ * LEFTHOOK_EXCLUDE set before a command or exported, core.hooksPath set, or git commit's -n alone or
+ * among short flags. Each command
  * is read where the shell runs it (command-line.ts), in bash -c, sh -c, eval and $(…) too; text only
  * naming how (a comment's body, a commit message, a heredoc) is none. */
 export function skipsHooks(command: string): boolean {
   for (const { words, assigns } of read(command).commands) {
     if (assigns.some((set) => /^LEFTHOOK(_EXCLUDE)?$/.test(set.name))) return true;
     const said = words.map((word) => word.value);
-    if (said.some((word) => /^--no-verify\b/.test(word))) return true;
+    if (/^(export|declare|typeset|local|readonly)$/.test(said[0] ?? '') && said.some((word) => /^LEFTHOOK(_EXCLUDE)?=/.test(word))) return true;
+    if (said[0] === 'git' && said.some((word) => /^--no-verify\b/.test(word))) return true;
     // Reading core.hooksPath is fine, setting it isn't
     if (said.some((word, k) => /^core\.hooksPath=/i.test(word) || (/^core\.hooksPath$/i.test(word) && said[0] === 'git' && k + 1 < said.length))) return true;
     if (said[0] !== 'git') continue;
@@ -151,9 +153,10 @@ export function skipsHooks(command: string): boolean {
     if (said[k] !== 'commit') continue;
     for (let j = k + 1; j < said.length; j++) {
       if (!/^-[a-zA-Z]+$/.test(said[j])) continue;
-      // In a cluster, a flag taking a value ends it: -mn is the message n
+      // In a cluster, a flag taking a value ends it: -mn is the message n, -uno the untracked files' mode
       for (const letter of said[j].slice(1)) {
         if (letter === 'n') return true;
+        if (letter === 'u') break;
         if ('mFCct'.includes(letter)) {
           if (said[j].endsWith(letter)) j++;
           break;
