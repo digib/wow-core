@@ -42,15 +42,25 @@ function markdown(dir: string): string[] {
   });
 }
 
+test('an example is read in a fence indented in a list or of tildes, and in code wrapped across a line (AC.27.1.2)', () => {
+  assert.equal(checkFollowed('pnpm run check; echo "exit $?"'), 'pnpm run check');
+  const fence = /^[ \t]*(`{3,}|~{3,})([\w-]*)\n([\s\S]*?)^[ \t]*\1[ \t]*$/gm;
+  for (const text of ['- a step:\n\n  ```bash\n  pnpm run check | tail\n  ```\n', '~~~sh\npnpm run check | tail\n~~~\n']) {
+    assert.match([...text.matchAll(fence)][0]?.[3] ?? '', /pnpm run check \| tail/, text);
+  }
+});
+
 test("no skill's example follows the check by another command (AC.27.1.2)", () => {
   const files = ['.agents', 'stack', 'places', 'templates', 'coding-agents', 'docs'].flatMap(markdown).concat('AGENTS.md', 'README.md');
   assert.ok(files.includes('.agents/skills/testing/SKILL.md'), relative(wow, files[0] ?? ''));
   const found: string[] = [];
   for (const file of files) {
     const text = read(file);
-    // Every fence paired, whatever its language, so a block's closing fence never opens the next
-    const blocks = [...text.matchAll(/^```([\w-]*)\n([\s\S]*?)^```/gm)].filter((block) => /^(bash|sh|shell|console|)$/.test(block[1])).map((block) => block[2]);
-    const spans = [...text.replace(/^```[\s\S]*?^```/gm, '').matchAll(/`([^`\n]+)`/g)].map((span) => span[1]);
+    // Every fence paired, indented in a list or not, whatever its language, so a block's closing fence
+    // never opens the next; a line's code may wrap, and is read as the one line it is
+    const fence = /^[ \t]*(`{3,}|~{3,})([\w-]*)\n([\s\S]*?)^[ \t]*\1[ \t]*$/gm;
+    const blocks = [...text.matchAll(fence)].filter((block) => /^(bash|sh|shell|console|)$/.test(block[2])).map((block) => block[3]);
+    const spans = [...text.replace(fence, '').matchAll(/`([^`]+)`/g)].map((span) => span[1].replace(/\s*\n\s*/g, ' '));
     for (const example of [...blocks, ...spans]) {
       const check = checkFollowed(example);
       if (check) found.push(`${file}: ${example.trim().split('\n')[0]}`);
@@ -89,6 +99,16 @@ test('the gate refuses the check followed by another command, naming what to run
     'cd packages/web && pnpm run check > log 2>&1; echo $?',
     'set -o pipefail; pnpm run check 2>&1 | tee log',
     'git status; CI=1 pnpm run check --silent; echo done',
+    '{ pnpm run check; echo x; }',
+    '(pnpm run check); echo x',
+    'time pnpm run check; echo x',
+    'env CI=1 pnpm run check; echo x',
+    'nohup pnpm run check > log &',
+    '! pnpm run check; echo',
+    'if pnpm run check; then echo ok; fi',
+    'pnpm -s run check; echo',
+    'pnpm  run  check |  tail',
+    'node ./.wow/scripts/check.ts; echo',
   ]) {
     const { status, err } = gate(command);
     assert.equal(status, 2, command);
@@ -112,6 +132,16 @@ test('the check alone, redirected, followed by &&, piped into, or only named, is
     'git status # pnpm run check; echo',
     'pnpm run check:links; echo done',
     'pnpm run checkout | tail',
+    'pnpm run check;',
+    'pnpm run check > log 2>&1 ; # then read the log',
+    'pnpm run check\r\n# then read the log\r\n',
+    'pnpm run check \\\n  > log 2>&1',
+    'pnpm run check >log 2>&1 \\\n  && echo ok',
+    'pnpm run check <<EOF\ny\nEOF',
+    '(pnpm run check)',
+    '{ pnpm run check; }',
+    'time pnpm run check',
+    'echo pnpm run check; ls',
   ]) {
     const { status, err } = gate(command);
     assert.equal(status, 0, `${command}\n${err}`);
