@@ -68,7 +68,7 @@ needs so the product owner doesn't face a blank page, or this structure, leaving
 - **Closing** without doing it: "not planned" or "duplicate", with a comment saying why.
 - **Epics:** a goal bigger than a sprint, its work as GitHub sub-issues, and no checklist: the order
   is GitHub's sub-issues list, the one place it's kept (digib/wow-core#150). It's read with
-  `gh api repos/<owner>/<repo>/issues/<epic>/sub_issues --jq '.[] | "\(.number) \(.id)"'`, and set by
+  `gh api --paginate repos/<owner>/<repo>/issues/<epic>/sub_issues --jq '.[] | "\(.number) \(.id)"'`, and set by
   placing one sub-issue after another, by their ids from that list, not their numbers:
   `gh api -X PATCH repos/<owner>/<repo>/issues/<epic>/sub_issues/priority -F sub_issue_id=<id> -F after_id=<id>`,
   or by dragging in the epic's page. Why an order holds is a line in its Decisions. An epic carries
