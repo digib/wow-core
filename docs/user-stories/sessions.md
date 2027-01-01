@@ -243,10 +243,10 @@ one in
   agrees first
 - [x] `AC.30.1.4` Finishing 4 links `pull-request.md`, which holds how the branch is pushed and the
   body passed; `handoff-comment.md` holds the fields of an issue opened in the session
-- [x] `AC.30.1.7` Starting 7 links `before-building.md`, which holds what's weighed before building
-  what the step names; Finishing 6 links `after-the-merge.md`, which holds how the merge is checked
-  and the plan ticked
 - [x] `AC.30.1.5` Starting keeps its ten steps and Finishing its seven, by number, and Starting 4
   keeps what's never done to the checkout without asking
 - [x] `AC.30.1.6` Finishing 4 says the approver reads and understands every line, and links
   `adoption`'s `agents-account.md`
+- [x] `AC.30.1.7` Starting 7 links `before-building.md`, which holds what's weighed before building
+  what the step names; Finishing 6 links `after-the-merge.md`, which holds how the merge is checked
+  and the plan ticked
