@@ -2,14 +2,18 @@
 // (.wow/scripts/gates.ts): a public repository's body for GitHub cites no private repository's issue
 // (SKILL.md, Citing issues), unless WOW.md's `cite-private` is on. Its readers can't open it, and the
 // citation publishes the private repository's name. A repository GitHub can't find is refused too: its
-// readers can't open that either.
+// readers can't open that either. A body written to another repository (gh -R, an address, GH_REPO) is
+// judged against that one: its own issues are its own, whether it's public is asked of it, and its
+// cite-private is its own WOW.md's where it's a clone WOW.md's repos: lists that can be read, otherwise
+// off (digib/wow-core#122).
 // A body citing no other repository asks GitHub nothing, and one citing more than MOST is refused rather
 // than asked about each, since a PR's body is anyone's text. What it can't see: a bare #n meant for
 // another repository, a link to a repository that isn't to an issue or PR, commit messages
 // (check-message.ts asks GitHub nothing there) and what's typed on GitHub.
 import { execFileSync } from 'node:child_process';
-import { join } from 'node:path';
-import { setting, settings } from '../../../.wow/scripts/front-matter.ts';
+import { join, resolve } from 'node:path';
+import { parse, type Settings, setting, settings } from '../../../.wow/scripts/front-matter.ts';
+import { repos, siblingWow, unreadable } from '../../../.wow/scripts/repos.ts';
 import type { SkillGate } from '../../../.wow/scripts/gates.ts';
 
 /** owner/repo#n, or its address on GitHub, not inside a longer path or word: an owner is letters,
@@ -45,14 +49,30 @@ function isPrivate(repo: string, root: string): 'true' | 'false' | { problem: st
   }
 }
 
+/** Another repository's cite-private: its own WOW.md's, as its clone's origin/HEAD has it, where WOW.md's
+ * repos: lists it and the clone can be read; otherwise off, the strictest */
+function theirCitePrivate(root: string, wowFile: Settings, repo: string): string {
+  try {
+    const listed = [...repos(wowFile)].find(([name]) => name.toLowerCase() === repo.toLowerCase());
+    if (!listed || unreadable(root, ...listed)) return 'off';
+    const theirs = siblingWow(resolve(root, listed[1]));
+    if (!('text' in theirs)) return 'off';
+    return setting('cite-private', 'off', { data: parse(theirs.text).data, text: theirs.text, from: 'file', note: '' }) === 'on' ? 'on' : 'off';
+  } catch {
+    return 'off';
+  }
+}
+
 export default {
-  body(text: string, root: string): string[] {
+  body(text: string, root: string, to?: string): string[] {
     // Never by throwing: HEAD's where it doesn't parse, or unknown and so off, the strictest (GH-5)
     const wowFile = settings(join(root, 'WOW.md'));
-    const allowed = setting('cite-private', 'off', wowFile);
+    const here = setting('repo', '', wowFile);
+    const other = to && to.toLowerCase() !== here.toLowerCase() ? to : undefined;
+    const allowed = other ? theirCitePrivate(root, wowFile, other) : setting('cite-private', 'off', wowFile);
     if (allowed === 'on') return [];
     if (allowed !== 'off') return [`WOW.md's cite-private "${allowed}": on or off (issues, Citing issues)`];
-    const own = setting('repo', '', wowFile);
+    const own = other ?? here;
     const repo = /^[\w.-]+\/[\w.-]+$/.test(own) ? own : '{owner}/{repo}';
     const others = cited(text, own);
     if (!others.size) return [];
@@ -63,9 +83,9 @@ export default {
     const problems: string[] = [];
     for (const [name, citation] of others) {
       const theirs = isPrivate(name, root);
-      if (theirs === 'true') problems.push(`${citation} cites a private repository's issue from a public one: say what was decided in general words; the issue there can link this one (issues, Citing issues)`);
+      if (theirs === 'true') problems.push(`${citation} cites a private repository's issue from ${repo}, a public one: say what was decided in general words; the issue there can link this one (issues, Citing issues)`);
       else if (typeof theirs === 'object') problems.push(theirs.problem === '404' ? `${citation} can't be opened: GitHub finds no ${name}, or it's private and this account can't read it; say what was decided in general words (issues, Citing issues)` : theirs.problem);
     }
     return problems;
   },
-} satisfies SkillGate & { body: (text: string, root: string) => string[] };
+} satisfies SkillGate & { body: (text: string, root: string, to?: string) => string[] };

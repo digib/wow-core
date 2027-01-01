@@ -213,7 +213,9 @@ citation shows where a change came from, and the organisation it names is asked 
 **The gate holds the second** ([gate.ts](gate.ts)): in a public repository with `cite-private` off,
 it refuses a body for
 GitHub citing an issue or PR of a repository GitHub says is private or can't find: a PR's body in CI,
-and any body a coding agent sends through `gh`. It can't tell which repository a bare `#n` was meant
+and any body a coding agent sends through `gh`. A body written to another repository (`-R`, an
+address) is judged as that one's, with that repository's `cite-private` where it's a clone `repos:`
+lists, otherwise off. It can't tell which repository a bare `#n` was meant
 for, and doesn't see another link to a private repository, commit messages or what's typed on GitHub's
 site: those are the writer's to get right.
 

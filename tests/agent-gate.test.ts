@@ -66,8 +66,8 @@ test('a PR without a body file is still told to write one', () => {
 
 test('words naming the PR command in a heredoc, quoted text or a comment open no PR', () => {
   for (const command of [
-    "cat > issue.md <<'EOF'\nThe gate crashed on gh pr create --body-file $S/pr.md, which doesn't exist.\nEOF\ngh issue create --body-file issue.md",
-    'cat > 1.md <<-EOF\n\tgh pr create --body-file $n.md\n\tEOF\nfor n in 1; do gh issue comment 100 --body-file $n.md; done',
+    "cat > issue.md <<'EOF'\nThe gate crashed on gh pr create --body-file $S/pr.md, which doesn't exist.\nEOF\ngh issue create --body-file pr.md",
+    'cat > 1.md <<-EOF\n\tgh pr create --body-file $n.md\n\tEOF\nfor n in 1; do gh issue comment 100 --body-file pr.md; done',
     'gh issue comment 100 --body "run gh pr create --body-file $S/pr.md"',
     "gh issue comment 100 --body 'then; gh pr ready 12'",
     'git status # then gh pr create --body-file $S/pr.md',
@@ -122,11 +122,11 @@ test("a PR's title is checked when it's created or edited, and always written (d
 });
 
 test('a draft, and a flag only named in quoted text, are told apart', () => {
-  assert.equal(gate("gh pr create --draft --title 'GH-1: Add' --body-file $S/pr.md").status, 0);
+  assert.equal(gate("gh pr create --draft --title 'GH-1: Add' --body-file pr.md").status, 0);
   assert.match(gate('gh pr create --title "not --draft" --body-file $S/pr.md').err, unreadable);
-  assert.equal(gate('gh pr create -R other/repo --body-file $S/pr.md').status, 0);
+  assert.equal(gate('gh pr create -R other/repo --body-file pr.md').status, 0);
   assert.equal(gate('gh pr create -R other/example/events --body-file $S/pr.md').status, 2);
-  assert.equal(gate('gh pr create -R notexample/events --body-file $S/pr.md').status, 0);
+  assert.equal(gate('gh pr create -R notexample/events --body-file pr.md').status, 0);
   assert.match(gate('gh pr create -R example/events --body-file $S/pr.md').err, unreadable);
   assert.match(gate('gh pr create -R https://github.com/Example/Events.git --body-file $S/pr.md').err, unreadable);
   assert.match(gate('gh pr create -R git@github.com:example/events.git --body-file $S/pr.md').err, unreadable);
@@ -213,10 +213,10 @@ test('skipping the hooks is refused bare, as a quoted word and in the command ba
 test('text only naming a way to skip the hooks, in quotes, a heredoc or a comment, is no skip', () => {
   for (const command of [
     'gh issue comment 12 --body "Never commit with --no-verify"',
-    "gh issue create --title 'Refuse LEFTHOOK=0 and core.hooksPath=x' --body-file issue.md",
+    "gh issue create --title 'Refuse LEFTHOOK=0 and core.hooksPath=x' --body-file pr.md",
     'git commit -m "fix: refuse --no-verify"',
     'git commit -m "see -n and -an"',
-    "cat > note.md <<'EOF'\nNever git commit --no-verify, nor LEFTHOOK=0.\nEOF\ngh issue comment 12 --body-file note.md",
+    "cat > note.md <<'EOF'\nNever git commit --no-verify, nor LEFTHOOK=0.\nEOF\ngh issue comment 12 --body-file pr.md",
     'cat > note.md <<EOF\ngit commit -n\nEOF',
     'git status # never --no-verify',
     'git config --get core.hooksPath',
