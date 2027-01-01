@@ -11,7 +11,7 @@ they aren't (`sprint-issue.ts`).
 
 ## Story 26: A sprint's review and retro reach the next planning
 
-**As a** product owner, preparing a planning  
+**As a** product owner, at a planning  
 **I want to** plan the next sprint only after the last one's review and retro, with what they found
 missing and each action they agreed in front of me as candidates  
 **So that** the next sprint starts from what the last one taught, and no sprint's issue closes with
