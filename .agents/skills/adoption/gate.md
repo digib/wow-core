@@ -76,6 +76,8 @@ is refused, saying what to write instead. A command whose name is a variable is 
 command the gate checks follows it (`$GH pr create`). Like the deny rules below, it stops a slip, not a
 way round it. It can't see text that is wholly a variable (`eval "$X"`), a script's own commands,
 `xargs`, `find -exec` or `find -delete`, `ssh`, or an alias or a function defined in an earlier command.
+Nor does it read a body given through what the shell expands (`--body "$BODY"`, `--body "$(cat
+body.md)"`) or piped to `-F -`: it holds the command's own text to the skills' gates instead.
 
 **A `WOW.md` that doesn't parse** never locks the session out (GH-5). This happens with a merge's
 conflict markers, as a hop's merge leaves them, or with a line mistyped. The gate and git's hooks then
