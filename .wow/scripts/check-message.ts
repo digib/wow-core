@@ -177,7 +177,7 @@ function groupProblem(n: string, closed: Set<string>): string | undefined {
   const open = nodes.filter((sub) => sub.state === 'OPEN' && repository(sub.url) === here && !closed.has(String(sub.number))).map((sub) => `#${sub.number}`);
   if (!open.length) return undefined;
   const list = open.length === 1 ? open[0] : `${open.slice(0, -1).join(', ')} and ${open.at(-1)}`;
-  return `#${n} has open sub-issues and no \`epic\` label, so it's a group, whose PR closes each of them too: ${list} ${open.length === 1 ? "isn't" : "aren't"} closed by this PR. Add ${open.map((sub) => `'Closes ${sub}'`).join(', ')}, one 'Closes #<n>' to each issue: GitHub closes only the first of 'Closes #1, #2' (session, A group made at grooming is the one issue).`;
+  return `#${n} has open sub-issues and no \`epic\` label, so it's a group, whose PR closes each of them too: ${list} ${open.length === 1 ? "isn't closed by a 'Closes #<n>' of its own" : "aren't closed by a 'Closes #<n>' of their own"}. Add ${open.map((sub) => `'Closes ${sub}'`).join(', ')}, one 'Closes #<n>' to each issue: GitHub closes only the first of 'Closes #1, #2' (session, A group made at grooming is the one issue).`;
 }
 
 /** Each problem with a commit message or a PR's body, a body held to the template's sections and reviews */

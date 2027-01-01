@@ -42,12 +42,12 @@ const says = (text: string) => {
 test("AC.25.1.8: a group's body closing only its parent is refused, naming each open sub-issue it doesn't close", () => {
   gh.forget();
   const out = says(closing('Closes #20'));
-  assert.match(out, /#20 has open sub-issues .*#21 and #22 aren't closed by this PR/);
+  assert.match(out, /#20 has open sub-issues .*#21 and #22 aren't closed by a 'Closes #<n>' of their own/);
   assert.match(out, /Closes #21/);
   assert.doesNotMatch(out, /#23/);
   assert.match(gh.calls(), /^issue view 20 --json labels,subIssues,url$/m);
   // one left out is named alone
-  assert.match(says(closing('Closes #20\nCloses #21')), /#22 isn't closed by this PR/);
+  assert.match(says(closing('Closes #20\nCloses #21')), /#22 isn't closed by a 'Closes #<n>' of its own/);
 });
 
 test("AC.25.1.8: a group's body closing each open sub-issue is accepted, asking gh once for each", () => {
@@ -57,8 +57,8 @@ test("AC.25.1.8: a group's body closing each open sub-issue is accepted, asking 
 });
 
 test("AC.25.1.8: only its own 'Closes' closes a sub-issue: a list after one keyword, or another keyword, is named", () => {
-  assert.match(says(closing('Closes #20, #21, #22')), /#21 and #22 aren't closed by this PR.*one 'Closes #<n>' to each issue/);
-  assert.match(says(closing('Closes #20\nFixes #21\nFixes #22')), /#21 and #22 aren't closed by this PR/);
+  assert.match(says(closing('Closes #20, #21, #22')), /#21 and #22 aren't closed by a 'Closes #<n>' of their own.*one 'Closes #<n>' to each issue/);
+  assert.match(says(closing('Closes #20\nFixes #21\nFixes #22')), /#21 and #22 aren't closed by a 'Closes #<n>' of their own/);
 });
 
 test("AC.25.1.8: an epic's PR, an issue with no sub-issues, and a part in another repository aren't held to it", () => {
