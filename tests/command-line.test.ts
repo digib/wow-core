@@ -239,3 +239,8 @@ test('a brace in quotes is its own text; an unquoted one expands (AC.29.1.2)', (
 test("gh pr ready refuses a repository it can't read before the shell runs (AC.29.3.1)", () => {
   refused(['gh pr ready 5 -R "$X"', 'gh pr ready 5 --repo=$X', 'GH_REPO=$X gh pr ready 5'], /The repository \$X can't be read before the command runs: write it as owner\/name/);
 });
+
+test("a short flag's value written against it is read, and a flag given twice by its last value (AC.29.1.2)", () => {
+  refused(['gh issue comment 5 -F=bad.md', 'gh issue comment 5 -Fbad.md'], /made-up refuses the body/);
+  refused(["gh pr edit 5 -t'feat: bad'", "gh pr edit 5 --title 'GH-1: Good one' --title 'feat: bad'"], typed);
+});

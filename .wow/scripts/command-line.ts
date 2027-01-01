@@ -438,17 +438,32 @@ class Reader {
 const VALUED = new Set(['-R', '--repo', '-b', '--body', '-t', '--title', '-F', '--body-file', '-B', '--base', '-H', '--head',
   '-l', '--label', '-m', '--milestone', '-p', '--project', '-r', '--reviewer', '-T', '--template', '-q', '--jq', '--json',
   '--add-label', '--remove-label', '--add-assignee', '--remove-assignee', '--add-reviewer', '--remove-reviewer',
-  '--add-project', '--remove-project', '-e', '--subject', '-A', '--author', '-S', '--search', '-s', '--state', '-L', '--limit']);
+  '--add-project', '--remove-project', '-e', '--subject', '-A', '--author', '-S', '--search', '-s', '--state', '-L', '--limit',
+  '--assignee']);
 
-/** A flag's value among a command's words: the word after it, or after its =; undefined where it isn't given */
+/** A flag's value among a command's words, its last where it's given again, as gh takes it: the word
+ * after it, after a long flag's =, or written against a short one (-Fbody.md, -F=body.md); undefined
+ * where it isn't given */
 export function flag(words: Word[], names: string[]): Word | undefined {
+  let found: Word | undefined;
   for (let k = 0; k < words.length; k++) {
     const { value } = words[k];
-    if (names.includes(value)) return words[k + 1];
     const long = names.find((name) => name.startsWith('--') && value.startsWith(`${name}=`));
-    if (long) return { ...words[k], value: value.slice(long.length + 1) };
+    const short = names.find((name) => /^-\w$/.test(name) && value.length > 2 && value.startsWith(name));
+    if (names.includes(value)) found = words[++k];
+    else if (long) found = { ...words[k], value: value.slice(long.length + 1) };
+    else if (short) found = { ...words[k], value: value.slice(2).replace(/^=/, '') };
   }
-  return undefined;
+  return found;
+}
+
+/** Where git's subcommand stands among its words, past git's own options and the values they take */
+export function subcommand(words: Word[]): number {
+  let k = 1;
+  while (words[k]?.value.startsWith('-')) {
+    k += /^(-C|-c|--git-dir|--work-tree|--namespace|--config-env|--super-prefix)$/.test(words[k].value) ? 2 : 1;
+  }
+  return k;
 }
 
 /** The words that are no flag nor a flag's value, in order */
