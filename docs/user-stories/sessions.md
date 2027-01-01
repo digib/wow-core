@@ -187,38 +187,38 @@ shell passes them on, and judge it by the repository it works on
 **So that** no way of writing a command lets it past unchecked, or holds it to another repository's
 rules
 
-- [ ] `AC.29.1.1` The gate's checks (hooks skipped, the check run alone, a PR created or marked
+- [x] `AC.29.1.1` The gate's checks (hooks skipped, the check run alone, a PR created or marked
   ready, its title, the agents' account, a body for GitHub, an approval, a push, a deletion) find a
   command wherever the shell runs it: after `&&`, `||`, `;`, `|`, `&` or a new line; in a group, a
   subshell, a function's body or a `case` arm; behind `!`, `env`, `time`, `nohup`, `command`, `exec`
   or `sudo` and the variables set before it; inside `$(…)` or backticks, bare or in double quotes;
   and in the text `bash -c`, `sh -c` or `eval` is given
-- [ ] `AC.29.1.2` A command's words are read as the shell passes them on, its quotes and escapes
+- [x] `AC.29.1.2` A command's words are read as the shell passes them on, its quotes and escapes
   removed, so an unquoted title with escaped spaces is read whole
-- [ ] `AC.29.1.3` A command substitution in an unquoted heredoc's body is read as one the shell runs;
+- [x] `AC.29.1.3` A command substitution in an unquoted heredoc's body is read as one the shell runs;
   a quoted heredoc's body, quoted text and a comment only name commands
-- [ ] `AC.29.1.4` A command the reader can't wholly follow (an unterminated quote, arithmetic, a
+- [x] `AC.29.1.4` A command the reader can't wholly follow (an unterminated quote, arithmetic, a
   process substitution) is read without a crash
-- [ ] `AC.29.2.1` A body file the gate can't read before the shell runs (a variable, `~`, a file not
+- [x] `AC.29.2.1` A body file the gate can't read before the shell runs (a variable, `~`, a file not
   written yet) is refused for every body for GitHub, saying to write it first and pass its literal
   path
-- [ ] `AC.29.2.2` A push that forces or deletes, naming its remote or branch through a variable or a
+- [x] `AC.29.2.2` A push that forces or deletes, naming its remote or branch through a variable or a
   command's output, is refused, saying to write the name; a push that neither forces nor deletes
   isn't
-- [ ] `AC.29.2.3` A command whose name is a variable is refused where a guarded command follows it
+- [x] `AC.29.2.3` A command whose name is a variable is refused where a guarded command follows it
   (`$GH pr create`, `$GIT push -f`); `eval` and `bash -c` given text with variables are read by the
   same rules, and let through where nothing guarded depends on what they expand to
-- [ ] `AC.29.3.1` `gh pr ready` is judged by the PR it names, wherever its selector stands and
+- [x] `AC.29.3.1` `gh pr ready` is judged by the PR it names, wherever its selector stands and
   whatever its form (a number, a branch, a URL, after flags, with `-R`): that PR's body, and the check
   passed on its head commit, refused where that commit isn't in the checkout
-- [ ] `AC.29.3.2` A `gh` command's repository is read from a PR's or an issue's URL, then
+- [x] `AC.29.3.2` A `gh` command's repository is read from a PR's or an issue's URL, then
   `-R`/`--repo` before or after its group, then `GH_REPO` set before it; a PR in another repository
   is that repository's to check
-- [ ] `AC.29.3.3` A body written to another repository is judged against that repository: a citation
+- [x] `AC.29.3.3` A body written to another repository is judged against that repository: a citation
   of its own issues is its own, whether it's public is asked of it, and its `cite-private` is its own
   `WOW.md`'s where it's a readable clone `repos:` lists, otherwise off; a refusal names the
   repository it judged the body against. With no repository named, the session project's is judged,
   as before
-- [ ] `AC.29.4.1` `adoption`'s `gate.md` says how the gate reads a command, and names what it can't
+- [x] `AC.29.4.1` `adoption`'s `gate.md` says how the gate reads a command, and names what it can't
   see: text that is wholly a variable (`eval "$X"`), a script's own commands, `xargs`, `find -exec`,
   `ssh` and an alias or function defined in an earlier command

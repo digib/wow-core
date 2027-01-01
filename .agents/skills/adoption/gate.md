@@ -14,20 +14,26 @@ edited (`gh pr create`, `gh pr edit`) with a title that isn't `<key>-<issue>: De
 commit's type (digib/wow#529). Where `WOW.md` names `agents:`, it refuses `gh pr create`, a draft's
 too, unless `gh api user` answers that account: a PR opened as a person's own login is one the default
 branch's ruleset won't let them approve, and an answer `gh` can't give is refused, not taken for the
-right one ([agents-account.md](agents-account.md)). A PR to another repository than `WOW.md`'s
-`repo` is that one's.
+right one ([agents-account.md](agents-account.md)). A PR in another repository than `WOW.md`'s
+`repo` is that one's to check: its address first, then `-R` or `--repo`, then `GH_REPO`, as `gh`
+reads them. A draft marked ready is judged by the PR `gh pr ready` names, by its number, branch or
+address wherever it stands: its body, and the check passed on its head commit, which the checkout
+must hold (digib/wow-core#30).
 It refuses a push deleting a branch that an open PR has as its head (`git push <remote> --delete
 <branch>` or `:<branch>`), naming the PR, and one `gh` can't check, so a branch goes only once its PR
 has merged. The default branch (the remote's `HEAD`, `main` where the checkout doesn't know it) is
 never force pushed (`--force`, `-f`, `--force-with-lease`, a `+refspec`, `--mirror`) or deleted from a
 session: GitHub's Free plan can't protect a private repository's, and a checkout's own copy is the
-agent's to keep even where rulesets do (digib/wow#220). It refuses an agent's approval of a PR (`gh pr review
+agent's to keep even where rulesets do (digib/wow#220). A push that forces or deletes, naming its
+remote or branch through a variable or `$(…)`, is refused: what it reaches can't be told. It refuses an agent's approval of a PR (`gh pr review
 --approve` or `-a`); what holds is the default branch's ruleset ([github.md](github.md), digib/wow#208). It refuses the
 check (the runner, `pnpm run check`, `pnpm check`) with another command after it but `&&`: a tool may
 move a command to the background, and its notice then gives the last step's exit code in the
 check's place (`testing`, Judging a check; digib/wow-core#257). It refuses a body
-`gh` posts (an issue, a PR, a comment or a review, from `--body` or a `--body-file` it can read) that a
-taken skill's gate refuses ([A skill's gate](#a-skills-gate)). It refuses `rm -rf`, `git clean -f` and `git reset
+`gh` posts (an issue, a PR, a comment or a review) that a taken skill's gate refuses
+([A skill's gate](#a-skills-gate)), judged against the repository it's written to, and a `--body-file`
+it can't read before the shell runs (a variable, `~`, a file the same command writes), saying to write
+it first (digib/wow-core#122, #136). It refuses `rm -rf`, `git clean -f` and `git reset
 --hard` reaching outside the repository's root, `~` and absolute paths included, so one session can't
 delete another project's checkout; within the root they pass, and so does the temp directory, where a
 session keeps its scratch files. So do the clones of the product's other repositories that `WOW.md`'s
@@ -38,8 +44,7 @@ listed clone's, or a directory holding the root, is refused,
 and so is a path the gate can't read before the shell expands it (a variable, `~user`, `$(…)`, a brace
 such as `{a,b}`, a parenthesis such as zsh's `*(N)`, a glob outside the root, or one that can match the root, as `../*` and `*/..` can
 even where the temp directory holds the checkout, and a `cd` into a glob): it asks for the literal path, and so is a link within the root leading outside it.
-Like the deny rules below, it reads the command's text and stops a slip, not a way round it
-(`find -delete`, `xargs`, a script). It also refuses an agent's edit of a file the sync wrote, one the `.wow/version` of the repository the file is in, whichever the session started in (digib/wow-core#220),
+It also refuses an agent's edit of a file the sync wrote, one the `.wow/version` of the repository the file is in, whichever the session started in (digib/wow-core#220),
 lists with wow's hash (its agents' settings, where its own sit beside wow's entries, aside), so a difference goes in
 `WOW.md` or to wow when it's made, not found as drift at the next sync. A file under `skip` is the
 project's own and isn't refused. Nor is a copy the project kept from before wow, which the record
@@ -52,6 +57,23 @@ file the record lists, its stamp aside, with the hash the sync recorded, and hol
 file to the taken skills' gates (`playwright-accessibility`'s: no file scanning by itself, outside the skill's helpers). The sync's own commit, which
 stages `.wow/version` too, passes, as do the project's settings and its own files. A project whose
 `lefthook.yml` came before this adds the command to its `pre-commit`.
+
+**How it reads a command.** Every check reads the command line through one reader,
+`.wow/scripts/command-line.ts` (digib/wow-core#184). It finds each command the shell runs, wherever it
+runs it:
+
+- after `&&`, `||`, `;`, `|`, `&` or a new line;
+- in a group, a subshell, a function's body or a `case` arm;
+- behind `!`, `env`, `time`, `nohup`, `command`, `exec` or `sudo`, and the variables set before it;
+- inside `$(…)`, backticks or `<(…)`, bare, in double quotes or in an unquoted heredoc's body;
+- in the text `bash -c`, `sh -c` or `eval` is given.
+
+Each command's words are read as the shell passes them on. Quoted text, a quoted heredoc's body and a
+comment only name a command. A value a check depends on that the gate can't read before the shell runs
+is refused, saying what to write instead. A command whose name is a variable is refused only where a
+command the gate checks follows it (`$GH pr create`). Like the deny rules below, it stops a slip, not a
+way round it. It can't see text that is wholly a variable (`eval "$X"`), a script's own commands,
+`xargs`, `find -exec` or `find -delete`, `ssh`, or an alias or a function defined in an earlier command.
 
 **A `WOW.md` that doesn't parse** never locks the session out (GH-5). This happens with a merge's
 conflict markers, as a hop's merge leaves them, or with a line mistyped. The gate and git's hooks then
@@ -152,7 +174,8 @@ rulesets and workflows. Each adapter's `README.md` names what doesn't hold even 
 A skill that refuses something at a commit, on the branch or in a body for GitHub has a `gate.ts`
 beside its `SKILL.md`. The check's runner (`.wow/scripts/check.ts`) and the gate load each one
 that's there and not under `WOW.md`'s `skip`, and ask it at three moments: `commit`, what's staged;
-`branch`, what the branch adds, before `WOW.md`'s `check`; `body`, a body going to GitHub.
+`branch`, what the branch adds, before `WOW.md`'s `check`; `body`, a body going to GitHub, with the
+repository it's written to where the command names one.
 `playwright-accessibility`'s refuses a file scanning by itself, outside the skill's helpers. A skill skipped is held to none of it, and nothing else
 names its scripts; a `gate.ts` that can't be loaded refuses, naming its file. A project's own skill
 adds its gate the same way. What a skill checks over the whole repository isn't its gate: it's a
