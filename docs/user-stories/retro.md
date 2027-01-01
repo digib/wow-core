@@ -2,7 +2,7 @@
 description: What quality assurance gets before a retro from comparing the skills for rules said twice, how each pair is decided, and where the run is recorded
 ---
 
-# Before the retro
+# Before a retro
 
 Before each retro, quality assurance compares the skills by meaning with `pnpm run skills:overlap`,
 from a clone of wow (`sprint` skill, retro.md, Rules said twice). The report lists pairs of
@@ -30,7 +30,7 @@ and record what I decided for each
   by the person who read the pair, never by the script
 - [x] `AC.31.3.1` The sprint's issue's form starts its Retro with a line for the run: the pairs
   found, each decided, and the commit it ran at
-- [x] `AC.31.3.2` `retro.md` says the run is recorded under the sprint's issue's Retro (the numbers,
+- [x] `AC.31.3.2` `sprint`'s `retro.md` says the run is recorded under the sprint's issue's Retro (the numbers,
   the decisions, the commit), and that the next run starts from the commit the last sprint's issue
   recorded, the first without one
 - [ ] `AC.31.4.1` What the models computed is kept by text on the machine, so a run after a small
