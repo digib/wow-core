@@ -7,7 +7,8 @@
 // check-message.ts with the sections and reviews of the project's PR template. It refuses a PR created
 // without a title, and a title on gh pr create or edit that check-message.ts refuses. Where WOW.md names
 // `agents:`, it refuses a PR created while gh is signed in as any other account. A PR to another repository than
-// WOW.md's `repo` is that one's to check. It refuses WOW.md's check run with a command after it but &&, whose exit code would then be another's (digib/wow-core#257). It refuses a body for GitHub (gh issue or pr create, edit,
+// WOW.md's `repo` is that one's to check. It refuses WOW.md's check run with a command after it but &&,
+// whose exit code would then be another's (digib/wow-core#257). It refuses a body for GitHub (gh issue or pr create, edit,
 // comment or review) that a taken skill's gate refuses (its gate.ts, gates.ts). It refuses an edit of a file the sync wrote, which the next
 // sync would overwrite or report as drift, where the project has a record of the sync (.wow/version). It
 // refuses a push deleting a branch that an open PR has as its head, and one gh can't check; a force

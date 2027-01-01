@@ -16,7 +16,8 @@ the page named, read on 13 December 2026.
 
 - **`.claude/settings.json`, merged:** the hooks before a Bash command (`git`, `gh pr`, `gh issue`,
   `LEFTHOOK`, `rm`, the check (`node .wow/scripts/check.ts`, `pnpm run check`, `pnpm check`), each an
-  `if` rule, the check's so the gate can refuse it run with another command after it, digib/wow-core#257) and before an Edit or a Write that run `.wow/scripts/agent-gate.ts claude-code`
+  `if` rule; the check's are there so that the gate can refuse it with another command after it,
+  digib/wow-core#257) and before an Edit or a Write that run `.wow/scripts/agent-gate.ts claude-code`
   from `$CLAUDE_PROJECT_DIR`, the project's root. A hook failing other than by exit 2, or timing out,
   doesn't block, so each ends in `|| exit 2`: a gate that can't run refuses rather than lets the
   command through ([hooks](https://code.claude.com/docs/en/hooks));
@@ -58,6 +59,11 @@ the page named, read on 13 December 2026.
 - **A command the hooks' `if` rules don't match:** they match the words above, a compound command's
   parts included ([hooks](https://code.claude.com/docs/en/hooks)), so a script that runs git reaches it
   without the gate. Git's own hooks still run.
+- **The check written another way:** the check's `if` rules match its three spellings as they're
+  written. `node ./.wow/scripts/check.ts`, a flag between `pnpm` and `check`, or a path in a variable
+  isn't matched, so the gate isn't asked; whether a rule matches the check behind `time`, `env` or a
+  variable set before it isn't documented, and wasn't tried. A check inside a script, or in the
+  command `bash -c` is given, the gate doesn't read. What holds there is `testing`'s words.
 - **The deny rules read a command's text:** they stop a slip, not a way round one (`gh api -X PATCH`,
   a flag before the subcommand: `Bash(git push *)` doesn't match `git -C . push`,
   [permissions](https://code.claude.com/docs/en/permissions)). What holds there is the agents' own account and the organisation's

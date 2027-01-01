@@ -149,11 +149,12 @@ in the foreground or the background, or moved from one to the other while it ran
   exit code, never from a task's notice, and that no `✓ Checked` line means it didn't pass
 - [x] `AC.27.1.4` `testing`'s While something runs says a task's notice says the run ended, not that
   it passed
-- [x] `AC.27.2.1` The gate refuses the runner, `pnpm run check` or `pnpm check` followed by `;`, a new
-  line, `|`, `||` or a single `&`, wherever the shell runs it, and its refusal names the command to
-  run instead
-- [x] `AC.27.2.2` The check alone, redirected (`> log 2>&1`, `&> log`), followed by `&&`, piped into,
-  or named in quoted text, a heredoc or a comment, is let through, and so is a script whose name
-  only begins with `check`
+- [x] `AC.27.2.1` The gate refuses the runner, `pnpm run check` or `pnpm check` followed by another
+  command after `;`, a new line, `|` or `||`, or put in the background by a single `&`: at a
+  command's start, in a group or a subshell, and behind `!`, `time`, `env`, `nohup` or a compound
+  command's keyword. Its refusal names the command to run instead
+- [x] `AC.27.2.2` The check alone, redirected (`> log 2>&1`, `&> log`), on a continued line, followed
+  by `&&`, a closing `;` or a comment, piped or fed a heredoc, or named in quoted text, a heredoc or
+  a comment, is let through, and so is a script whose name only begins with `check`
 - [x] `AC.27.2.3` Claude Code's adapter calls the gate before the runner, `pnpm run check` and
   `pnpm check`, as its README says; Codex's calls it before every shell command
