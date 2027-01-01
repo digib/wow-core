@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Sets a repository up for the way of working (adoption skill): checks the organisation's issue types
-// and fields, makes the labels (type labels only where there are no issue types), labels the open
-// issues with sub-issues `epic`, makes a `team:` label for each role the WOW.md agreed
+// and fields, makes the labels (type labels only where there are no issue types; `epic` is set by the
+// epic form, never on an issue for having sub-issues, which a group's parent has too, digib/wow-core#151),
+// makes a `team:` label for each role the WOW.md agreed
 // (and `needs: designer` with a designer), and makes its Project's Sprint field of the sprint's
 // length, from its next first day (WOW.md's sprint), the organisation's Priority on it, wow's Status
 // options and views, and names the workflows wow needs that are off (#141); and for each tracker's key the autolink that
@@ -541,7 +542,7 @@ function main(): number | undefined {
     console.error(`No such file: ${wowMdFile}`);
     return 2;
   }
-  const [owner, repoName] = repo.split('/');
+  const [owner] = repo.split('/');
   // The organisation's issue types and fields (the issues skill, Types and fields), read before
   // anything is made: a token that may not read them stops here
   let types: string, fields: string[];
@@ -618,15 +619,6 @@ function main(): number | undefined {
   const team = teamLabels(wowMd);
   if (!team.length) console.log("No roles in the WOW.md: run again once they're there (or give the file), for the team: labels");
   for (const [name, description] of team) label(name, name.startsWith('needs:') ? 'f9d0c4' : 'c2e0c6', description);
-  // Epics opened before the label: the open issues with sub-issues (the issues skill, Issues); not
-  // where the label was refused, said above
-  const epics = !labels.includes('epic') ? '' : gh('api', 'graphql', '--paginate', '-f', `owner=${owner}`, '-f', `name=${repoName}`, '-f',
-    'query=query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner,name:$name){issues(states:OPEN,first:100,after:$endCursor){nodes{number subIssuesSummary{total}} pageInfo{hasNextPage endCursor}}}}',
-    '--jq', '.data.repository.issues.nodes[] | select(.subIssuesSummary.total > 0) | .number');
-  for (const epic of epics.split('\n').filter(Boolean)) {
-    gh('issue', 'edit', epic, '-R', repo, '--add-label', 'epic');
-    console.log(`Issue #${epic} has sub-issues: labelled epic`);
-  }
   // Each tracker's key linked on GitHub (git, The issue's key): an admin's, so a refusal is said and
   // the rest still made, the setup failing at its end
   try { for (const line of autolinks(repo, wowMd)) console.log(line); } catch (error) {

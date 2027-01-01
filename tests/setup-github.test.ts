@@ -352,9 +352,8 @@ test('every label the setup makes or renames has a description GitHub takes, the
 
 test('a label GitHub refuses is named in one line with what it said, the rest is still made, and the setup fails', () => {
   answering('setup', () => {
-    const r = setupWith({ refused: 'epic', epics: '12\n' }, everyRole);
+    const r = setupWith({ refused: 'epic' }, everyRole);
     assert.equal(r.status, 1);
-    assert.doesNotMatch(gh.calls(), /^issue edit 12 /m);
     assert.match(r.err, /^Label epic not created: HTTP 422: Validation Failed .* description is too long \(maximum is 100 characters\)$/m);
     assert.doesNotMatch(r.err, /\n\s+at /);
     assert.match(gh.calls(), /^label create milestone: none /m);
@@ -369,12 +368,13 @@ test('a label GitHub refuses is named in one line with what it said, the rest is
   });
 });
 
-test("the open issues with sub-issues are labelled epic", () => {
+test("AC.7.1.6: an issue with sub-issues is never labelled epic, a group's parent being one", () => {
   answering('setup', () => {
     const r = setupWith({ epics: '12\n40\n' });
     assert.equal(r.status, 0, r.err);
-    assert.match(gh.calls(), /^issue edit 12 -R example\/events --add-label epic$/m);
-    assert.match(gh.calls(), /^issue edit 40 -R example\/events --add-label epic$/m);
-    assert.match(r.out, /^Issue #12 has sub-issues: labelled epic$/m);
+    assert.doesNotMatch(gh.calls(), /^issue edit /m);
+    assert.doesNotMatch(gh.calls(), /subIssuesSummary/);
+    assert.doesNotMatch(r.out, /labelled epic/);
+    assert.match(gh.calls(), /^label create epic /m);
   });
 });

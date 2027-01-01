@@ -3,7 +3,7 @@
  * @covers AC.2.1.7
  * @userStory Story 8: The Project is set up by API
  * @covers AC.8.1.1 AC.8.1.2 AC.8.1.3 AC.8.1.4 AC.8.1.5 AC.8.1.6 AC.8.1.7 AC.8.1.8 AC.8.1.9 AC.8.1.10
- * @covers AC.8.1.11 AC.8.1.12
+ * @covers AC.8.1.11 AC.8.1.12 AC.8.1.13
  */
 // setup-github.ts's Project: what it reads of it in one GraphQL query, the views it makes (REST's
 // views endpoint, the only one that sets a view's grouping, columns and sort), the ones it compares and
@@ -67,11 +67,21 @@ test("a new Project gets each of wow's views, with its layout, filter, visible f
   assert.deepEqual(make.map((m) => m.name), VIEWS.map((v) => v.name));
   const body = (name: string) => make.find((m) => m.name === name)!.body;
   assert.deepEqual(body('This sprint'), { name: 'This sprint', layout: 'board', filter: 'sprint:@current', visible_fields: [1, 2, 3, 5, 7], vertical_group_by: [3] });
-  assert.deepEqual(body('Ready'), { name: 'Ready', layout: 'table', filter: 'status:Ready no:sprint -label:sprint', visible_fields: [1, 2, 3, 4, 6, 8], group_by: [8] });
+  assert.deepEqual(body('Ready'), { name: 'Ready', layout: 'table', filter: 'status:Ready no:sprint -label:sprint -label:epic', visible_fields: [1, 2, 3, 4, 6, 8], group_by: [8] });
   // A Roadmap's visible fields don't apply (GitHub's REST reference): none sent
   assert.deepEqual(body('Roadmap'), { name: 'Roadmap', layout: 'roadmap', filter: '-closed:<@today-14d -label:sprint -label:epic -label:"milestone: none" -label:"milestone: no goal yet"', group_by: [6] });
   // A Project's own view, not wow's, is left alone and not named
   assert.doesNotMatch(lines.join('\n'), /View 1/);
+});
+
+test('AC.8.1.13: epics are out of the Ready and Backlog views, and the Epics view is the issues labelled epic, without Priority', () => {
+  const { make } = viewSteps(readProject(answer({ ...NEW, fields: [...NEW_FIELDS, PRIORITY] })));
+  const body = (name: string) => make.find((m) => m.name === name)!.body as { filter: string; visible_fields: number[] };
+  for (const name of ['Ready', 'Backlog', 'Roadmap']) assert.match(body(name).filter, /(^| )-label:epic( |$)/, name);
+  const epics = VIEWS.find((v) => v.name === 'Epics')!;
+  assert.equal(epics.filter, 'label:epic');
+  assert.ok(!epics.fields!.includes('Priority'));
+  assert.ok(epics.fields!.includes('Sub-issues progress'));
 });
 
 test("a view that's there is never made again, a name in another case included", () => {
@@ -91,7 +101,7 @@ test("a view that's there is compared with wow's, each difference named, and nev
   const [line] = lines;
   assert.match(line, /^View "Ready" differs from wow's: /);
   assert.match(line, /its layout is board, wow's table/);
-  assert.match(line, /its filter is "status:Ready", wow's "status:Ready no:sprint -label:sprint"/);
+  assert.match(line, /its filter is "status:Ready", wow's "status:Ready no:sprint -label:sprint -label:epic"/);
   assert.match(line, /it's grouped by nothing, wow's by Priority/);
   assert.match(line, /its columns are Status, wow's none/);
   assert.match(line, /it's sorted by Title, wow's by nothing, which keeps the order by hand/);
@@ -116,7 +126,7 @@ test("project.md's views table names project.ts's views, in their order, and no 
 test("project.ts prints wow's views, Status's order and its workflows", () => {
   const r = node(wow, '.wow/scripts/project.ts');
   assert.equal(r.status, 0, r.err);
-  assert.match(r.out, /^\| Ready \| table \| Priority \| `status:Ready no:sprint -label:sprint` \|$/m);
+  assert.match(r.out, /^\| Ready \| table \| Priority \| `status:Ready no:sprint -label:sprint -label:epic` \|$/m);
   assert.match(r.out, /^\| This sprint \| board \| Status \(columns\) \| `sprint:@current` \|$/m);
   assert.match(r.out, /^Status: Backlog, Ready, In progress, In review, Done$/m);
 });

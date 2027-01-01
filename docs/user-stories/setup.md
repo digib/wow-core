@@ -28,7 +28,8 @@ alone
   `week` label is renamed `sprint`, the issues it's on keeping it
 - [x] `AC.7.1.5` A `team:` label is made for each role `WOW.md` agrees but the developer's, and
   `needs: designer` where there's a designer
-- [x] `AC.7.1.6` The open issues with sub-issues are labelled `epic`
+- [x] `AC.7.1.6` An issue with sub-issues is never labelled `epic` by the setup: the epic form sets it,
+  since a group made at grooming has sub-issues and isn't an epic
 - [x] `AC.7.1.7` Each tracker's key gets its autolink, made only where it isn't there; one with
   another address is named, never changed
 - [x] `AC.7.1.8` Where `WOW.md`'s `ci` is on, a ruleset requires wow's check on the default branch,
@@ -78,6 +79,9 @@ by Priority, and only a few steps are left to do by hand
   sprints and every issue's kept, and names each view, a project's own too, whose filter still
   says the old word, rewriting none; it's refused, nothing written, where the Project has two
   fields of that type or another field named `Sprint`
+- [x] `AC.8.1.13` Epics are left out of the Ready and Backlog views, as they're out of the Roadmap,
+  and the Epics view shows the issues labelled `epic`, a group's parent not among them, without a
+  Priority column, since an epic has none
 
 ## Story 14: A session reads the product's other repositories
 
