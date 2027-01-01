@@ -249,3 +249,10 @@ test("an address is the repository only as the command's selector; create has no
   refused(["gh pr create --title 'GH-1: Good title' --body-file bad.md --assignee https://github.com/other/repo/pull/5"], /made-up refuses the body for this project/);
   refused(["gh pr edit 5 --body 'see https://github.com/other/repo/pull/5' --title 'feat: x'"], typed);
 });
+
+test('a body file is found where a cd before it left the shell (AC.29.2.1)', () => {
+  mkdirSync(join(repo, 'sub'), { recursive: true });
+  refused(['cd sub && gh issue comment 5 --body-file ../bad.md'], /made-up refuses the body/);
+  refused(['cd sub && gh issue comment 5 --body-file good.md', 'cd "$D" && gh issue comment 5 --body-file good.md'], unreadable);
+  passed(['(cd sub); gh issue comment 5 --body-file good.md']);
+});

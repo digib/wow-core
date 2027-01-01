@@ -33,7 +33,7 @@ import { problems as bodyProblems, type Key, keysOf, reviews, sections, titlePro
 import { setting, type Settings, settings } from './front-matter.ts';
 import { adapter, codingAgents, DEFAULT_AGENTS } from './coding-agents.ts';
 import { checkCommand, checkFollowed, git, lastPassed, oneLine, recorded, RUNNER, skillGates, skipsHooks } from './gates.ts';
-import { flag, gh, type Gh, type Line, positional, read, repository as target, type Word } from './command-line.ts';
+import { type Command, flag, gh, type Gh, type Line, positional, read, repository as target, type Word } from './command-line.ts';
 
 /** What a project's scripts/gate.local.ts exports by default */
 export type LocalGate = (input: { command: string; pr: 'create' | 'ready' | null; root: string }) => string[] | Promise<string[]>;
@@ -94,6 +94,8 @@ async function main(): Promise<number> {
   // Each command the shell runs, read once for every check below (command-line.ts, digib/wow-core#184)
   const line = read(command);
   const ghs = line.commands.map(gh).filter((one): one is Gh => !!one);
+  // The directory each command runs in, where a cd before it left its shell
+  const at = directories(line, process.cwd());
   const is = (one: Gh, group: string, verbs: string) => new RegExp(`^(${group})$`).test(one.group) && new RegExp(`^(${verbs})$`).test(one.verb);
   const repo = setting('repo', '', wow);
   // A gh command's PR is this repository's where it names none or WOW.md's `repo`; one the gate can't
@@ -135,7 +137,7 @@ async function main(): Promise<number> {
     const path = flag(one.args, ['--body-file', '-F']);
     if (!path || path.value === '-') problems.push('Write the body to a file and pass it as --body-file <file>, so it can be checked');
     else {
-      const body = bodyFile(path);
+      const body = bodyFile(path, at.get(one.command) ?? null);
       problems.push(...(typeof body === 'string' ? bodyProblems('pr', body, template, named) : [body.problem]));
     }
   }
@@ -185,7 +187,7 @@ async function main(): Promise<number> {
       continue;
     }
     const path = flag(one.args, ['--body-file', '-F']);
-    const text = path && path.value !== '-' ? bodyFile(path) : command;
+    const text = path && path.value !== '-' ? bodyFile(path, at.get(one.command) ?? null) : command;
     if (typeof text !== 'string') problems.push(text.problem);
     else problems.push(...await skillGates(root, (gate) => gate.body?.(text, root, to.name || undefined)));
   }
@@ -357,6 +359,50 @@ function listedClones(root: string, wow: Settings): Listed[] {
  * root, doesn't. A path the gate can't read before the shell
  * expands it (a variable, ~user, $(…), a brace or a parenthesis, a glob outside the root or one that can match it, a cd into a glob before it) is refused, saying so. Each command is
  * read where the shell runs it, from the directory a `cd` before it in the same command left. */
+/** Where a word leads from a directory, its links followed, or null where the gate can't tell */
+function where(word: Word, from: string | null): string | null {
+  if (word.expands) return null;
+  let path = word.value;
+  if (word.tilde) {
+    if (!/^~(\/|$)/.test(path)) return null;
+    path = homedir() + path.slice(1);
+  }
+  if (word.glob) {
+    // Only what's before the first glob's directory is known, and .* may match ..; a .. after a glob
+    // climbs from what it matched, a link's parent among them (#26)
+    if (path.split('/').some((part) => /^\.[^/]*[*?[]/.test(part))) return null;
+    const known = path.slice(0, path.slice(0, path.search(/[*?[]/)).lastIndexOf('/') + 1);
+    if (path.slice(known.length).split('/').includes('..')) return null;
+    path = known || '.';
+  }
+  if (!isAbsolute(path) && from === null) return null;
+  return follow(from ?? '/', path);
+}
+
+/** The directory each command runs in, null where the gate can't tell: a `cd` changes its shell's for
+ * what that shell runs after, and a new shell (a subshell, a substitution, bash -c) starts where its
+ * parent was */
+function directories(line: Line, cwd: string): Map<Command, string | null> {
+  const dirs = new Map<number, string | null>([[0, cwd]]);
+  const dirOf = (scope: number): string | null => {
+    if (!dirs.has(scope)) dirs.set(scope, dirOf(line.parents.get(scope) ?? 0));
+    return dirs.get(scope)!;
+  };
+  const found = new Map<Command, string | null>();
+  for (const command of line.commands) {
+    const dir = dirOf(command.scope);
+    found.set(command, dir);
+    const [name, ...args] = command.words;
+    if (name?.value !== 'cd' && name?.value !== 'pushd') continue;
+    // Its options (-P, -L, --) come before the directory, - alone being the last one (#26)
+    const options = args.findIndex((arg) => !arg.value.startsWith('-') || arg.value === '-' || arg.value === '--');
+    const target = args[options < 0 ? args.length : args[options].value === '--' ? options + 1 : options];
+    // A cd into a glob lands where its match is, which the gate can't know (#26)
+    dirs.set(command.scope, !target || target.value === '~' ? homedir() : target.value === '-' || target.glob ? null : where(target, dir));
+  }
+  return found;
+}
+
 function deletesOutside(line: Line, cwd: string, root: string, clones: Listed[] = []): string[] {
   const problems: string[] = [];
   const temp = [...new Set([tmpdir(), '/tmp', '/private/tmp'].map(real))];
@@ -377,33 +423,7 @@ function deletesOutside(line: Line, cwd: string, root: string, clones: Listed[] 
     return wrong ? `${said} reaches ${found.path}, which WOW.md's repos: lists as ${found.name}, but ${wrong.replace(/: .*$/s, '')}: delete there once it's that repository's clone, or ask the person to run it` : undefined;
   };
   const allowed = (path: string) => inRoot(path) || !!clone(path);
-  // Each shell's directory, which a `cd` in it changes for what it runs after; a new shell (a subshell,
-  // a substitution, bash -c) starts where its parent was
-  const dirs = new Map<number, string | null>([[0, cwd]]);
-  const dirOf = (scope: number): string | null => {
-    if (!dirs.has(scope)) dirs.set(scope, dirOf(line.parents.get(scope) ?? 0));
-    return dirs.get(scope)!;
-  };
-
-  /** Where a word leads from a directory, its links followed, or null where the gate can't tell */
-  const where = (word: Word, from: string | null): string | null => {
-    if (word.expands) return null;
-    let path = word.value;
-    if (word.tilde) {
-      if (!/^~(\/|$)/.test(path)) return null;
-      path = homedir() + path.slice(1);
-    }
-    if (word.glob) {
-      // Only what's before the first glob's directory is known, and .* may match ..; a .. after a glob
-      // climbs from what it matched, a link's parent among them (#26)
-      if (path.split('/').some((part) => /^\.[^/]*[*?[]/.test(part))) return null;
-      const known = path.slice(0, path.slice(0, path.search(/[*?[]/)).lastIndexOf('/') + 1);
-      if (path.slice(known.length).split('/').includes('..')) return null;
-      path = known || '.';
-    }
-    if (!isAbsolute(path) && from === null) return null;
-    return follow(from ?? '/', path);
-  };
+  const at = directories(line, cwd);
 
   /** Whether a glob from its base, a directory holding the root, can match the directory on the way to
    * it: ../ev* from events can, ../other* can't (#26) */
@@ -414,17 +434,11 @@ function deletesOutside(line: Line, cwd: string, root: string, clones: Listed[] 
     return matchesGlob(next, part.replace(/\[\^/g, '[!'));
   };
 
-  for (const { words, scope } of line.commands) {
-    const [name, ...args] = words;
+  for (const command of line.commands) {
+    const [name, ...args] = command.words;
     if (!name) continue;
-    const dir = dirOf(scope);
-    if (name.value === 'cd' || name.value === 'pushd') {
-      // Its options (-P, -L, --) come before the directory, - alone being the last one (#26)
-      const options = args.findIndex((arg) => !arg.value.startsWith('-') || arg.value === '-' || arg.value === '--');
-      const target = args[options < 0 ? args.length : args[options].value === '--' ? options + 1 : options];
-      // A cd into a glob lands where its match is, which the gate can't know (#26)
-      dirs.set(scope, !target || target.value === '~' ? homedir() : target.value === '-' || target.glob ? null : where(target, dir));
-    } else if (name.value === 'rm') {
+    const dir = at.get(command) ?? null;
+    if (name.value === 'rm') {
       const flags = args.filter((arg, at) => arg.value.startsWith('-') && !args.slice(0, at).some((before) => before.value === '--'));
       const recursive = flags.some((flag) => flag.value === '--recursive' || /^-[a-zA-Z]*[rR]/.test(flag.value));
       const force = flags.some((flag) => flag.value === '--force' || /^-[a-zA-Z]*f/.test(flag.value));
@@ -545,11 +559,12 @@ function real(path: string): string {
   try { return realpathSync(path); } catch { return dirname(path) === path ? path : join(real(dirname(path)), basename(path)); }
 }
 
-/** A body file's text, or why it can't be read before the command runs: a variable, ~ or a file the
- * same command writes aren't there yet, since the gate runs before the shell */
-function bodyFile(path: Word): string | { problem: string } {
-  const file = resolve(path.value);
-  if (path.expands || path.tilde || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
+/** A body file's text, found from the directory its command runs in, or why it can't be read before the
+ * command runs: a variable, ~, a directory the gate can't tell or a file the same command writes aren't
+ * there yet, since the gate runs before the shell */
+function bodyFile(path: Word, dir: string | null): string | { problem: string } {
+  const file = dir === null ? '' : resolve(dir, path.value);
+  if (path.expands || path.tilde || !file || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
     return { problem: `The body file ${path.value} can't be read before the command runs: write it first, then pass its literal path to --body-file` };
   }
   return readFileSync(file, 'utf8');
