@@ -18,6 +18,16 @@ of them can be. A new one comes with the story that needs it.
 - **A reviewer:** approves and merges a PR: anyone but its author whom the project's review asks
   for, whatever their role, a code owner among them (`git`, Review).
 
+## Actors
+
+What acts for a person. A criterion may name one, but it's never a role: its work stays in the
+criteria of the story of the person it acts for, and no story starts "As a coding agent".
+
+- **A coding agent's session:** one conversation with a coding agent, working one issue for the person
+  who started it.
+- **The agents' account:** the GitHub account a session acts as (`WOW.md`'s `agents:`), which opens its
+  PRs and co-authors its commits.
+
 ## Stories
 
 | Story | File | Journeys |
