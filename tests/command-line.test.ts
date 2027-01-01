@@ -244,3 +244,8 @@ test("a short flag's value written against it is read, and a flag given twice by
   refused(['gh issue comment 5 -F=bad.md', 'gh issue comment 5 -Fbad.md'], /made-up refuses the body/);
   refused(["gh pr edit 5 -t'feat: bad'", "gh pr edit 5 --title 'GH-1: Good one' --title 'feat: bad'"], typed);
 });
+
+test("an address is the repository only as the command's selector; create has none (AC.29.3.2)", () => {
+  refused(["gh pr create --title 'GH-1: Good title' --body-file bad.md --assignee https://github.com/other/repo/pull/5"], /made-up refuses the body for this project/);
+  refused(["gh pr edit 5 --body 'see https://github.com/other/repo/pull/5' --title 'feat: x'"], typed);
+});

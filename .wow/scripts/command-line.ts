@@ -490,11 +490,13 @@ export function gh(command: Command): Gh | undefined {
 /** owner/name in lower case, from an owner/name, an address or an SSH remote */
 export const repoName = (text: string) => text.replace(/\.git$|\/$/g, '').toLowerCase().split(/[/:]/).slice(-2).join('/');
 
-/** The repository a gh command works on, as gh reads it: an issue's or a PR's address among its
- * arguments, then -R or --repo, then GH_REPO set before it. `name` is '' where it names none; `unread`
+/** The repository a gh command works on, as gh reads it: an issue's or a PR's address as its selector,
+ * then -R or --repo, then GH_REPO set before it. `name` is '' where it names none; `unread`
  * the word the gate can't read before the shell runs. */
 export function repository(command: Gh): { name: string; unread?: Word } {
-  const address = positional(command.args).find((word) => /^https?:\/\/(?:www\.)?github\.com\/[\w.-]+\/[\w.-]+\/(?:pull|issues)\/\d+/.test(word.value));
+  // The address is the command's selector, its first word that's no flag; create has none
+  const selector = command.verb === 'create' ? undefined : positional(command.args)[0];
+  const address = selector && /^https?:\/\/(?:www\.)?github\.com\/[\w.-]+\/[\w.-]+\/(?:pull|issues)\/\d+/.test(selector.value) ? selector : undefined;
   if (address) return { name: repoName(address.value.replace(/\/(?:pull|issues)\/.*$/, '')) };
   const named = command.repo ?? command.command.assigns.findLast((set) => set.name === 'GH_REPO')?.word;
   if (!named) return { name: '' };
