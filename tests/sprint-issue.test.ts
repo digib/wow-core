@@ -115,7 +115,7 @@ test("where WOW.md names no Project, the sprint's issue is this repository's new
   ]);
   const r = find(p);
   assert.equal(r.status, 0, r.err);
-  assert.equal(r.out, "The sprint's issue: #12 Week 1: planning, review and retro\nTo close: #11 Week 53: planning, review and retro\n");
+  assert.equal(r.out, "The sprint's issue: #12 Week 1: planning, review and retro\nAlso open: #11 Week 53: planning, review and retro\n");
   assert.doesNotMatch(gh.calls(), /graphql|example\/infra/);
 });
 
@@ -234,7 +234,7 @@ test('a meeting WOW.md drops is never called empty', () => {
 });
 
 // @covers AC.26.2.3
-test("where WOW.md names no Project, an older open sprint's issue is named to close, with its empty sections", () => {
+test("where WOW.md names no Project, an older open sprint's issue is said to be open too, with its empty sections", () => {
   const p = setup(['repo: example/events']);
   issues('example/events', [
     { number: 11, title: 'Week 53: planning, review and retro', createdAt: '2026-12-20T00:00:00Z', body: body('Shown.', '_No response_') },
@@ -243,6 +243,6 @@ test("where WOW.md names no Project, an older open sprint's issue is named to cl
   const r = find(p);
   assert.equal(r.status, 0, r.err);
   assert.equal(r.out, "The sprint's issue: #12 Week 1: planning, review and retro\n"
-    + "To close: #11 Week 53: planning, review and retro; its Retro is empty, written before it closes (sprint, The sprint's issue)\n");
+    + "Also open: #11 Week 53: planning, review and retro; its Retro is empty, written before it closes (sprint, The sprint's issue)\n");
   assert.doesNotMatch(gh.calls(), /graphql|example\/infra/);
 });

@@ -36,7 +36,7 @@ its review or retro left empty
   and, while the next sprint's issue is open, for the current sprint's issue on its line for the one
   being prepared
 - [x] `AC.26.2.2` A meeting `WOW.md` drops (`review: none`, `retro: none`) is never called empty
-- [x] `AC.26.2.3` Where `WOW.md` names no Project, an older open sprint's issue is named to close,
-  with its empty sections, beside the newest
+- [x] `AC.26.2.3` Where `WOW.md` names no Project, an older open sprint's issue is said to be open
+  too, with its empty sections, beside the newest: whether its sprint ended can't be told
 - [x] `AC.26.2.4` It reads the bodies in the same list of issues it already asks for, one call for
   each repository as before

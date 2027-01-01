@@ -10,9 +10,11 @@
 // title's number or when it was opened, so Week 1 follows Week 53, and next week's issue, opened while
 // preparing, never takes this week's check-ins. Two open for one sprint are refused, and so is a title
 // that starts with no sprint's. Where WOW.md names no Project, the sprint's issue is this repository's
-// newest open one, as it always was, and an older open one is to close.
-// One to close is said with its Review or Retro still empty, each a section of its body as the form renders
-// it: a bare heading, `_No response_`, or only the Retro's line the form prefills, unticked. So is
+// newest open one, as it always was, and an older open one is said to be open too: with no Project,
+// whether its sprint ended can't be told.
+// One to close, or open too, is said with its Review or Retro still empty, each a section of its body
+// as the form renders it: a bare heading, `_No response_`, or only the Retro's line the form prefills,
+// unticked. So is
 // the current sprint's, on the line of the one being prepared, since the next planning comes after its
 // retro (sprint, preparing.md, step 1). A meeting WOW.md's sprint: drops (review: none) is never empty.
 // The bodies come in the same list of issues, one call for each repository (digib/wow-core#188).
@@ -95,7 +97,7 @@ function main(): void {
     if (typeof found === 'string') throw new Refused(found);
     const [newest, ...older] = found.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     console.log(newest ? `The sprint's issue: ${line(newest)}` : `No open sprint's issue in ${own} (sprint, The sprint's issue).`);
-    for (const issue of older.reverse()) console.log(`To close: ${line(issue)}${lacking(issue, kept)}`);
+    for (const issue of older.reverse()) console.log(`Also open: ${line(issue)}${lacking(issue, kept)}`);
     return;
   }
 
