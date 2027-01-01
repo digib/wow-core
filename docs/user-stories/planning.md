@@ -28,8 +28,9 @@ its review or retro left empty
   merged change, never only a line on the sprint's issue; it comes to the next planning as a
   candidate, listed first, and the product owner orders it; `retro.md` says so
 - [x] `AC.26.1.5` `SKILL.md` says the sprint's issue closes once its Review and Retro are written in
-  its body and each retro action is an issue or a merged change linked from it, and allows for a
-  meeting `WOW.md` drops, a first sprint and a retro with no actions
+  its body and each retro action is an issue or a merged change linked from it; a meeting `WOW.md`
+  drops needs no section, and a retro with no actions says so. `preparing.md` says a first sprint
+  has no last sprint's issue
 - [x] `AC.26.2.1` `sprint-issue.ts` says which of an issue's Review and Retro is empty (a bare
   heading, `_No response_`, or only the Retro's line the form prefills, unticked, however it's
   wrapped), never a section of actions written as unticked lines: on its line for a sprint that ended,

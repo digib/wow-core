@@ -50,11 +50,11 @@ test('AC.26.1.4: every retro action is an issue or a merged change, a candidate 
   assert.doesNotMatch(skill('retro.md'), /usually as an issue/);
 });
 
-test("AC.26.1.5: the sprint's issue closes once its Review and Retro are written in its body and each action is linked", () => {
+test("AC.26.1.5: the sprint's issue closes once its Review and Retro are written in its body and each action is linked; a first sprint has no last one", () => {
   const issue = section(skill('SKILL.md'), "The sprint's issue");
   assert.match(issue, /closes once its Review and Retro are written in its body/);
   assert.match(issue, /each retro action is an issue or a merged change linked from it/);
-  assert.match(issue, /`none`/);
-  assert.match(issue, /first sprint/);
-  assert.match(issue, /no actions/);
+  assert.match(issue, /`none` needs no section/);
+  assert.match(issue, /no actions says so/);
+  assert.match(step(skill('preparing.md'), 1), /A first sprint has none/);
 });

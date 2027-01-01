@@ -13,9 +13,10 @@ steps, and the technical lead checks it.
    - **The last sprint's issue:** its review's new issues and its retro's actions, each listed for
      the planning as a candidate with its owner, the actions first, and written under the new
      sprint's issue's Last sprint, on its Carried in line. `sprint-issue.ts` names it while it's
-     open, with its Review or Retro still empty; once it's closed,
+     open, and whichever of its Review and Retro is still empty; once it's closed,
      `gh issue list --label sprint --state closed --limit 3 --json number,title,closedAt` finds it
-     (with `-R <owner>/<name>` where a sibling holds it).
+     (with `-R <owner>/<name>` where a sibling holds it). A first sprint has none: its Last sprint
+     says so.
 
    **The coming sprint** is on the Project before the planning sets it: where the field has
    none for it, `node .wow/scripts/sprint.ts --add` adds the next four, keeping those there and
