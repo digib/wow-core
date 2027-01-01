@@ -54,6 +54,8 @@ test("AC.25.1.8: a group's body closing each open sub-issue is accepted, asking 
   gh.forget();
   assert.equal(says(closing('Closes #20\nCloses #21\nCloses #22\ncloses #21')), '');
   assert.deepEqual(gh.calls().trim().split('\n').sort(), ['issue view 20 --json labels,subIssues,url', 'issue view 21 --json labels,subIssues,url', 'issue view 22 --json labels,subIssues,url']);
+  // a number written with leading zeros is the same issue
+  assert.equal(says(closing('Closes #20\nCloses #021\nCloses #0022')), '');
 });
 
 test("AC.25.1.8: only its own 'Closes' closes a sub-issue: a list after one keyword, or another keyword, is named", () => {

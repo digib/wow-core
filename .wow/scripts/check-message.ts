@@ -200,7 +200,7 @@ export function problems(kind: 'commit' | 'pr', raw: string, template = SECTIONS
     const after = (word: string) => new RegExp(`(?:^|[^\\p{L}\\p{N}])${word} #([0-9]+)`, 'imu').exec(text)?.[1];
     const follows = after('follows'), refs = after('refs'), partOf = after('part of');
     // each issue the body closes, once: GitHub closes only the issue right after each 'Closes' (digib/wow-core#285)
-    const closed = new Set([...text.matchAll(/(?:^|[^\p{L}\p{N}])closes #([0-9]+)/gimu)].map((match) => match[1]));
+    const closed = new Set([...text.matchAll(/(?:^|[^\p{L}\p{N}])closes #([0-9]+)/gimu)].map((match) => String(Number(match[1]))));
     for (const n of closed) {
       const group = groupProblem(n, closed);
       if (group) found.push(group);
