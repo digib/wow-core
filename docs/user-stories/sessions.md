@@ -140,20 +140,20 @@ for each finding that was fixed
 in the foreground or the background, or moved from one to the other while it ran  
 **So that** I never act on a pass that was a later command's exit code
 
-- [ ] `AC.27.1.1` `testing`'s Judging a check runs the check as its command's only step, its output
+- [x] `AC.27.1.1` `testing`'s Judging a check runs the check as its command's only step, its output
   redirected to a log read in a command of its own, and says why: a tool may move any command to
   the background, and its notice then gives the last step's exit code
-- [ ] `AC.27.1.2` No skill's example, in a code block or in a line's code, follows the runner,
+- [x] `AC.27.1.2` No skill's example, in a code block or in a line's code, follows the runner,
   `pnpm run check` or `pnpm check` by `;`, a new line, `|`, `||` or a single `&`
-- [ ] `AC.27.1.3` `testing` says "passed" only from the runner's `✓ Checked` line or the check's own
+- [x] `AC.27.1.3` `testing` says "passed" only from the runner's `✓ Checked` line or the check's own
   exit code, never from a task's notice, and that no `✓ Checked` line means it didn't pass
-- [ ] `AC.27.1.4` `testing`'s While something runs says a task's notice says the run ended, not that
+- [x] `AC.27.1.4` `testing`'s While something runs says a task's notice says the run ended, not that
   it passed
-- [ ] `AC.27.2.1` The gate refuses the runner, `pnpm run check` or `pnpm check` followed by `;`, a new
+- [x] `AC.27.2.1` The gate refuses the runner, `pnpm run check` or `pnpm check` followed by `;`, a new
   line, `|`, `||` or a single `&`, wherever the shell runs it, and its refusal names the command to
   run instead
-- [ ] `AC.27.2.2` The check alone, redirected (`> log 2>&1`, `&> log`), followed by `&&`, piped into,
+- [x] `AC.27.2.2` The check alone, redirected (`> log 2>&1`, `&> log`), followed by `&&`, piped into,
   or named in quoted text, a heredoc or a comment, is let through, and so is a script whose name
   only begins with `check`
-- [ ] `AC.27.2.3` Claude Code's adapter calls the gate before the runner, `pnpm run check` and
+- [x] `AC.27.2.3` Claude Code's adapter calls the gate before the runner, `pnpm run check` and
   `pnpm check`, as its README says; Codex's calls it before every shell command

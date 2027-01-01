@@ -230,19 +230,30 @@ or works right.
 
 ## Judging a check
 
-**By its exit code, or its whole summary, never a cut of its output.** A `| tail -3` can hide the line
-that counts the errors, and a check that printed warnings last looks like one that passed. Run it so its
-exit status is seen (`pnpm run check; echo "exit $?"`), and when its output is long, filter for the
-summary and the errors rather than cutting it:
+**By its own exit code, or its whole summary, never a cut of its output.** A `| tail -3` can hide the
+line that counts the errors, and a check that printed warnings last looks like one that passed.
+
+**The check is its command's only step:** its output redirected to a log, nothing after it but `&&`,
+and the log read in a command of its own. A command's exit code is its last step's, and a tool may
+move any command to the background while it runs, started there or not; its notice then gives only
+the last step's exit code, so a check followed by `; echo`, a pipe or a `grep` is reported as
+passed when it failed. The gate refuses the runner, `pnpm run check` and `pnpm check` with any
+other command after them (the README's What holds where).
 
 ```bash
 # $scratch: the session's scratchpad, here and below
-pnpm run check > "$scratch/check.log" 2>&1; echo "exit $?"
-grep -nE "error|fail|✗|[0-9]+ (errors|failed)" "$scratch/check.log"
+node .wow/scripts/check.ts > "$scratch/check.log" 2>&1
 ```
 
-Then read each error whole. A pipe's exit status is its last command's: `check | tail` exits 0 when the
-check failed (`set -o pipefail` or no pipe).
+Then, as a command of its own, filter the log for the summary and the errors rather than cutting it:
+
+```bash
+grep -nE "^✓ Checked|error|fail|✗|[0-9]+ (errors|failed)" "$scratch/check.log"
+```
+
+**"Passed" only from the check's own answer:** the runner's `✓ Checked` line in its log, or the exit
+code of a command whose only step is the check, never from a task's notice of a command that did more.
+No `✓ Checked` line, not passed, however the run ended. Then read each error whole.
 
 **In CI, the same check.** Where `WOW.md` says `ci: on`, `wow check` runs it on every PR (`adoption`,
 The check in CI). It failing there and passing on the machine is a difference to find (a file not
@@ -304,7 +315,8 @@ A test that passed only on a retry is reported, not counted as passed: it's a bu
 A whole end-to-end run or CI takes minutes. Don't sit idle on it:
 
 - **Run it in the background** and carry on; the notification says when it's done. Read the result
-  only then, never by polling.
+  only then, never by polling, and from the run's own answer (Judging a check): the notice says the
+  run ended, not that it passed.
 - **Meanwhile, finish what doesn't depend on it:** the docs and skills, the review of the diff, the
   issue's checklist, the PR's description with its numbers left to fill in.
 - **Don't edit the files a running check reads:** it checks a tree that's no longer there.
