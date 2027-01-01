@@ -17,7 +17,9 @@ skill's (Building, A round).
 
 The reader, a subagent on the most capable model, is given the issue, its acceptance criteria, the
 diff of what's committed (`git diff main...HEAD`) and the list below with the skills it names. It's
-asked for its findings, what it checked and found sound, and what it couldn't read. The long session
+asked for its findings, what it checked and found sound, and what it couldn't read. It changes nothing
+in the checkout, its branch included: an earlier commit is read with `git show`, or run from a copy
+(`git archive`) outside it. The long session
 stays on the cheaper model.
 
 ## What it looks for

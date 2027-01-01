@@ -1,7 +1,8 @@
 # Handoff comment
 
 Left on the issue when a session, a day or a person's work on it ends, so the next one starts from
-here without asking. The comment is the block below, its placeholders filled in:
+here without asking. The comment is the block below, its placeholders filled in; the fields of an
+issue opened in the session are at this file's end:
 
 ```markdown
 ## Handoff (YYYY-MM-DD)
@@ -42,3 +43,10 @@ included:
 lost record, a blocked step). Sessions that have hit it: N. Priority: keep, or a raise to … asked of
 `@login`, with why; or "waits on a decision".
 ```
+
+## An issue opened in the session
+
+Give each issue opened in the session a type, a milestone only if
+it serves that milestone's goal, otherwise none for the grooming to place (`issues`, Milestone), labels, an assignee only if someone starts it now, and the Priority the product owner gave, asked for with one
+proposed when they haven't (`node .wow/scripts/issue-field.ts <n> Priority <option>`, who decided and when on the issue,
+`issues`, Types and fields); this sprint only if the team put it there.

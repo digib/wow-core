@@ -18,7 +18,7 @@ const section = (text: string, heading: string) =>
 const left = ['-label:"milestone: none"', '-label:"milestone: no goal yet"', '-label:sprint', '-label:epic'];
 
 test('the Definition of Ready asks for a milestone or one of the two labels', () => {
-  assert.match(read('session/SKILL.md'), /a Priority and a milestone, `milestone: none` or\s+`milestone: no goal yet`/);
+  assert.match(read('session/ready.md'), /a Priority and a milestone, `milestone: none` or\s+`milestone: no goal yet`/);
 });
 
 test("issues' Milestone gives the label, and no milestone to an epic or the sprint's issue", () => {

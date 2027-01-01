@@ -29,6 +29,12 @@ const SKILLS = '.agents/skills';
 /** The specification's front matter fields */
 const FIELDS = ['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools'];
 
+/** A skill's body in tokens, about: the characters / 4 of what follows its front matter, as an agent
+ * reads it (the file's last newline ends a line) */
+export function tokens(body: string): number {
+  return Math.floor((Buffer.byteLength(body.replace(/\n$/, '')) + 1) / 4);
+}
+
 /** Each rule the skill in a folder breaks */
 export function broken(dir: string): string[] {
   const folder = basename(dir);
@@ -43,7 +49,7 @@ export function broken(dir: string): string[] {
   // The body as an agent reads it: the lines after the closing --- (the file's last newline ends one)
   const body = front.body.replace(/\n$/, '');
   const lines = body ? body.split('\n').length : 0;
-  const tokens = Math.floor((Buffer.byteLength(body) + 1) / 4);
+  const size = tokens(front.body);
   const rules: string[] = [];
   if (name !== folder) rules.push(`name "${name}" isn't its folder's, ${folder}`);
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) rules.push(`name "${name}" isn't lowercase letters, digits and single hyphens`);
@@ -54,7 +60,7 @@ export function broken(dir: string): string[] {
     rules.push(`description is ${characters(description)} characters, over 1024`);
   }
   if (lines >= 500) rules.push(`body is ${lines} lines, not under 500`);
-  if (tokens > 5000) rules.push(`body is about ${tokens} tokens (characters / 4), over 5000`);
+  if (size > 5000) rules.push(`body is about ${size} tokens (characters / 4), over 5000`);
   const others = [...front.data.keys()].filter((key) => !FIELDS.includes(key));
   if (others.length) rules.push(`${others.join(', ')}: not the specification's fields (${FIELDS.join(', ')})`);
   for (const key of ['license', 'compatibility', 'allowed-tools']) {

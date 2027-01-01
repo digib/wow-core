@@ -49,3 +49,4 @@ of them can be. A new one comes with the story that needs it.
 | 27: A check is reported by its own answer | [sessions.md](sessions.md) | |
 | 28: A session's choice reaches its decider with a second reading | [sessions.md](sessions.md) | |
 | 29: The gate reads a command as the shell runs it | [sessions.md](sessions.md) | |
+| 30: The session skill keeps room for the next lesson | [sessions.md](sessions.md) | |

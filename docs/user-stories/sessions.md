@@ -225,3 +225,28 @@ rules
 - [x] `AC.29.4.1` `adoption`'s `gate.md` says how the gate reads a command, and names what it can't
   see: text that is wholly a variable (`eval "$X"`), a script's own commands, `xargs`, `find -exec`,
   `ssh` and an alias or function defined in an earlier command
+
+## Story 30: The session skill keeps room for the next lesson
+
+**As a** developer, whose coding agent reads the `session` skill whole each time it works an issue  
+**I want to** have what a session reads at one step only in a file beside `SKILL.md`, named by that
+step  
+**So that** the skill stays under its limit with room for the next lesson, and no rule is cut to fit
+one in
+
+- [x] `AC.30.1.1` `SKILL.md`'s body is under 4,000 tokens, counted as `documentation`'s check counts
+  them
+- [x] `AC.30.1.2` Starting 3 links `ready.md`, which holds the Definition of Ready's items and how
+  what's missing is asked; Finishing 1 links `done.md`, which holds the Definition of Done's items
+- [x] `AC.30.1.3` Finishing 3 links `look-back.md`, which holds where a finding is searched for, what
+  it's proposed as and where it's recorded; the step keeps what's looked for and that the person
+  agrees first
+- [x] `AC.30.1.4` Finishing 4 links `pull-request.md`, which holds how the branch is pushed and the
+  body passed; `handoff-comment.md` holds the fields of an issue opened in the session
+- [x] `AC.30.1.5` Starting keeps its ten steps and Finishing its seven, by number, and Starting 4
+  keeps what's never done to the checkout without asking
+- [x] `AC.30.1.6` Finishing 4 says the approver reads and understands every line, and links
+  `adoption`'s `agents-account.md`
+- [x] `AC.30.1.7` Starting 7 links `before-building.md`, which holds what's weighed before building
+  what the step names; Finishing 6 links `after-the-merge.md`, which holds how the merge is checked
+  and the plan ticked
