@@ -230,3 +230,8 @@ test("hooks turned off through an exported variable are refused; -uno and a grep
   refused(['export LEFTHOOK=0 && git commit -m x', 'export LEFTHOOK_EXCLUDE=check; git commit -m x', 'declare -x LEFTHOOK=0; git push'], skipping);
   passed(['git commit -uno -m x', 'grep -rn -- "--no-verify" .', 'export PATH=/usr/bin && git status']);
 });
+
+test('a brace in quotes is its own text; an unquoted one expands (AC.29.1.2)', () => {
+  passed(["gh pr edit 5 --title 'GH-1: Support {a,b} in paths'", "rm -rf 'dist/{a,b}'", "git push -f origin 'feature/{x,y}'"]);
+  refused(['rm -rf dist/{a,b}'], /can't be checked before the command runs/);
+});

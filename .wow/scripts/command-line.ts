@@ -206,6 +206,7 @@ class Reader {
     const { src } = this;
     const start = this.i;
     const word: Word = { value: '', raw: '', expands: false, glob: false, tilde: src[start] === '~', quoted: false };
+    let braced = false;
     while (this.i < src.length) {
       const c = src[this.i];
       if ((c === '<' || c === '>') && src[this.i + 1] === '(') {
@@ -250,6 +251,7 @@ class Reader {
         word.expands ||= part.expands;
       } else {
         if (c === '*' || c === '?' || c === '[') word.glob = true;
+        if (c === '{') braced = true;
         word.value += c;
         this.i++;
       }
@@ -257,7 +259,7 @@ class Reader {
     if (this.i === start) return undefined;
     word.raw = src.slice(start, Math.min(this.i, src.length));
     // An unquoted {a,b} or {a..z} expands to words the gate can't know
-    if (/\{[^}'"]*(,|\.\.)/.test(word.raw)) word.expands = true;
+    if (braced && /\{[^}'"]*(,|\.\.)/.test(word.raw)) word.expands = true;
     return word;
   }
 
