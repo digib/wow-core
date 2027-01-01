@@ -42,6 +42,9 @@ no analysis issue:
   readings on the issue, and the constraints only where the decider confirmed any.
 - **Its report names the questions and the options it read,** since no issue's description carries
   them.
+- **The session's draft goes on the issue beside the round's report,** its questions, options and
+  recommendation as the round read them, once the report is in and before the person answers: the
+  report's answer to the draft reads only beside it.
 - **The person then sees the questions once,** with the session's recommendation and the round's
   together, and both where they differ.
 - **Step 3's confirmations** (an assessment, a Priority, a milestone) get none. A decision step 3

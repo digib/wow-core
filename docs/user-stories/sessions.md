@@ -178,7 +178,7 @@ in the foreground or the background, or moved from one to the other while it ran
   and a set of questions gets one round: another only as Building's A round says
 - [x] `AC.28.1.6` `analysis`'s `round.md` and the glossary's analysis round name a session's choice
   beside an analysis's result, and `round.md` a second opinion a person asks for
-- [ ] `AC.28.1.7` The session's draft (its questions, options and recommendation, as the round read
+- [x] `AC.28.1.7` The session's draft (its questions, options and recommendation, as the round read
   them) is posted on the issue beside the round's report, before the decider answers, so the report's
   answer to the draft can be read with it
 
