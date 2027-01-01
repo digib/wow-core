@@ -71,6 +71,8 @@ test("wow's skills: the shared paragraphs left out (the opening, the own skill's
   const all = read(wow, false);
   assert.ok(all.every((p) => p.wows));
   assert.ok(all.some((p) => p.skill === 'testing') && all.some((p) => p.skill === 'ux'));
+  for (const folder of ['stack/', 'places/']) assert.ok(all.some((p) => p.file.startsWith(folder)), `${folder}'s skills are read`);
+  assert.deepEqual(all.filter((p) => !p.file.endsWith('/SKILL.md')), [], 'only each SKILL.md, until digib/wow-core#289 reads the files beside');
   for (const start of ["**The project's `WOW.md` first.**", 'A skill `WOW.md` skips', "**The project's own "]) {
     assert.deepEqual(all.filter((p) => p.text.startsWith(start)), [], start);
   }
@@ -87,6 +89,8 @@ test("a project: its own beside each other and beside its copies of wow's, never
   assert.deepEqual(compared, ['event-search-money · event-search-testing', 'event-search-money · testing', 'event-search-money · ux',
     'event-search-testing · testing', 'event-search-testing · ux']);
   assert.equal(pairs(all, false).length, 6, "in wow, every two skills' paragraphs");
+  const twice = [...all, { ...all[0]!, line: 99, end: 99, text: OTHER.toUpperCase() }];
+  assert.equal(pairs(twice, false).length, 9, 'a second paragraph of one skill pairs with the three other skills, never with its own');
 });
 
 // @covers AC.31.1.3
