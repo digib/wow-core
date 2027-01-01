@@ -134,6 +134,13 @@ test("wow's own: neither it nor its pairs synced, whatever the stack", () => {
   assert.deepEqual(files.filter((f) => f.includes('skills-overlap')), []);
 });
 
+// @covers AC.31.1.3
+test('--since with nothing changed after the ref: said, before the models are loaded', () => {
+  const unchanged = node(wow, 'scripts/skills-overlap.ts', [project(), '--since', 'HEAD']);
+  assert.equal(unchanged.status, 0, unchanged.err);
+  assert.equal(unchanged.out.trim(), 'No pairs to compare with a paragraph changed since HEAD.');
+});
+
 // @covers AC.31.1.4
 test("usage: a folder that isn't there, --since without its ref or with one git doesn't know, --beside without two files there, refused", () => {
   assert.equal(node(wow, 'scripts/skills-overlap.ts', ['../no-such-project']).status, 2);
