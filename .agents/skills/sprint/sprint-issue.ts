@@ -50,8 +50,13 @@ const matched = (title: string, iterations: Iteration[]) => iterations
   .filter((it) => title.startsWith(it.title) && !/^[\p{L}\p{N}]/u.test(title.slice(it.title.length)))
   .sort((a, b) => b.title.length - a.title.length || b.startDate.localeCompare(a.startDate))[0];
 
-/** A section of a body as the form renders it, from its `### ` heading to the next; undefined where there's none */
-const sectionOf = (body: string, heading: string) => body.match(new RegExp(`^### ${heading}[ \\t]*$([\\s\\S]*?)(?=^### |(?![\\s\\S]))`, 'm'))?.[1];
+/** The form's labels, each a `### ` heading in the body it renders (.github/ISSUE_TEMPLATE/sprint.yml) */
+const LABELS = ['Last sprint', "This sprint's plan", 'Open decisions', 'Check-ins', 'Review', 'Retro'];
+
+/** A section of a body as the form renders it, from its heading to the next of the form's, so a `### `
+ * of its own text stays in it; the last where the heading is quoted earlier; undefined where there's none */
+const sectionOf = (body: string, heading: string) => [...body.matchAll(new RegExp(
+  `^### ${heading}[ \\t]*\\r?$([\\s\\S]*?)(?=^### (?:${LABELS.join('|')})[ \\t]*\\r?$|(?![\\s\\S]))`, 'gm'))].at(-1)?.[1];
 
 /** Whether a section holds nothing written: no section, a bare heading, `_No response_`, or only the
  * Retro's line the form prefills (`- [ ] Rules said twice…`), unticked, its wrapped lines with it */
