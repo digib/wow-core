@@ -1,14 +1,14 @@
 // issues' gate (.agents/skills/issues/gate.ts): a public repository's body for GitHub never cites a
 // private repository's issue (issues, Citing issues), asked of a fake gh
 /**
- * @covers AC.1.1.1 AC.1.1.2 AC.1.1.3 AC.1.1.4 AC.1.1.5
+ * @covers AC.1.1.1 AC.1.1.2 AC.1.1.3 AC.1.1.4 AC.1.1.5 AC.29.3.3
  */
 import assert from 'node:assert/strict';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import gate, { MOST } from '../.agents/skills/issues/gate.ts';
-import { fakeGh, scratch } from './helpers.ts';
+import { fakeGh, scratch, sibling } from './helpers.ts';
 
 // A fake gh: `gh api repos/<owner>/<repo> --jq .private` answers what the file <owner>_<repo> in `repos`
 // holds, or fails as GitHub does for a repository it can't find; where `fail` is there, it fails saying that
@@ -93,4 +93,32 @@ test('GitHub refusing or not answering is said, never taken for an answer', () =
     rmSync(join(gh.dir, 'fail'));
   }
   assert.match(says('Decided in example/plans#12.', repository('example/unknown'))[0], /Couldn't tell whether example\/unknown is public/);
+});
+
+test("a body written to another repository is judged against it: its own citations, its visibility, its cite-private (AC.29.3.3)", () => {
+  // Its own issue, from a session whose project is private, public, or one the account can't read
+  for (const from of [repository('example/plans'), publicOne, repository('example/gone')]) {
+    gh.forget();
+    assert.deepEqual(gate.body('Follows example/shop#3 and https://github.com/example/shop/issues/4.', from, 'example/shop'), [], from);
+    assert.equal(gh.calls(), '', 'a citation of its own asks GitHub nothing');
+  }
+  // A private target: any citation passes, the session's project not asked
+  gh.forget();
+  assert.deepEqual(gate.body('Decided in example/notes#2.', publicOne, 'example/plans'), []);
+  assert.doesNotMatch(gh.calls(), /repos\/example\/events/);
+  // A public target: the session's cite-private doesn't reach it, and the refusal names it
+  const [problem] = gate.body('Decided in example/notes#2.', repository('example/plans', 'cite-private: on\n'), 'example/shop');
+  assert.match(problem, /example\/notes#2 cites a private repository's issue from example\/shop, a public one/);
+  assert.match(gate.body('Decided in example/notes#2.', publicOne, 'example/unknown')[0], /Couldn't tell whether example\/unknown is public/);
+  // A clone repos: lists, readable: its own WOW.md's cite-private, as its origin/HEAD has it
+  const product = scratch();
+  sibling(join(product, 'shop'), 'git@github.com:example/shop.git', { 'WOW.md': '---\nrepo: example/shop\ncite-private: on\n---\n' });
+  mkdirSync(join(product, 'events'));
+  writeFileSync(join(product, 'events/WOW.md'), '---\nrepo: example/events\nrepos:\n  example/shop:\n---\n');
+  assert.deepEqual(gate.body('Decided in example/notes#2.', join(product, 'events'), 'example/shop'), []);
+  // Listed, but no clone there: off, the strictest
+  writeFileSync(join(product, 'events/WOW.md'), '---\nrepo: example/events\ncite-private: on\nrepos:\n  example/shop: ../nowhere\n---\n');
+  assert.equal(gate.body('Decided in example/notes#2.', join(product, 'events'), 'example/shop').length, 1);
+  // The session's own repository named is the session's own, as before
+  assert.deepEqual(gate.body('Decided in example/plans#12.', repository('example/events', 'cite-private: on\n'), 'Example/Events'), []);
 });
