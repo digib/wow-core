@@ -193,7 +193,8 @@ export function problems(kind: 'commit' | 'pr', raw: string, template = SECTIONS
   const found = lines.filter((line) => SIGNED.test(line))
     .map((line) => `No agent signs a ${kind === 'pr' ? 'PR' : 'commit'}: the person making it answers for it. Remove: ${line}`);
   if (kind === 'pr') {
-    const text = lines.join('\n');
+    // what the body says of its issues, not what it quotes: a comment, a fenced block or a code span names none
+    const text = lines.join('\n').replace(/<!--[\s\S]*?-->/g, '').replace(/^(```|~~~)[\s\S]*?^\1/gm, '').replace(/`[^`\n]*`/g, '');
     // A follow-up of an issue already closed can't close it again: it says Follows (digib/wow#357). A PR that's
     // one of several on an issue mustn't close it: it says Refs (digib/wow#308). gh is asked about the issue only then
     const after = (word: string) => new RegExp(`(?:^|[^\\p{L}\\p{N}])${word} #([0-9]+)`, 'imu').exec(text)?.[1];

@@ -61,6 +61,14 @@ test("AC.25.1.8: only its own 'Closes' closes a sub-issue: a list after one keyw
   assert.match(says(closing('Closes #20\nFixes #21\nFixes #22')), /#21 and #22 aren't closed by a 'Closes #<n>' of their own/);
 });
 
+test("AC.25.1.8: a 'Closes' quoted in a comment or in code closes nothing, and isn't asked about", () => {
+  gh.forget();
+  const quoted = closing('Closes #12\n\nIts body said only `Closes #20`, as <!-- Closes #20 --> and:\n\n```text\nCloses #20\n```');
+  assert.equal(says(quoted), '');
+  assert.doesNotMatch(gh.calls(), /issue view 20/);
+  assert.match(says(closing('Its body said `Closes #12`.')), /names no issue/);
+});
+
 test("AC.25.1.8: an epic's PR, an issue with no sub-issues, and a part in another repository aren't held to it", () => {
   assert.equal(says(closing('Closes #30')), '');
   assert.equal(says(body), '');
