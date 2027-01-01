@@ -10,7 +10,7 @@ import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSyn
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { read } from './command-line.ts';
+import { read, subcommand } from './command-line.ts';
 import { list, setting, settings } from './front-matter.ts';
 
 export const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
@@ -148,8 +148,7 @@ export function skipsHooks(command: string): boolean {
     // Reading core.hooksPath is fine, setting it isn't
     if (said.some((word, k) => /^core\.hooksPath=/i.test(word) || (/^core\.hooksPath$/i.test(word) && said[0] === 'git' && k + 1 < said.length))) return true;
     if (said[0] !== 'git') continue;
-    let k = 1;
-    while (said[k]?.startsWith('-')) k += /^-[Cc]$/.test(said[k]) ? 2 : 1;
+    const k = subcommand(words);
     if (said[k] !== 'commit') continue;
     for (let j = k + 1; j < said.length; j++) {
       if (!/^-[a-zA-Z]+$/.test(said[j])) continue;

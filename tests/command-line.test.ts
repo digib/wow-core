@@ -262,3 +262,29 @@ test("substitutions in an array's words and in arithmetic are read (AC.29.1.1)",
   refused(['files=( $(rm -rf /opt/elsewhere/notes) )'], outside);
   passed(['x=(a b c); echo ${x[1]}', 'echo $(( 1 + (2 * 3) ))']);
 });
+
+test("a command named by its path, behind a quoted prefix, gh's alias or git's options is found (AC.29.1.1)", () => {
+  refused([
+    '/usr/bin/git push -f origin main',
+    '"env" git push -f origin main',
+    '\\command git push -f origin main',
+    "env -S 'git push -f origin main'",
+    "bash -c -- 'git push -f origin main'",
+    'coproc git push -f origin main',
+    'sudo -iu me git push -f origin main',
+    'git --git-dir .git push -f origin main',
+    '/usr/bin/env git push -f origin main',
+  ], forced);
+  refused(['/bin/rm -rf /opt/elsewhere/notes'], outside);
+  refused(["gh issue new --title 'A bug' --body-file bad.md"], /made-up refuses the body/);
+  refused(["gh pr new --title 'feat: x' --body-file pr.md"], typed);
+});
+
+test("bash -c and eval nested past the depth the gate reads are refused, quickly (AC.29.1.4)", () => {
+  let nested = 'ls';
+  for (let k = 0; k < 20; k++) nested = `eval "$(${nested})"`;
+  const started = Date.now();
+  refused([nested], /nested more than 4 deep, which the gate doesn't read: run the command it holds/);
+  assert.ok(Date.now() - started < 2000, 'took too long');
+  passed(["bash -c \"eval 'ls'\""]);
+});

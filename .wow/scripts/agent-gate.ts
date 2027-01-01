@@ -33,7 +33,7 @@ import { problems as bodyProblems, type Key, keysOf, reviews, sections, titlePro
 import { setting, type Settings, settings } from './front-matter.ts';
 import { adapter, codingAgents, DEFAULT_AGENTS } from './coding-agents.ts';
 import { checkCommand, checkFollowed, git, lastPassed, oneLine, recorded, RUNNER, skillGates, skipsHooks } from './gates.ts';
-import { type Command, flag, gh, type Gh, type Line, positional, read, repository as target, type Word } from './command-line.ts';
+import { type Command, DEEPEST, flag, gh, type Gh, type Line, positional, read, repository as target, subcommand, type Word } from './command-line.ts';
 
 /** What a project's scripts/gate.local.ts exports by default */
 export type LocalGate = (input: { command: string; pr: 'create' | 'ready' | null; root: string }) => string[] | Promise<string[]>;
@@ -94,6 +94,7 @@ async function main(): Promise<number> {
   // Each command the shell runs, read once for every check below (command-line.ts, digib/wow-core#184)
   const line = read(command);
   const ghs = line.commands.map(gh).filter((one): one is Gh => !!one);
+  if (line.deep) problems.push(`bash -c, sh -c or eval is nested more than ${DEEPEST} deep, which the gate doesn't read: run the command it holds`);
   // The directory each command runs in, where a cd before it left its shell
   const at = directories(line, process.cwd());
   const is = (one: Gh, group: string, verbs: string) => new RegExp(`^(${group})$`).test(one.group) && new RegExp(`^(${verbs})$`).test(one.verb);
@@ -260,8 +261,7 @@ function pushes(line: Line): { deleted: string[]; forced: string[]; unread: stri
   const branch = (ref: string) => ref.replace(/^refs\/heads\//, '');
   for (const { words: all } of line.commands) {
     if (all[0]?.value !== 'git') continue;
-    let k = 1;
-    while (all[k]?.value.startsWith('-')) k += /^-[Cc]$/.test(all[k].value) ? 2 : 1;
+    const k = subcommand(all);
     if (all[k]?.value !== 'push') continue;
     const words = all.slice(k + 1);
     let [deletes, force, mirror, everything] = [false, false, false, false];
@@ -458,11 +458,8 @@ function deletesOutside(line: Line, cwd: string, root: string, clones: Listed[] 
       }
     } else if (name.value === 'git') {
       let at: string | null = dir;
-      let j = 0;
-      for (; j < args.length && args[j].value.startsWith('-'); j++) {
-        if (args[j].value === '-C') at = args[j + 1] ? where(args[++j], at) : at;
-        else if (args[j].value === '-c') j++;
-      }
+      const j = subcommand(command.words) - 1;
+      for (let k = 0; k < j; k++) if (args[k].value === '-C') at = args[k + 1] ? where(args[++k], at) : at;
       const [sub, ...rest] = args.slice(j);
       const clean = sub?.value === 'clean' && rest.some((arg) => arg.value === '--force' || /^-[a-zA-Z]*f/.test(arg.value));
       const reset = sub?.value === 'reset' && rest.some((arg) => arg.value === '--hard');

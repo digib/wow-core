@@ -22,7 +22,10 @@ export interface Command { words: Word[]; assigns: { name: string; word: Word }[
 
 /** A command line read: its commands in the order the shell reaches their ends, the operators between
  * them with their offsets (&&, ||, ;, |, & and a new line), and each shell's parent */
-export interface Line { commands: Command[]; ops: { at: number; op: string }[]; parents: Map<number, number> }
+export interface Line { commands: Command[]; ops: { at: number; op: string }[]; parents: Map<number, number>; deep: boolean }
+
+/** How deep the text of bash -c, sh -c and eval is read, each level read again inside the last */
+export const DEEPEST = 4;
 
 const ASSIGN = /^([A-Za-z_]\w*)(?:\[[^\]]*\])?\+?=/;
 /** Words that start or end a compound command, read where a command's name would be */
@@ -30,12 +33,12 @@ const KEYWORDS = new Set(['if', 'then', 'else', 'elif', 'fi', 'do', 'done', 'whi
 const REDIRECT = /^(?:\d+|\{\w+\})?(?:<<-|<<<|<<|<>|>>|>&|<&|>\||&>>|&>|<|>)/;
 
 export function read(line: string): Line {
-  const out: Line = { commands: [], ops: [], parents: new Map() };
-  new Reader(line, out, { base: 0, text: false, counter: { next: 1 } }).list('eof', 0);
+  const out: Line = { commands: [], ops: [], parents: new Map(), deep: false };
+  new Reader(line, out, { base: 0, text: false, depth: 0, counter: { next: 1 } }).list('eof', 0);
   return out;
 }
 
-interface Shared { base: number; text: boolean; counter: { next: number } }
+interface Shared { base: number; text: boolean; depth: number; counter: { next: number } }
 interface Draft { words: Word[]; assigns: Word[]; at: number; end: number }
 
 class Reader {
@@ -379,15 +382,19 @@ class Reader {
 
   /** A command finished: past the commands it runs behind, and the text bash -c or eval runs read too */
   emit(draft: Draft, scope: number): void {
-    let words = draft.words;
+    // A command named by its path is the command: /usr/bin/git is git
+    const bare = (list: Word[]) => list[0] && !list[0].expands && /^\/.*[^/]$/.test(list[0].value)
+      ? [{ ...list[0], value: list[0].value.slice(list[0].value.lastIndexOf('/') + 1) }, ...list.slice(1)] : list;
+    let words = bare(draft.words);
     const assigns = [...draft.assigns];
     const value = (k: number) => words[k]?.value ?? '';
+    let split: string | undefined;
     for (;;) {
       const first = words[0];
-      if (!first || first.quoted) break;
+      if (!first || (first.quoted && KEYWORDS.has(first.value))) break;
       const name = first.value;
       let k = 1;
-      if (KEYWORDS.has(name) || name === 'builtin' || name === 'exec' || name === 'nohup') {
+      if (KEYWORDS.has(name) || name === 'builtin' || name === 'exec' || name === 'nohup' || name === 'coproc') {
         // exec's and nohup's options are few and take no value
         while (name === 'exec' && /^-[cl]*$/.test(value(k)) && value(k) !== '') k++;
       } else if (name === 'command') {
@@ -404,7 +411,13 @@ class Reader {
       } else if (name === 'env') {
         for (;;) {
           const word = value(k);
-          if (/^(-u|--unset|-C|--chdir|-S|--split-string)$/.test(word)) k += 2;
+          if (/^(-S|--split-string)$/.test(word)) {
+            // Its text is split into the command's first words
+            split = [words[k + 1]?.value ?? '', ...words.slice(k + 2).map((one) => one.raw)].join(' ');
+            k = words.length;
+            break;
+          }
+          if (/^(-u|--unset|-C|--chdir)$/.test(word)) k += 2;
           else if (word === '--') { k++; break; } else if (word.startsWith('-') && word !== '-') k++;
           else if (word === '-') k++;
           else if (words[k] && ASSIGN.test(words[k].raw)) assigns.push(words[k++]);
@@ -413,13 +426,17 @@ class Reader {
       } else if (name === 'sudo' || name === 'doas') {
         for (;;) {
           const word = value(k);
-          if (/^-[ugChpUrtDT]$/.test(word)) k += 2;
+          if (/^-[a-zA-Z]*[ugChpUrtDT]$/.test(word)) k += 2;
           else if (word === '--') { k++; break; } else if (word.startsWith('-')) k++;
           else if (words[k] && ASSIGN.test(words[k].raw)) assigns.push(words[k++]);
           else break;
         }
       } else break;
-      words = words.slice(k);
+      words = bare(words.slice(k));
+    }
+    if (split !== undefined) {
+      this.again(split, scope, false);
+      return;
     }
     if (!words.length && !assigns.length) return;
     const command: Command = {
@@ -432,14 +449,25 @@ class Reader {
     };
     if (this.shared.text) [command.at, command.end] = [this.shared.base, this.shared.base];
     this.out.commands.push(command);
-    const name = words[0] && !words[0].quoted ? words[0].value : '';
-    const shared = { ...this.shared, text: true, base: command.at };
+    const name = words[0]?.value ?? '';
     if (/^(ba|da|k|z)?sh$/.test(name)) {
       const flag = words.findIndex((word, k) => k > 0 && /^-\w*c\w*$/.test(word.value));
-      if (flag > 0 && words[flag + 1]) new Reader(words[flag + 1].value, this.out, shared).list('eof', this.scope(scope));
+      const body = flag > 0 && words[flag + 1]?.value === '--' ? flag + 2 : flag + 1;
+      if (flag > 0 && words[body]) this.again(words[body].value, scope, true, command.at);
     } else if (name === 'eval' && words.length > 1) {
-      new Reader(words.slice(1).map((word) => word.value).join(' '), this.out, shared).list('eof', scope);
+      this.again(words.slice(1).map((word) => word.value).join(' '), scope, false, command.at);
     }
+  }
+
+  /** The text a command runs (bash -c's, eval's, env -S's) read as commands: in a shell of its own where
+   * `shell`, to DEEPEST levels, past which the line is marked too deep to read */
+  again(text: string, scope: number, shell: boolean, at = this.shared.base): void {
+    if (this.shared.depth >= DEEPEST) {
+      this.out.deep = true;
+      return;
+    }
+    const shared = { ...this.shared, text: true, base: at, depth: this.shared.depth + 1 };
+    new Reader(text, this.out, shared).list('eof', shell ? this.scope(scope) : scope);
   }
 }
 
@@ -493,7 +521,9 @@ export function gh(command: Command): Gh | undefined {
   }
   if (k + 1 >= words.length) return undefined;
   const args = words.slice(k + 2);
-  return { group: words[k].value, verb: words[k + 1].value, args, repo: flag(args, ['-R', '--repo']) ?? repo, command };
+  // gh pr new and gh issue new are create's aliases
+  const verb = words[k + 1].value === 'new' ? 'create' : words[k + 1].value;
+  return { group: words[k].value, verb, args, repo: flag(args, ['-R', '--repo']) ?? repo, command };
 }
 
 /** owner/name in lower case, from an owner/name, an address or an SSH remote */
