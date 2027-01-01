@@ -112,8 +112,8 @@ class Reader {
       }
       if (c === '(') {
         if (src[this.i + 1] === '(' && !draft.words.length && !draft.assigns.length) {
-          // An arithmetic command, ((n++)): no command in it
-          this.i = this.closing(this.i + 2, 2);
+          // An arithmetic command, ((n++)): only the substitutions in it run
+          this.skim(scope, this.i + 2, 2);
           continue;
         }
         if (draft.words.length === 1 && /^\(\s*\)/.test(src.slice(this.i))) {
@@ -221,11 +221,12 @@ class Reader {
       if (/[\s;&|<>)]/.test(c)) break;
       if (c === '(' && /^\(\s*\)/.test(src.slice(this.i)) && /^[\w.:-]+$/.test(word.value)) break;
       if (c === '(') {
-        // In a word, zsh's qualifier or alternation, or an array's assignment: what it matches isn't known
-        const to = this.closing(this.i + 1, 1);
-        word.value += src.slice(this.i, to);
+        // In a word, zsh's qualifier or alternation, or an array's assignment: what it matches isn't known,
+        // and the substitutions in it run
+        const from = this.i;
+        this.skim(scope, this.i + 1, 1);
+        word.value += src.slice(from, this.i);
         word.expands = true;
-        this.i = to;
       } else if (c === '\\') {
         if (src[this.i + 1] !== '\n') word.value += src[this.i + 1] ?? '';
         word.quoted = true;
@@ -306,7 +307,7 @@ class Reader {
     const { src } = this;
     const from = this.i;
     if (src.startsWith('$((', this.i)) {
-      this.i = this.closing(this.i + 3, 2);
+      this.skim(scope, this.i + 3, 2);
     } else if (src.startsWith('$(', this.i)) {
       this.i += 2;
       this.list(')', this.scope(scope));
@@ -351,21 +352,29 @@ class Reader {
     return { text: src.slice(from, this.i), expands: true };
   }
 
-  /** Where the parentheses opened before `from` close, `depth` of them open, quotes skipped */
-  closing(from: number, depth: number): number {
+  /** To where the parentheses opened before `from` close, `depth` of them open: an array's words or
+   * arithmetic, whose substitutions are read as the commands they run */
+  skim(scope: number, from: number, depth: number): void {
     const { src } = this;
-    let j = from;
-    while (j < src.length && depth) {
-      const c = src[j];
-      if (c === '\\') j++;
-      else if (c === "'" || c === '"') {
-        const close = src.indexOf(c, j + 1);
-        j = close < 0 ? src.length : close;
-      } else if (c === '(') depth++;
-      else if (c === ')') depth--;
-      j++;
+    this.i = from;
+    while (this.i < src.length && depth) {
+      const c = src[this.i];
+      if (c === '\\') this.i += 2;
+      else if (c === "'") {
+        const close = src.indexOf("'", this.i + 1);
+        this.i = close < 0 ? src.length : close + 1;
+      } else if (c === '"') {
+        this.i++;
+        this.double(scope, '"');
+      } else if (c === '$') this.dollar(scope);
+      else if (c === '`') this.backticks(scope);
+      else {
+        if (c === '(') depth++;
+        if (c === ')') depth--;
+        this.i++;
+      }
     }
-    return Math.min(j, src.length);
+    this.i = Math.min(this.i, src.length);
   }
 
   /** A command finished: past the commands it runs behind, and the text bash -c or eval runs read too */

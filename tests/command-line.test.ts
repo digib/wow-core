@@ -256,3 +256,9 @@ test('a body file is found where a cd before it left the shell (AC.29.2.1)', () 
   refused(['cd sub && gh issue comment 5 --body-file good.md', 'cd "$D" && gh issue comment 5 --body-file good.md'], unreadable);
   passed(['(cd sub); gh issue comment 5 --body-file good.md']);
 });
+
+test("substitutions in an array's words and in arithmetic are read (AC.29.1.1)", () => {
+  refused(['x=($(git push -f origin main))', 'echo $(( $(git push -f origin main) + 1 ))', '(( x = $(git push -f origin main) ))'], forced);
+  refused(['files=( $(rm -rf /opt/elsewhere/notes) )'], outside);
+  passed(['x=(a b c); echo ${x[1]}', 'echo $(( 1 + (2 * 3) ))']);
+});
