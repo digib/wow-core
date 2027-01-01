@@ -17,12 +17,15 @@ const gh = fakeGh((fake) => `if [ -f "${fake}/fail" ]; then cat "${fake}/fail" >
 cat "${fake}/issues/$3"
 `);
 mkdirSync(join(gh.dir, 'issues'));
-const sub = (number: number, state: 'OPEN' | 'CLOSED') => ({ id: `I_${number}`, number, state, title: `Made-up part ${number}`, url: `https://github.com/example/events/issues/${number}` });
-const issue = (n: number, subs: ReturnType<typeof sub>[], labels: string[] = [], totalCount = subs.length) =>
-  writeFileSync(join(gh.dir, `issues/${n}`), `${JSON.stringify({ labels: labels.map((name) => ({ id: `L_${name}`, name, description: '', color: 'ededed' })), subIssues: { nodes: subs, totalCount } })}\n`);
+const sub = (number: number, state: 'OPEN' | 'CLOSED', repo = 'example/events') => ({ id: `I_${number}`, number, state, title: `Made-up part ${number}`, url: `https://github.com/${repo}/issues/${number}` });
+const issue = (n: number, subs: (ReturnType<typeof sub> | null)[], labels: string[] = [], totalCount = subs.length) =>
+  writeFileSync(join(gh.dir, `issues/${n}`), `${JSON.stringify({ labels: labels.map((name) => ({ id: `L_${name}`, name, description: '', color: 'ededed' })), subIssues: { nodes: subs, totalCount }, url: `https://github.com/example/events/issues/${n}` })}\n`);
 // 20 a group: two open parts and one closed; 30 an epic; 40 a group whose parts gh gave only in part;
-// 12, 21 and 22 issues with no sub-issues; 50 an answer that isn't gh's
+// 12, 21 and 22 issues with no sub-issues; 50 an answer that isn't gh's; 60 a group with an open part in another
+// repository; 70 one whose part gh gave as null
 issue(20, [sub(21, 'OPEN'), sub(22, 'OPEN'), sub(23, 'CLOSED')]);
+issue(60, [sub(21, 'OPEN'), sub(61, 'OPEN', 'example/other')]);
+issue(70, [null]);
 issue(30, [sub(31, 'OPEN')], ['epic']);
 issue(40, [sub(41, 'OPEN'), sub(42, 'OPEN')], [], 3);
 for (const n of [12, 21, 22]) issue(n, []);
@@ -42,7 +45,7 @@ test("AC.25.1.8: a group's body closing only its parent is refused, naming each 
   assert.match(out, /#20 has open sub-issues .*#21 and #22 aren't closed by this PR/);
   assert.match(out, /Closes #21/);
   assert.doesNotMatch(out, /#23/);
-  assert.match(gh.calls(), /^issue view 20 --json labels,subIssues$/m);
+  assert.match(gh.calls(), /^issue view 20 --json labels,subIssues,url$/m);
   // one left out is named alone
   assert.match(says(closing('Closes #20\nCloses #21')), /#22 isn't closed by this PR/);
 });
@@ -50,7 +53,7 @@ test("AC.25.1.8: a group's body closing only its parent is refused, naming each 
 test("AC.25.1.8: a group's body closing each open sub-issue is accepted, asking gh once for each", () => {
   gh.forget();
   assert.equal(says(closing('Closes #20\nCloses #21\nCloses #22\ncloses #21')), '');
-  assert.deepEqual(gh.calls().trim().split('\n').sort(), ['issue view 20 --json labels,subIssues', 'issue view 21 --json labels,subIssues', 'issue view 22 --json labels,subIssues']);
+  assert.deepEqual(gh.calls().trim().split('\n').sort(), ['issue view 20 --json labels,subIssues,url', 'issue view 21 --json labels,subIssues,url', 'issue view 22 --json labels,subIssues,url']);
 });
 
 test("AC.25.1.8: only its own 'Closes' closes a sub-issue: a list after one keyword, or another keyword, is named", () => {
@@ -58,14 +61,22 @@ test("AC.25.1.8: only its own 'Closes' closes a sub-issue: a list after one keyw
   assert.match(says(closing('Closes #20\nFixes #21\nFixes #22')), /#21 and #22 aren't closed by this PR/);
 });
 
-test("AC.25.1.8: an epic's PR, and an issue with no sub-issues, aren't held to it", () => {
+test("AC.25.1.8: an epic's PR, an issue with no sub-issues, and a part in another repository aren't held to it", () => {
   assert.equal(says(closing('Closes #30')), '');
   assert.equal(says(body), '');
+  // another repository's #61 is never asked for as this one's #61: closing across repositories is out of scope
+  const across = says(closing('Closes #60'));
+  assert.match(across, /#21 isn't closed/);
+  assert.doesNotMatch(across, /#61/);
+  assert.equal(says(closing('Closes #60\nCloses #21')), '');
 });
 
 test('AC.25.1.8: gh refusing, not answering, answering in part or not as gh is said, never read as no sub-issues', () => {
   assert.match(says(closing('Closes #40')), /Couldn't read all of #40's sub-issues \(gh gave 2 of 3\)/);
   assert.match(says(closing('Closes #50')), /Couldn't read #50's sub-issues/);
+  const nulled = says(closing('Closes #70'));
+  assert.match(nulled, /Couldn't read #70's sub-issues/);
+  assert.doesNotMatch(nulled, /TypeError|at .*\.ts:\d+/);
   try {
     writeFileSync(join(gh.dir, 'fail'), 'GraphQL: Resource not accessible by integration (repository.issue)\n');
     assert.match(says(body), /gh was refused reading #12 .*issues: read/);

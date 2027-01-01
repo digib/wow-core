@@ -154,21 +154,27 @@ function issueProblem(n: string, word: 'Follows' | 'Refs'): string | undefined {
 
 /** What's wrong with a body closing #n, asked of gh: #n with open sub-issues and no `epic` label is a group, whose PR
  * closes each of them too (digib/wow-core#285); an epic's are closed by PRs of their own. gh's answer read in part, or
- * not as gh gives it, is a problem, never taken for no sub-issues */
+ * not as gh gives it, is a problem, never taken for no sub-issues. A sub-issue in another repository isn't asked for:
+ * its number here would be another issue, and closing across repositories is out of scope */
 function groupProblem(n: string, closed: Set<string>): string | undefined {
-  const asked = askGh(n, ['--json', 'labels,subIssues'], `#${n} isn't an issue here: 'Closes' names an issue of this repository.`, `#${n}'s sub-issues`);
+  const asked = askGh(n, ['--json', 'labels,subIssues,url'], `#${n} isn't an issue here: 'Closes' names an issue of this repository.`, `#${n}'s sub-issues`);
   if ('problem' in asked) return asked.problem;
-  let issue: { labels: { name: string }[]; subIssues: { nodes: { number: number; state: string }[]; totalCount: number } };
+  type Sub = { number: number; state: string; url: string };
+  let issue: { labels: { name: string }[]; subIssues: { nodes: Sub[]; totalCount: number }; url: string };
+  /** An issue's repository, from its address: https://github.com/<owner>/<name> */
+  const repository = (url: unknown) => typeof url === 'string' ? /^(https:\/\/[^/]+\/[^/]+\/[^/]+)\/(issues|pull)\/[0-9]+$/.exec(url)?.[1] : undefined;
   try {
     issue = JSON.parse(asked.answer);
-    if (!Array.isArray(issue.labels) || !Array.isArray(issue.subIssues.nodes) || typeof issue.subIssues.totalCount !== 'number') throw new Error();
+    if (!Array.isArray(issue.labels) || !Array.isArray(issue.subIssues.nodes) || typeof issue.subIssues.totalCount !== 'number' || !repository(issue.url)
+      || !issue.subIssues.nodes.every((sub) => typeof sub?.number === 'number' && typeof sub.state === 'string' && repository(sub.url))) throw new Error();
   } catch {
     return `Couldn't read #${n}'s sub-issues: gh answered ${JSON.stringify(asked.answer.slice(0, 80))}, not an issue's labels and sub-issues. Try again once gh answers.`;
   }
-  if (issue.labels.some((label) => label.name === 'epic')) return undefined;
+  if (issue.labels.some((label) => label?.name === 'epic')) return undefined;
   const { nodes, totalCount } = issue.subIssues;
   if (nodes.length < totalCount) return `Couldn't read all of #${n}'s sub-issues (gh gave ${nodes.length} of ${totalCount}), so which are left open can't be said: try again once gh gives them all.`;
-  const open = nodes.filter((sub) => sub.state === 'OPEN' && !closed.has(String(sub.number))).map((sub) => `#${sub.number}`);
+  const here = repository(issue.url);
+  const open = nodes.filter((sub) => sub.state === 'OPEN' && repository(sub.url) === here && !closed.has(String(sub.number))).map((sub) => `#${sub.number}`);
   if (!open.length) return undefined;
   const list = open.length === 1 ? open[0] : `${open.slice(0, -1).join(', ')} and ${open.at(-1)}`;
   return `#${n} has open sub-issues and no \`epic\` label, so it's a group, whose PR closes each of them too: ${list} ${open.length === 1 ? "isn't" : "aren't"} closed by this PR. Add ${open.map((sub) => `'Closes ${sub}'`).join(', ')}, one 'Closes #<n>' to each issue: GitHub closes only the first of 'Closes #1, #2' (session, A group made at grooming is the one issue).`;

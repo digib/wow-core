@@ -168,7 +168,7 @@ const saysWithGh = (text: string) => {
 };
 
 /** gh's calls but for the sub-issues of the issues a body closes (groups.test.ts) */
-const stateCalls = () => gh.calls().split('\n').filter((call) => call && !call.endsWith(' --json labels,subIssues')).join('\n');
+const stateCalls = () => gh.calls().split('\n').filter((call) => call && !call.endsWith(' --json labels,subIssues,url')).join('\n');
 
 test("a follow-up of a closed issue names it with 'Follows', asking gh its state only then (digib/wow#357)", () => {
   gh.forget();
@@ -244,7 +244,7 @@ test("a PR's body is refused for a review its Review doesn't name, or names with
   assert.equal(says('pr', body.replace(line, "- **Way of working:** wow's issue and its companion #3")), '');
   // gh was asked only for the sub-issues of the issue the body closes: a body citing another repository's
   // issue is issues' gate's, tested there
-  assert.deepEqual([...new Set(offline.calls().trim().split('\n'))], ['issue view 12 --json labels,subIssues']);
+  assert.deepEqual([...new Set(offline.calls().trim().split('\n'))], ['issue view 12 --json labels,subIssues,url']);
 });
 
 test("a review answered by the indented lines under its label, up to the next label (digib/wow#317)", () => {
