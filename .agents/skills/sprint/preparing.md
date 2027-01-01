@@ -4,9 +4,18 @@ Beside `sprint`'s `SKILL.md`, which says who prepares the planning and when. Thi
 steps and their commands, read when preparing the sprint's planning: an agent does most of it from these
 steps, and the technical lead checks it.
 
-1. **Last sprint:** what closed and what didn't, each with why (blocked, grew, bumped), from
-   the Project: its items whose `Sprint` is last sprint's (`issues`'s `project.md` on reading it).
-   Read from the record, never asked of people (`principles`, What the record shows, nobody reports).
+1. **Last sprint,** once its retro is written: the retro, then this step, then the planning. The rest
+   of preparing may start earlier; this step is completed after the retro (digib/wow-core#188).
+   Read from the record, never asked of people (`principles`, What the record shows, nobody reports):
+
+   - **What closed and what didn't,** each with why (blocked, grew, bumped), from the Project's
+     sprint: its items whose `Sprint` is last sprint's (`issues`'s `project.md` on reading it).
+   - **The last sprint's issue:** its review's new issues and its retro's actions, each listed for
+     the planning as a candidate with its owner, the actions first, and written under the new
+     sprint's issue's Last sprint, on its Carried in line. `sprint-issue.ts` names it while it's
+     open, with its Review or Retro still empty; once it's closed,
+     `gh issue list --label sprint --state closed --limit 3 --json number,title,closedAt` finds it
+     (with `-R <owner>/<name>` where a sibling holds it).
 
    **The coming sprint** is on the Project before the planning sets it: where the field has
    none for it, `node .wow/scripts/sprint.ts --add` adds the next four, keeping those there and
