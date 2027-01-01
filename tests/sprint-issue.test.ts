@@ -53,9 +53,16 @@ function setup(wowLines = ['repo: example/events', 'project: example/3', 'repos:
   return p;
 }
 
-/** A repository's open sprint's issues, as gh issue list gives them */
-const issues = (repo: string, list: { number: number; title: string; createdAt?: string }[]) =>
-  writeFileSync(join(fake, `issues-${repo.replace('/', '-')}.json`), JSON.stringify(list.map((i) => ({ createdAt: '2026-01-01T00:00:00Z', ...i }))));
+/** A sprint's issue's body as the form renders it, its Review and Retro as given */
+const body = (review: string, retro: string) =>
+  ['### Last sprint', '', 'Week 52: six closed.', '', "### This sprint's plan", '', 'This sprint on the board: <link>', '',
+    '### Review', '', review, '', '### Retro', '', retro, ''].join('\n');
+const FILLED = body('Each closed issue shown and accepted; #30 opened for what was missing.',
+  '- [ ] Rules said twice, before the retro: 4 pairs, each decided, at abc1234\n\nHelped: small PRs. Action: #31 (@ana).');
+
+/** A repository's open sprint's issues, as gh issue list gives them, each written up unless a body is given */
+const issues = (repo: string, list: { number: number; title: string; createdAt?: string; body?: string }[]) =>
+  writeFileSync(join(fake, `issues-${repo.replace('/', '-')}.json`), JSON.stringify(list.map((i) => ({ createdAt: '2026-01-01T00:00:00Z', body: FILLED, ...i }))));
 const find = (p: string) => node(p, '.agents/skills/sprint/sprint-issue.ts', [], undefined, gh.env);
 
 // @covers AC.17.1.2
@@ -108,7 +115,7 @@ test("where WOW.md names no Project, the sprint's issue is this repository's new
   ]);
   const r = find(p);
   assert.equal(r.status, 0, r.err);
-  assert.equal(r.out, "The sprint's issue: #12 Week 1: planning, review and retro\n");
+  assert.equal(r.out, "The sprint's issue: #12 Week 1: planning, review and retro\nAlso open: #11 Week 53: planning, review and retro\n");
   assert.doesNotMatch(gh.calls(), /graphql|example\/infra/);
 });
 
@@ -151,4 +158,93 @@ test("of two sprints with one title, a year apart, a title is the latest's, what
   assert.equal(r.status, 0, r.err);
   assert.match(r.out, /^The sprint's issue: #12 Week 1: planning, review and retro$/m);
   assert.doesNotMatch(r.out, /To close/);
+});
+
+// @covers AC.26.2.1 AC.26.2.4
+test("an ended sprint's issue is said to close with its empty Review or Retro named: a bare heading, _No response_, or only the form's unticked line", () => {
+  const p = setup();
+  issues('example/events', [
+    { number: 12, title: 'Week 1: planning, review and retro' },
+    { number: 11, title: 'Week 53: planning, review and retro', body: body('', '- [ ] Rules said twice, before the retro (`skills:overlap --since` the last sprint\'s commit): pairs found, each decided, the commit it ran at') },
+  ]);
+  issues('example/infra', [{ number: 2, title: 'Week 12: planning, review and retro', body: body('_No response_', 'Helped: pairing.') }]);
+  const r = find(p);
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, new RegExp(`^To close, Week 53 ended ${day(-3)}: #11 Week 53: planning, review and retro; its Review and Retro are empty, written before it closes \\(sprint, The sprint's issue\\)$`, 'm'));
+  assert.match(r.out, /^To close, Week 12 ended .*: example\/infra#2 Week 12: planning, review and retro; its Review is empty, written before it closes \(sprint, The sprint's issue\)$/m);
+  assert.match(gh.calls(), /issue list -R example\/events --label sprint --state open --limit 100 --json number,title,createdAt,body/);
+  assert.equal(gh.calls().match(/issue list/g)?.length, 2, 'one call for each repository');
+});
+
+// @covers AC.26.2.1
+test("a Retro written only as unticked actions is written; the form's line wrapped over two lines is still empty", () => {
+  const p = setup();
+  issues('example/events', [
+    { number: 12, title: 'Week 1: planning, review and retro' },
+    { number: 11, title: 'Week 53: planning, review and retro', body: body('Shown.', '- [ ] #31 the hook refuses a commit with no issue (@ana)') },
+    { number: 10, title: 'Week 12: planning, review and retro', body: body('Shown.', "- [ ] Rules said twice, before the retro (`skills:overlap --since` the last\n  sprint's commit): pairs found, each decided, the commit it ran at") },
+  ]);
+  const r = find(p);
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, /^To close, Week 53 ended .*: #11 Week 53: planning, review and retro$/m);
+  assert.match(r.out, /^To close, Week 12 ended .*: #10 Week 12: planning, review and retro; its Retro is empty/m);
+});
+
+// @covers AC.26.2.1
+test("a `### ` heading of a section's own text stays in it, and a heading quoted earlier isn't taken for the form's", () => {
+  const p = setup();
+  issues('example/events', [
+    { number: 12, title: 'Week 1: planning, review and retro' },
+    { number: 11, title: 'Week 53: planning, review and retro', body: body('### Shown\n\nThe event search, accepted.', 'Helped: pairing.') },
+    { number: 10, title: 'Week 12: planning, review and retro', body: '```\n### Review\n\nquoted\n```\n\n' + body('', 'Helped: pairing.') },
+  ]);
+  const r = find(p);
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, /^To close, Week 53 ended .*: #11 Week 53: planning, review and retro$/m);
+  assert.match(r.out, /^To close, Week 12 ended .*: #10 Week 12: planning, review and retro; its Review is empty/m);
+});
+
+// @covers AC.26.2.1
+test("while the next sprint's issue is open, the current one's empty Review or Retro is said once, on the next one's line: its planning waits for them", () => {
+  const p = setup(undefined, [WEEK_1, WEEK_2, { title: 'Week 3', startDate: day(12), duration: 7 }]);
+  issues('example/events', [
+    { number: 12, title: 'Week 1: planning, review and retro', body: body('Shown and accepted.', '') },
+    { number: 13, title: 'Week 2: planning, review and retro' },
+    { number: 14, title: 'Week 3: planning, review and retro' },
+  ]);
+  const r = find(p);
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, /^The sprint's issue: #12 Week 1: planning, review and retro$/m);
+  assert.match(r.out, /^Being prepared: #13 Week 2: planning, review and retro; Week 1's #12 has its Retro empty: Week 2's planning comes after it \(sprint, preparing\.md, step 1\)$/m);
+  assert.match(r.out, /^Being prepared: #14 Week 3: planning, review and retro$/m);
+  issues('example/events', [{ number: 12, title: 'Week 1: planning, review and retro', body: body('', '') }]);
+  const alone = find(p);
+  assert.equal(alone.status, 0, alone.err);
+  assert.equal(alone.out, "The sprint's issue: #12 Week 1: planning, review and retro\n", 'nothing said while nothing is being prepared');
+});
+
+// @covers AC.26.2.2
+test('a meeting WOW.md drops is never called empty', () => {
+  const p = setup(['repo: example/events', 'project: example/3', 'sprint:', '  review: none', 'repos:', '  example/infra:']);
+  issues('example/events', [
+    { number: 12, title: 'Week 1: planning, review and retro' },
+    { number: 11, title: 'Week 53: planning, review and retro', body: body('', 'Helped: pairing.') },
+  ]);
+  const r = find(p);
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, new RegExp(`^To close, Week 53 ended ${day(-3)}: #11 Week 53: planning, review and retro$`, 'm'));
+});
+
+// @covers AC.26.2.3
+test("where WOW.md names no Project, an older open sprint's issue is said to be open too, with its empty sections", () => {
+  const p = setup(['repo: example/events']);
+  issues('example/events', [
+    { number: 11, title: 'Week 53: planning, review and retro', createdAt: '2026-12-20T00:00:00Z', body: body('Shown.', '_No response_') },
+    { number: 12, title: 'Week 1: planning, review and retro', createdAt: '2026-12-27T00:00:00Z' },
+  ]);
+  const r = find(p);
+  assert.equal(r.status, 0, r.err);
+  assert.equal(r.out, "The sprint's issue: #12 Week 1: planning, review and retro\n"
+    + "Also open: #11 Week 53: planning, review and retro; its Retro is empty, written before it closes (sprint, The sprint's issue)\n");
+  assert.doesNotMatch(gh.calls(), /graphql|example\/infra/);
 });

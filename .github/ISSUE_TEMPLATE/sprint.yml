@@ -7,7 +7,9 @@ body:
     id: last-sprint
     attributes:
       label: Last sprint
-      description: What closed, what didn't and why (blocked, grew, bumped).
+      description: What closed, what didn't and why (blocked, grew, bumped), and what the last sprint's review and retro carried in, each as its issue with its owner (`sprint`'s preparing.md, step 1).
+      value: |
+        Carried in from the last review and retro:
   - type: textarea
     id: plan
     attributes:

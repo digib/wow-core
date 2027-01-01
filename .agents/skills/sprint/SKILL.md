@@ -98,14 +98,18 @@ technical lead's; scope and order, the product owner's; deadlines and the budget
 
 One per sprint, from `.github/ISSUE_TEMPLATE/sprint.yml`, titled as `WOW.md`'s `sprint`'s `issue` says,
 labelled as `issues` (Labels) says, with no milestone: a sprint isn't a stage. It holds the plan as agreed, the review and the retro. Open it
-when preparing; fill it in as each part happens, not at the end.
+when preparing; fill it in as each part happens, not at the end. It closes once its Review and Retro
+are written in its body and each retro action is an issue or a merged change linked from it
+([retro.md](retro.md)); a meeting `WOW.md` sets to `none` needs no section, and a retro with no
+actions says so (digib/wow-core#188).
 
 **Which one it is,** where the next is open beside the last, or the product's repositories plan on
 one Project, each in its own repository (`adoption`'s `repos.md`):
 [sprint-issue.ts](sprint-issue.ts) says (`node .agents/skills/sprint/sprint-issue.ts`). It reads the
 open issues labelled `sprint` in every repository on the Project and matches each title to the
 sprint it starts with: the sprint's issue is the sprint holding today's, a later one's is being
-prepared, and an earlier one's is named to close. Never the title's number or when it was opened, so
+prepared, and an earlier one's is named to close; each names which of its Review and Retro is
+empty, and the one being prepared the current one's, since its planning waits for them. Never the title's number or when it was opened, so
 Week 1 follows Week 53, and next week's, opened while preparing, never takes this week's check-ins.
 Two open for one sprint, or a title that starts with no sprint's, are refused, to be closed or
 retitled. Where `WOW.md` names no Project, it's this repository's newest open one.

@@ -45,3 +45,4 @@ of them can be. A new one comes with the story that needs it.
 | 23: A lesson about wow's file reaches wow | [lessons.md](lessons.md) | |
 | 24: A review round's reading and its fixes are on the PR | [sessions.md](sessions.md) | |
 | 25: An epic is a goal the sprint sees | [epics.md](epics.md) | |
+| 26: A sprint's review and retro reach the next planning | [planning.md](planning.md) | |

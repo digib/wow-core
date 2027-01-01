@@ -55,9 +55,11 @@ more careful" changes nothing.
   issue links to the PR. No other commit or PR names the sprint's issue.
 - **Seen once:** a note on the sprint's issue to watch.
 - **Work:** an issue, in the next sprint's candidates.
-- **Each action** has an owner and is done before the next retro, usually as an issue in the next
-  sprint's plan. The sprint's issue records it under its Retro, with its owner and a link to where it
-  landed (the PR, the rule, the issue).
+- **Each action** has an owner and is done before the next retro: an issue labelled `retro`, assigned to
+  its owner, or a merged change, never only a line on the sprint's issue, which has no assignee, no
+  state and no place on the Project. An open one comes to that planning as a candidate, listed first (`preparing.md`,
+  step 1); the product owner orders it with the rest. The sprint's issue records it under its Retro,
+  with its owner and a link to where it landed (the PR, the rule, the issue) (digib/wow-core#188).
 - **What worked**, kept on the sprint's issue, so it isn't changed by accident.
 - **The process itself:** a step no one needed, or one missing, goes into `WOW.md` as a difference.
   One that every project would want goes to wow, as **For whom first** says.

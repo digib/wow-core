@@ -10,7 +10,14 @@
 // title's number or when it was opened, so Week 1 follows Week 53, and next week's issue, opened while
 // preparing, never takes this week's check-ins. Two open for one sprint are refused, and so is a title
 // that starts with no sprint's. Where WOW.md names no Project, the sprint's issue is this repository's
-// newest open one, as it always was.
+// newest open one, as it always was, and an older open one is said to be open too: with no Project,
+// whether its sprint ended can't be told.
+// One to close, or open too, is said with its Review or Retro still empty, each a section of its body
+// as the form renders it: a bare heading, `_No response_`, or only the Retro's line the form prefills,
+// unticked. So is
+// the current sprint's, on the line of the one being prepared, since the next planning comes after its
+// retro (sprint, preparing.md, step 1). A meeting WOW.md's sprint: drops (review: none) is never empty.
+// The bodies come in the same list of issues, one call for each repository (digib/wow-core#188).
 // It only reads. A listed clone that can't be read fails it, since whether that repository is on the
 // Project can't be told; GitHub refusing a repository is said with the permission it needs, and one it
 // doesn't find as absent or not visible to this account; neither is ever taken for a repository with no
@@ -21,7 +28,7 @@ import { parse, projectOf, type Settings } from '../../../.wow/scripts/front-mat
 import { notRead, onProject } from '../../../.wow/scripts/repos.ts';
 import { current, gh as projectGh, iterationField, plus, Refused } from '../../../.wow/scripts/status.ts';
 
-interface Found { repo: string; number: number; title: string; createdAt: string }
+interface Found { repo: string; number: number; title: string; createdAt: string; body?: string }
 interface Iteration { title: string; startDate: string; duration: number }
 
 const QUERY = `query($owner:String!,$number:Int!){repositoryOwner(login:$owner){... on ProjectV2Owner{projectV2(number:$number){
@@ -31,7 +38,7 @@ const QUERY = `query($owner:String!,$number:Int!){repositoryOwner(login:$owner){
 /** A repository's open sprint's issues; what GitHub refuses or doesn't find, a line saying so */
 function sprintIssues(repo: string): Found[] | string {
   try {
-    const out = execFileSync('gh', ['issue', 'list', '-R', repo, '--label', 'sprint', '--state', 'open', '--limit', '100', '--json', 'number,title,createdAt'],
+    const out = execFileSync('gh', ['issue', 'list', '-R', repo, '--label', 'sprint', '--state', 'open', '--limit', '100', '--json', 'number,title,createdAt,body'],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     return (JSON.parse(out) as Omit<Found, 'repo'>[]).map((i) => ({ repo, ...i }));
   } catch (error) {
@@ -45,6 +52,35 @@ const matched = (title: string, iterations: Iteration[]) => iterations
   .filter((it) => title.startsWith(it.title) && !/^[\p{L}\p{N}]/u.test(title.slice(it.title.length)))
   .sort((a, b) => b.title.length - a.title.length || b.startDate.localeCompare(a.startDate))[0];
 
+/** The form's labels, each a `### ` heading in the body it renders (.github/ISSUE_TEMPLATE/sprint.yml) */
+const LABELS = ['Last sprint', "This sprint's plan", 'Open decisions', 'Check-ins', 'Review', 'Retro'];
+
+/** A section of a body as the form renders it, from its heading to the next of the form's, so a `### `
+ * of its own text stays in it; the last where the heading is quoted earlier; undefined where there's none */
+const sectionOf = (body: string, heading: string) => [...body.matchAll(new RegExp(
+  `^### ${heading}[ \\t]*\\r?$([\\s\\S]*?)(?=^### (?:${LABELS.join('|')})[ \\t]*\\r?$|(?![\\s\\S]))`, 'gm'))].at(-1)?.[1];
+
+/** Whether a section holds nothing written: no section, a bare heading, `_No response_`, or only the
+ * Retro's line the form prefills (`- [ ] Rules said twice…`), unticked, its wrapped lines with it */
+function blank(text: string | undefined): boolean {
+  let prefilled = false;
+  return !text?.split(/\r?\n/).filter((l) => {
+    if (/^\s*[-*] \[ \] Rules said twice\b/.test(l)) return !(prefilled = true);
+    if (prefilled && /^\s+\S/.test(l)) return false;
+    prefilled = false;
+    return !/^\s*_No response_\s*$/.test(l);
+  }).join('').trim();
+}
+
+/** The sections of an issue's body still empty, of the meetings WOW.md's sprint: doesn't drop */
+const emptyOf = (issue: Found, kept: string[]) => kept.filter((h) => blank(sectionOf(issue.body ?? '', h)));
+
+/** What an issue to close still lacks, as its line's end */
+const lacking = (issue: Found, kept: string[]) => {
+  const empty = emptyOf(issue, kept);
+  return empty.length ? `; its ${empty.join(' and ')} ${empty.length > 1 ? 'are' : 'is'} empty, written before it closes (sprint, The sprint's issue)` : '';
+};
+
 function main(): void {
   const text = existsSync('WOW.md') ? readFileSync('WOW.md', 'utf8') : '';
   const here: Settings = { data: parse(text).data, text, from: text ? 'file' : 'none', note: '' };
@@ -53,12 +89,15 @@ function main(): void {
   const ref = (i: Found) => `${i.repo === own ? '' : i.repo}#${i.number}`;
   const line = (i: Found) => `${ref(i)} ${i.title}`;
   const project = projectOf('', undefined, text);
+  const sprint = here.data.get('sprint') as { [key: string]: string } | undefined;
+  const kept = ['Review', 'Retro'].filter((h) => sprint?.[h.toLowerCase()]?.trim() !== 'none');
 
   if (!project) {
     const found = sprintIssues(own);
     if (typeof found === 'string') throw new Refused(found);
-    const newest = found.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+    const [newest, ...older] = found.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     console.log(newest ? `The sprint's issue: ${line(newest)}` : `No open sprint's issue in ${own} (sprint, The sprint's issue).`);
+    for (const issue of older.reverse()) console.log(`Also open: ${line(issue)}${lacking(issue, kept)}`);
     return;
   }
 
@@ -98,15 +137,20 @@ function main(): void {
   }
   if (failed.length) throw new Refused(failed.join('\n'));
 
+  const theOne = now ? byIteration.get(now)?.[0] : undefined;
   if (!now) console.log(`No sprint of ${name} holds today: the planning gives it one (sprint, Planning)`);
   else {
-    const theOne = byIteration.get(now)?.[0];
     console.log(theOne ? `The sprint's issue: ${line(theOne)}` : `No open sprint's issue for ${now.title} in ${on.repos.join(', ')}: open one from the form (sprint, The sprint's issue)`);
   }
   const sorted = [...byIteration].filter(([it]) => it !== now).sort(([a], [b]) => a.startDate.localeCompare(b.startDate));
+  // The current sprint's empty sections, said once, on the next sprint's line: it's that planning that waits
+  let empty = theOne && now ? emptyOf(theOne, kept) : [];
   for (const [it, [issue]] of sorted) {
-    if (it.startDate > day) console.log(`Being prepared: ${line(issue)}`);
-    else console.log(`To close, ${it.title} ended ${plus(it.startDate, it.duration - 1)}: ${line(issue)}`);
+    if (it.startDate > day) {
+      const waits = empty.length ? `; ${now?.title}'s ${ref(theOne as Found)} has its ${empty.join(' and ')} empty: ${it.title}'s planning comes after ${empty.length > 1 ? 'them' : 'it'} (sprint, preparing.md, step 1)` : '';
+      console.log(`Being prepared: ${line(issue)}${waits}`);
+      empty = [];
+    } else console.log(`To close, ${it.title} ended ${plus(it.startDate, it.duration - 1)}: ${line(issue)}${lacking(issue, kept)}`);
   }
 }
 
