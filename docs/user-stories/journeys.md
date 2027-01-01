@@ -148,12 +148,12 @@ and records the run on the sprint's issue, where the next sprint's run starts fr
 
 ### Try it: before a retro
 
-In a clone of wow, with Node and pnpm. The first run fetches the two models, about 690 MB, into
-`node_modules/.cache/`.
+In a clone of wow, with Node and pnpm, after `pnpm install`. The first run fetches the two models,
+about 690 MB, into `node_modules/.cache/`.
 
 1. `pnpm run skills:overlap`: every pair, closest first, each with both paragraphs' file and line.
-2. Change a sentence in one skill's `SKILL.md`, then `pnpm run skills:overlap --since HEAD`: only the
-   pairs with that paragraph, in seconds.
+2. Change a sentence in a paragraph step 1 listed, then `pnpm run skills:overlap --since HEAD`: only
+   the pairs with that paragraph, in seconds.
 3. `pnpm run skills:overlap --since no-such-commit`: refused, naming it.
 4. Open a sprint's issue from its form: its Retro starts with the line for the pairs found, each
    decided, and the commit.
