@@ -33,6 +33,16 @@ its recommendation.
 
 ## A session's questions
 
-The same round, with no analysis issue: the session drafts its options and recommendation without
-showing them to the person, and the round reads first. The person then sees the questions once, with
-the session's recommendation and the round's together, and both where they differ.
+The same round for a session's questions that are someone else's call (`session`, Starting 8), with
+no analysis issue:
+
+- **The session drafts its options and recommendation without showing them,** and tells the person
+  in one line that a round is reading them first.
+- **The brief carries what the session read** (the issue, the code, what it found) in place of the
+  readings on the issue, and the constraints only where the decider confirmed any.
+- **Its report names the questions and the options it read,** since no issue's description carries
+  them.
+- **The person then sees the questions once,** with the session's recommendation and the round's
+  together, and both where they differ.
+- **Step 3's confirmations** (an assessment, a Priority, a milestone) get none. A decision step 3
+  finds missing is one of these questions.

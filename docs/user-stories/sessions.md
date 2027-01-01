@@ -169,9 +169,11 @@ in the foreground or the background, or moved from one to the other while it ran
   them, run without asking, never an offer of one
 - [x] `AC.28.1.2` The decider sees the questions once, with the session's recommendation and the
   round's together, and both where they differ, as `round.md`'s A session's questions says
-- [x] `AC.28.1.3` Step 3's confirmations (an assessment, a Priority, a milestone) get no round
-- [x] `AC.28.1.4` The round is briefed as `analysis`'s `round.md` says, and its report is on the
-  issue as a reading
+- [x] `AC.28.1.3` Step 3's confirmations (an assessment, a Priority, a milestone) get no round; a
+  decision step 3 finds missing does
+- [x] `AC.28.1.4` The round is briefed as `analysis`'s `round.md` says, with what the session read
+  in place of an analysis's readings, the person told in one line that it's reading; its report is
+  on the issue as a reading, naming the questions and the options it read
 - [x] `AC.28.1.5` Building's hard design question goes to its decider the same way, its round first,
   and a set of questions gets one round: another only as Building's A round says
 - [x] `AC.28.1.6` `analysis`'s `round.md` and the glossary's analysis round name a session's choice
