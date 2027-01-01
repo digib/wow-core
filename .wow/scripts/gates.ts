@@ -10,6 +10,7 @@ import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSyn
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { read } from './command-line.ts';
 import { list, setting, settings } from './front-matter.ts';
 
 export const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
@@ -107,8 +108,9 @@ export interface SkillGate {
   commit?(files: string[]): string[] | Promise<string[]>;
   /** What the branch adds since main, before WOW.md's check (check.ts) */
   branch?(): string[] | Promise<string[]>;
-  /** A body about to go to GitHub, whole, with the repository's root (agent-gate.ts) */
-  body?(text: string, root: string): string[] | Promise<string[]>;
+  /** A body about to go to GitHub, whole, with the repository's root and, where the command names
+   * one (an address, -R, GH_REPO), the repository it's written to, owner/name in lower case (agent-gate.ts) */
+  body?(text: string, root: string, repo?: string): string[] | Promise<string[]>;
 }
 
 /** What the taken skills' gates refuse at one moment, each problem naming its skill. A gate.ts that
@@ -132,100 +134,64 @@ export async function skillGates(root: string, run: (gate: SkillGate) => string[
   return found;
 }
 
-/** Whether a shell command commits or pushes with git's hooks turned off, never text only naming how
- * (a comment's body, a commit message, a heredoc): it's read where the shell runs it (mask). A quoted
- * word with no whitespace, such as "--no-verify", is one the shell passes on as it is, so it's read
- * too, and so is the command that bash -c, sh -c or eval runs from its quoted text, and what $(…) or
- * `…` runs in double quotes. */
+/** Whether a shell command commits or pushes with git's hooks turned off: --no-verify, LEFTHOOK or
+ * LEFTHOOK_EXCLUDE set, core.hooksPath set, or git commit's -n alone or among short flags. Each command
+ * is read where the shell runs it (command-line.ts), in bash -c, sh -c, eval and $(…) too; text only
+ * naming how (a comment's body, a commit message, a heredoc) is none. */
 export function skipsHooks(command: string): boolean {
-  const quotes: [number, number][] = [];
-  const seen = mask(command, quotes).split('');
-  for (const [from, to] of quotes) {
-    const body = command.slice(from, to);
-    if (!/\s/.test(body)) seen.splice(from, to - from, ...body.split(''));
-  }
-  const text = seen.join('');
-  for (const [from, to] of quotes) {
-    const body = command.slice(from, to);
-    const double = command[from - 1] === '"';
-    const unescaped = double ? body.replace(/\\(["\\$`])/g, '$1') : body;
-    if (/(?:^|[\s;&|(])(?:(?:ba|da|k|z)?sh\s+(?:-\w+\s+)*-\w*c|eval)\s+["']$/.test(text.slice(0, from)) && skipsHooks(unescaped)) return true;
-    // In double quotes, $(…) and `…` still run
-    if (double && [...body.matchAll(/\$\(([^)]*)\)|`([^`]*)`/g)].some((run) => skipsHooks(run[1] ?? run[2]))) return true;
-  }
-  // Reading core.hooksPath is fine, setting it isn't
-  if (/--no-verify\b|\bLEFTHOOK(_EXCLUDE)?=|core\.hooksPath(=|\s+[^\s;&|])/.test(text)) return true;
-  // `git commit -n` and a cluster of short flags holding n, such as -an, in the same command
-  return /\bgit\s+commit\b[^;&|\n]*\s-[a-zA-Z]*n[a-zA-Z]*(\s|$)/.test(text);
-}
-
-/** The command with what the shell doesn't run as words blanked, each character to one, so offsets
- * hold: quoted text (its quotes kept), heredocs' bodies and comments. Each quoted text's body, between
- * its quotes, is added to `quotes` as [from, to). Not a parser: enough to tell a command from text
- * naming it. */
-export function mask(text: string, quotes: [number, number][] = []): string {
-  // One element for each of text's UTF-16 code units, so its indices are text's
-  const out = text.split('');
-  const blank = (from: number, to: number) => out.fill('_', from, to);
-  const heredocs: { tag: string; tabs: boolean }[] = [];
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (c === '\\') i++;
-    else if (c === "'") {
-      const close = text.indexOf("'", i + 1);
-      const to = close < 0 ? text.length : close;
-      blank(i + 1, to);
-      quotes.push([i + 1, to]);
-      i = to;
-    } else if (c === '"') {
-      let j = i + 1;
-      while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
-      const to = Math.min(j, text.length);
-      blank(i + 1, to);
-      quotes.push([i + 1, to]);
-      i = j;
-    } else if (c === '#' && (i === 0 || /\s/.test(text[i - 1]))) {
-      const to = text.indexOf('\n', i);
-      blank(i, to < 0 ? text.length : to);
-      i = to < 0 ? text.length : to - 1;
-    } else if (text.startsWith('<<', i) && text[i + 2] !== '<') {
-      const op = /^<<(-?)\s*(["']?)(\w+)\2/.exec(text.slice(i));
-      if (op) heredocs.push({ tag: op[3], tabs: op[1] === '-' });
-      i += op ? op[0].length - 1 : 1;
-    } else if (c === '\n' && heredocs.length) {
-      // Each heredoc's body, in order, from the next line to its tag on a line of its own
-      let from = i + 1;
-      for (const { tag, tabs } of heredocs.splice(0)) {
-        const line = new RegExp(`^${tabs ? '\\t*' : ''}${tag}$`, 'm');
-        const found = line.exec(text.slice(from));
-        const to = found ? from + found.index + found[0].length : text.length;
-        blank(from, to);
-        from = to;
+  for (const { words, assigns } of read(command).commands) {
+    if (assigns.some((set) => /^LEFTHOOK(_EXCLUDE)?$/.test(set.name))) return true;
+    const said = words.map((word) => word.value);
+    if (said.some((word) => /^--no-verify\b/.test(word))) return true;
+    // Reading core.hooksPath is fine, setting it isn't
+    if (said.some((word, k) => /^core\.hooksPath=/i.test(word) || (/^core\.hooksPath$/i.test(word) && said[0] === 'git' && k + 1 < said.length))) return true;
+    if (said[0] !== 'git') continue;
+    let k = 1;
+    while (said[k]?.startsWith('-')) k += /^-[Cc]$/.test(said[k]) ? 2 : 1;
+    if (said[k] !== 'commit') continue;
+    for (let j = k + 1; j < said.length; j++) {
+      if (!/^-[a-zA-Z]+$/.test(said[j])) continue;
+      // In a cluster, a flag taking a value ends it: -mn is the message n
+      for (const letter of said[j].slice(1)) {
+        if (letter === 'n') return true;
+        if ('mFCct'.includes(letter)) {
+          if (said[j].endsWith(letter)) j++;
+          break;
+        }
       }
-      i = from - 1;
     }
   }
-  return out.join('');
+  return false;
 }
 
 /** The check (the runner, `pnpm run check`, `pnpm check`, pnpm's short flags before it) where the shell
  * runs it with another command after it, by `;`, a new line, `|` or `||`, or put in the background by a
  * single `&`, or '' where there's none: its exit code is then no longer the command's, and a tool that
- * moves the command to the background reports the last step's (digib/wow-core#257). It's found at a
- * command's start, in a group or a subshell, and behind `!`, `time`, `env`, `nohup` and a compound
- * command's keywords. Only `&&` may follow it, which keeps a failure's code; a redirect (`2>&1`,
- * `&> log`) isn't a `&`, and a closing `;`, a continued line, a comment and a heredoc's body aren't
- * commands. Quoted text, heredocs and comments name it without running it, so the command `bash -c`
- * is given isn't read. */
+ * moves the command to the background reports the last step's (digib/wow-core#257). It's found wherever
+ * the shell runs a command (command-line.ts). Only `&&` may follow it, which keeps a failure's code; a
+ * redirect (`2>&1`, `&> log`) isn't a `&`, and a closing `;`, a continued line, a comment and a
+ * heredoc's body aren't commands. Quoted text, heredocs and comments name it without running it, so
+ * the text `bash -c` is given isn't read here. */
 export function checkFollowed(command: string): string {
-  // A continued line is one line; what mask blanked (a comment, a heredoc's body) is `_`
-  const masked = mask(command).replace(/\\\r?\n/g, '  ');
-  const lone = '(?<![>&<])&(?![>&])';
-  const check = new RegExp(`(?:^|&&|\\|\\|?|;|\\n|[({!]|${lone}|\\b(?:time|env|nohup|if|then|else|elif|do|while|until)\\s)\\s*(?:\\w+=\\S*\\s+)*(node\\s+(?:\\./)?\\.wow/scripts/check\\.ts|pnpm\\s+(?:-\\w+\\s+)*(?:run\\s+)?check)(?=[\\s;&|)<>]|$)`).exec(masked);
-  if (!check) return '';
-  const after = masked.slice(check.index + check[0].length).replace(/&&/g, '  ');
-  // In the background, or a separator with a command after it: not a blank, a closing ; ) } or a blanked line
-  return new RegExp(`${lone}|[;\\n|][\\s;)}]*[^\\s;)}_]`).test(after) ? check[1].replace(/\s+/g, ' ') : '';
+  const line = read(command);
+  const ran = line.commands.filter((one) => !one.text);
+  for (const one of ran) {
+    const said = one.words.map((word) => word.value);
+    let check = '';
+    if (said[0] === 'node' && /^(\.\/)?\.wow\/scripts\/check\.ts$/.test(said[1] ?? '')) check = said.slice(0, 2).join(' ');
+    else if (said[0] === 'pnpm') {
+      let k = 1;
+      while (/^-\w+$/.test(said[k] ?? '')) k++;
+      if (said[k] === 'run') k++;
+      if (said[k] === 'check') check = said.slice(0, k + 1).join(' ');
+    }
+    if (!check) continue;
+    for (const { at, op } of line.ops) {
+      if (at < one.end || op === '&&') continue;
+      if (op === '&' || ran.some((next) => next.at > at)) return check;
+    }
+  }
+  return '';
 }
 
 /** An error a script didn't expect, in one line naming its file and line among wow's scripts, never its
