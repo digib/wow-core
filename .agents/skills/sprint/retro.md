@@ -56,8 +56,8 @@ more careful" changes nothing.
 - **Seen once:** a note on the sprint's issue to watch.
 - **Work:** an issue, in the next sprint's candidates.
 - **Each action** has an owner and is done before the next retro: an issue labelled `retro`, assigned to
-  its owner, or a merged change, never only a line on the sprint's issue, which no one reads at the
-  next planning. An open one comes to that planning as a candidate, listed first (`preparing.md`,
+  its owner, or a merged change, never only a line on the sprint's issue, which has no assignee, no
+  state and no place on the Project. An open one comes to that planning as a candidate, listed first (`preparing.md`,
   step 1); the product owner orders it with the rest. The sprint's issue records it under its Retro,
   with its owner and a link to where it landed (the PR, the rule, the issue) (digib/wow-core#188).
 - **What worked**, kept on the sprint's issue, so it isn't changed by accident.
