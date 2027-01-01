@@ -288,3 +288,7 @@ test("bash -c and eval nested past the depth the gate reads are refused, quickly
   assert.ok(Date.now() - started < 2000, 'took too long');
   passed(["bash -c \"eval 'ls'\""]);
 });
+
+test("gh pr create --help opens no PR (AC.29.1.1)", () => {
+  passed(['gh pr create --help', 'gh pr edit -h']);
+});

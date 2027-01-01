@@ -10,7 +10,7 @@ import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSyn
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { read, subcommand } from './command-line.ts';
+import { type Line, read, subcommand } from './command-line.ts';
 import { list, setting, settings } from './front-matter.ts';
 
 export const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
@@ -139,8 +139,8 @@ export async function skillGates(root: string, run: (gate: SkillGate) => string[
  * among short flags. Each command
  * is read where the shell runs it (command-line.ts), in bash -c, sh -c, eval and $(…) too; text only
  * naming how (a comment's body, a commit message, a heredoc) is none. */
-export function skipsHooks(command: string): boolean {
-  for (const { words, assigns } of read(command).commands) {
+export function skipsHooks(command: string | Line): boolean {
+  for (const { words, assigns } of (typeof command === 'string' ? read(command) : command).commands) {
     if (assigns.some((set) => /^LEFTHOOK(_EXCLUDE)?$/.test(set.name))) return true;
     const said = words.map((word) => word.value);
     if (/^(export|declare|typeset|local|readonly)$/.test(said[0] ?? '') && said.some((word) => /^LEFTHOOK(_EXCLUDE)?=/.test(word))) return true;
@@ -174,8 +174,8 @@ export function skipsHooks(command: string): boolean {
  * redirect (`2>&1`, `&> log`) isn't a `&`, and a closing `;`, a continued line, a comment and a
  * heredoc's body aren't commands. Quoted text, heredocs and comments name it without running it, so
  * the text `bash -c` is given isn't read here. */
-export function checkFollowed(command: string): string {
-  const line = read(command);
+export function checkFollowed(command: string | Line): string {
+  const line = typeof command === 'string' ? read(command) : command;
   const ran = line.commands.filter((one) => !one.text);
   for (const one of ran) {
     const said = one.words.map((word) => word.value);

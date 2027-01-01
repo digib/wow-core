@@ -85,14 +85,14 @@ async function main(): Promise<number> {
   const problems: string[] = [];
   // What needs a setting neither copy gives is refused, saying why once (below, by the note's line)
   const unknown = wow.from === 'unknown';
-  if (skipsHooks(command)) problems.push("Git's hooks can't be skipped by a coding agent: fix what they report");
-  // The check's exit code is the command's only where nothing follows it but &&: a tool may move a
-  // command to the background, and its notice then gives the last step's (digib/wow-core#257)
-  const followed = checkFollowed(command);
-  if (followed) problems.push(`Run ${followed} as its command's only step, nothing after it but &&: a tool may move a command to the background, and then reports only the last step's exit code. Run ${RUNNER} > "$scratch/check.log" 2>&1 alone, then read the log in a command of its own (\`testing\`, Judging a check)`);
-
   // Each command the shell runs, read once for every check below (command-line.ts, digib/wow-core#184)
   const line = read(command);
+  if (skipsHooks(line)) problems.push("Git's hooks can't be skipped by a coding agent: fix what they report");
+  // The check's exit code is the command's only where nothing follows it but &&: a tool may move a
+  // command to the background, and its notice then gives the last step's (digib/wow-core#257)
+  const followed = checkFollowed(line);
+  if (followed) problems.push(`Run ${followed} as its command's only step, nothing after it but &&: a tool may move a command to the background, and then reports only the last step's exit code. Run ${RUNNER} > "$scratch/check.log" 2>&1 alone, then read the log in a command of its own (\`testing\`, Judging a check)`);
+
   const ghs = line.commands.map(gh).filter((one): one is Gh => !!one);
   if (line.deep) problems.push(`bash -c, sh -c or eval is nested more than ${DEEPEST} deep, which the gate doesn't read: run the command it holds`);
   // The directory each command runs in, where a cd before it left its shell
@@ -120,7 +120,8 @@ async function main(): Promise<number> {
   // checked when it's marked ready, and back to a draft (--undo) needs nothing
   const prs = ghs.filter((one) => is(one, 'pr', 'create|ready'));
   for (const one of prs) {
-    if (one.args.some((word) => /^(--draft|-d|--undo)$/.test(word.value)) || !ours(one)) continue;
+    // A draft is checked when it's marked ready, back to a draft (--undo) needs nothing, and --help opens none
+    if (one.args.some((word) => /^(--draft|-d|--undo|--help|-h)$/.test(word.value)) || !ours(one)) continue;
     if (unknown) {
       problems.push(wow.note);
       continue;
@@ -147,7 +148,7 @@ async function main(): Promise<number> {
   // written rather than filled from the commits, whose type it would carry
   let keys: Key[] | string | undefined;
   for (const one of ghs.filter((one) => is(one, 'pr', 'create|edit'))) {
-    if (!ours(one)) continue;
+    if (!ours(one) || one.args.some((word) => /^(--help|-h)$/.test(word.value))) continue;
     const title = flag(one.args, ['--title', '-t']);
     if (title === undefined && one.verb === 'edit') continue;
     // WOW.md's keys, read once and only for a title
