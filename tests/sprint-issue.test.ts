@@ -177,6 +177,20 @@ test("an ended sprint's issue is said to close with its empty Review or Retro na
 });
 
 // @covers AC.26.2.1
+test("a Retro written only as unticked actions is written; the form's line wrapped over two lines is still empty", () => {
+  const p = setup();
+  issues('example/events', [
+    { number: 12, title: 'Week 1: planning, review and retro' },
+    { number: 11, title: 'Week 53: planning, review and retro', body: body('Shown.', '- [ ] #31 the hook refuses a commit with no issue (@ana)') },
+    { number: 10, title: 'Week 12: planning, review and retro', body: body('Shown.', "- [ ] Rules said twice, before the retro (`skills:overlap --since` the last\n  sprint's commit): pairs found, each decided, the commit it ran at") },
+  ]);
+  const r = find(p);
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, /^To close, Week 53 ended .*: #11 Week 53: planning, review and retro$/m);
+  assert.match(r.out, /^To close, Week 12 ended .*: #10 Week 12: planning, review and retro; its Retro is empty/m);
+});
+
+// @covers AC.26.2.1
 test("while the next sprint's issue is open, the current one's empty Review or Retro is said on its line: the planning waits for them", () => {
   const p = setup();
   issues('example/events', [

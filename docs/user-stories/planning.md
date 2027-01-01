@@ -31,7 +31,8 @@ its review or retro left empty
   its body and each retro action is an issue or a merged change linked from it, and allows for a
   meeting `WOW.md` drops, a first sprint and a retro with no actions
 - [x] `AC.26.2.1` `sprint-issue.ts` says which of an issue's Review and Retro is empty (a bare
-  heading, `_No response_`, or only unticked checklist lines): on its line for a sprint that ended,
+  heading, `_No response_`, or only the Retro's line the form prefills, unticked, however it's
+  wrapped), never a section of actions written as unticked lines: on its line for a sprint that ended,
   and, while the next sprint's issue is open, for the current sprint's issue on its line for the one
   being prepared
 - [x] `AC.26.2.2` A meeting `WOW.md` drops (`review: none`, `retro: none`) is never called empty

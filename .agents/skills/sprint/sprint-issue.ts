@@ -12,7 +12,7 @@
 // that starts with no sprint's. Where WOW.md names no Project, the sprint's issue is this repository's
 // newest open one, as it always was, and an older open one is to close.
 // One to close is said with its Review or Retro still empty, each a section of its body as the form renders
-// it: a bare heading, `_No response_`, or only unticked checklist lines (the form's prefilled one). So is
+// it: a bare heading, `_No response_`, or only the Retro's line the form prefills, unticked. So is
 // the current sprint's, on the line of the one being prepared, since the next planning comes after its
 // retro (sprint, preparing.md, step 1). A meeting WOW.md's sprint: drops (review: none) is never empty.
 // The bodies come in the same list of issues, one call for each repository (digib/wow-core#188).
@@ -53,9 +53,17 @@ const matched = (title: string, iterations: Iteration[]) => iterations
 /** A section of a body as the form renders it, from its `### ` heading to the next; undefined where there's none */
 const sectionOf = (body: string, heading: string) => body.match(new RegExp(`^### ${heading}[ \\t]*$([\\s\\S]*?)(?=^### |(?![\\s\\S]))`, 'm'))?.[1];
 
-/** Whether a section holds nothing written: no section, a bare heading, `_No response_`, only unticked checklist lines */
-const blank = (text: string | undefined) => !text?.split('\n')
-  .filter((l) => !/^\s*(_No response_|[-*] \[ \] .*)\s*$/.test(l)).join('').trim();
+/** Whether a section holds nothing written: no section, a bare heading, `_No response_`, or only the
+ * Retro's line the form prefills (`- [ ] Rules said twice…`), unticked, its wrapped lines with it */
+function blank(text: string | undefined): boolean {
+  let prefilled = false;
+  return !text?.split(/\r?\n/).filter((l) => {
+    if (/^\s*[-*] \[ \] Rules said twice\b/.test(l)) return !(prefilled = true);
+    if (prefilled && /^\s+\S/.test(l)) return false;
+    prefilled = false;
+    return !/^\s*_No response_\s*$/.test(l);
+  }).join('').trim();
+}
 
 /** The sections of an issue's body still empty, of the meetings WOW.md's sprint: doesn't drop */
 const emptyOf = (issue: Found, kept: string[]) => kept.filter((h) => blank(sectionOf(issue.body ?? '', h)));
