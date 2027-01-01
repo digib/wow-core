@@ -196,7 +196,8 @@ sprint's issue with the day's first session, no set hour. The team's chat is for
   sub-issue fitting a sprint (`session`, the Definition of Ready).
 - What's still open gets its label, `needs: product owner`, `needs: designer` or `needs: sponsor`, and
   the question on the issue, addressed to them.
-- Issues with no `needs:` label left go to Ready.
+- Issues with no `needs:` label left go to Ready, but for a group's sub-issues, which stay in
+  Backlog while their parent is worked ([preparing.md](preparing.md), step 2).
 
 ## Grooming in between
 
