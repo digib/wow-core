@@ -173,7 +173,7 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
    step of a skill skipped or done differently, a question no skill answered, a correction from the
    person. Each is searched for, then proposed to the person with its why, as
    [look-back.md](look-back.md) says, read now: a wow issue, "seen again" on the issue that has it,
-   or dropped. The person agrees
+   its Priority never set by the session, or dropped. The person agrees
    before anything is opened, commented or dropped, and before "nothing for wow" is written (digib/wow#294).
    The PR's **Review** *Way of working* line and the handoff's **Found** come from it, or say "nothing".
 

@@ -51,6 +51,7 @@ test("Finishing 3 links look-back.md, and keeps what's looked for and that the p
   const back = step('Finishing', 3);
   assert.match(back, /\[look-back\.md\]\(look-back\.md\)/);
   assert.match(back, /a workaround, a limit hit, a refusal/);
+  assert.match(back, /its Priority never set by the session/);
   assert.match(back, /The person agrees before anything is opened, commented or dropped, and before "nothing for wow" is written/);
   const file = read('look-back.md');
   assert.match(file, /searched for first, in the repository `lesson\.ts` names and here/);
