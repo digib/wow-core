@@ -63,7 +63,7 @@ A rule or a skill about to be written is asked these in order, and goes to the f
 | 5. Does the project do one of wow's or the stack's rules differently, on purpose? | A difference in `WOW.md`, with why | |
 
 - **1 and 2 are wow's:** wow's issue in general words, with its companion in the project (`sprint`
-  skill, The retro). Until it merges, the rule waits in the project's own skill (`adoption` skill,
+  skill's `retro.md`, Where each lesson goes). Until it merges, the rule waits in the project's own skill (`adoption` skill,
   3. Sync).
 - **3 and 4 are the project's,** each skill started from [skill-template.md](skill-template.md) and
   given its line in `WOW.md`'s Additions: its name in backticks, and for 3 the skill it's beside and

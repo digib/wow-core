@@ -248,10 +248,9 @@ wow, and the rules said twice, compared by quality assurance (`roles`) with
 in turn, says what helped this sprint, what slowed the team down, what surprised them. The technical
 lead brings what the record shows, quality assurance the pairs it compared and decided.
 
-After the meeting, each lesson goes where it changes something someone or something reads next time,
-as [retro.md](retro.md) says (Where each lesson goes): "we should be more careful" changes nothing,
-and the sprint's issue alone is read by no one next month. A lesson for more than this project is
-written as [references/lessons-for-wow.md](references/lessons-for-wow.md) says.
+After the meeting, each lesson goes where [retro.md](retro.md) says (Where each lesson goes); one for
+more than this project is written as [references/lessons-for-wow.md](references/lessons-for-wow.md)
+says.
 
 ## Beyond the sprint
 
