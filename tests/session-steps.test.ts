@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { tokens } from '../.agents/skills/documentation/check-skills.ts';
+import { parse } from '../.wow/scripts/front-matter.ts';
 import { wow } from './helpers.ts';
 
 const dir = join(wow, '.agents/skills/session');
@@ -23,9 +25,8 @@ const step = (heading: string, n: number) =>
   (part(heading).match(new RegExp(`\\n(${n}\\. [\\s\\S]*?)(?=\\n\\d+\\. |$)`))?.[1] ?? '').replace(/\s+/g, ' ');
 
 test("SKILL.md's body is under 4,000 tokens, as documentation's check counts them (AC.30.1.1)", () => {
-  const body = skill.replace(/^---\n[\s\S]*?\n---\n/, '');
-  const tokens = Math.floor((Buffer.byteLength(body) + 1) / 4);
-  assert.ok(tokens < 4000, `about ${tokens} tokens`);
+  const size = tokens(parse(skill).body);
+  assert.ok(size < 4000, `about ${size} tokens`);
 });
 
 test('Starting 3 links ready.md and Finishing 1 done.md, each holding its definition (AC.30.1.2)', () => {
