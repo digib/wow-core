@@ -1,6 +1,6 @@
 /**
  * @userStory Story 28: A session's choice reaches its decider with a second reading
- * @covers AC.28.1.1 AC.28.1.2 AC.28.1.3 AC.28.1.4 AC.28.1.5 AC.28.1.6
+ * @covers AC.28.1.1 AC.28.1.2 AC.28.1.3 AC.28.1.4 AC.28.1.5 AC.28.1.6 AC.28.1.7
  */
 // A session's questions for a decider, read from the skills' files: the round runs before the
 // decider sees them, where it was only offered (#277).
@@ -64,4 +64,10 @@ test("round.md and the glossary name a session's choice beside an analysis's res
   const row = glossary.match(/^\| analysis round \|.*$/m)?.[0] ?? '';
   assert.match(row, /an analysis's/);
   assert.match(row, /a session's/);
+});
+
+test("the session's draft is on the issue beside the round's report, before the decider answers (AC.28.1.7)", () => {
+  assert.match(questions, /The session's draft goes on the issue beside the round's report,\*\* its questions, options and recommendation as the round read them/);
+  assert.match(questions, /before the person answers/);
+  assert.match(questions, /the report's answer to the draft reads only beside it/);
 });
