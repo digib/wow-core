@@ -126,8 +126,9 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
    where it fits and what it changes there.
 8. **Questions that are someone else's call** (architecture, removing functionality, choosing between
    valid approaches, anything the product owner decides) go to the person holding that role
-   (`roles`), each with options, trade-offs and a recommendation, and once for the set a round
-   (Building) offered in one line, not for step 3's confirmations. Write the answers on the issue as they come, not at the end:
+   (`roles`), each with options, trade-offs and a recommendation. **The set has its round first,**
+   run without asking before the person sees it (`analysis`'s `round.md`); step 3's confirmations
+   get none. Write the answers on the issue as they come, not at the end:
    update its description and checklist, and comment what changed and whether the scope grew. Who
    decided is named as `@login`, with the role and the date (`issues`, Naming people).
 9. A preference or lesson stated on the way goes into the skill or doc of its area, in this branch:
@@ -145,8 +146,8 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
   assume: nothing is called working until a test or a real check shows it, judged by its exit code (`testing` skill, and `<project>-testing` where `WOW.md` names
   one). Fix root causes; never change an assertion to make a failure go away.
 - One change per commit, its message saying only what its diff holds (`git`).
-- **A hard design question goes on the issue,** with options, trade-offs and a recommendation, to the
-  person who owns the decision (Starting 8). A technical one (which approach holds) is a round.
+- **A hard design question goes on the issue,** to the person who owns the decision, its round
+  first (Starting 8). A technical one (which approach holds) is a round.
   Neither needs a switch of the session's model.
 - **A round is one reading by a reader who didn't write the work,** a subagent on the most capable
   model: a review round of a branch (Finishing 2), or an analysis round of options before they're

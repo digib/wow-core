@@ -19,27 +19,29 @@ const asking = flat(skill.match(/\n8\. \*\*Questions that are someone else's cal
 /** A bullet of Building, by its opening words */
 const building = (opening: string) => flat(skill.match(new RegExp(`\\n- \\*\\*${opening}[\\s\\S]*?(?=\\n- \\*\\*|\\n## )`))?.[0] ?? '');
 const round = flat(read('.agents/skills/analysis/round.md'));
+/** round.md's part for a session's questions */
+const questions = round.match(/## A session's questions .*$/)?.[0] ?? '';
 const glossary = read('.agents/skills/documentation/references/glossary.md');
 
 test("Starting 8 runs the set's round before the decider sees it, and doesn't offer one (AC.28.1.1)", () => {
   assert.ok(asking, 'no step 8 in Starting');
   assert.match(asking, /The set has its round first/);
-  assert.match(asking, /without asking/);
-  assert.match(asking, /before the person sees/);
+  assert.match(asking, /run without asking before the person sees it/);
+  assert.match(questions, /without showing them to the person, and the round reads first/);
   assert.doesNotMatch(asking, /offered/);
 });
 
 test("the decider sees the session's recommendation and the round's together, both where they differ (AC.28.1.2)", () => {
-  assert.match(asking, /the session's recommendation and the round's together, and both where they differ/);
+  assert.match(questions, /sees the questions once, with the session's recommendation and the round's together, and both where they differ/);
 });
 
 test("step 3's confirmations get no round (AC.28.1.3)", () => {
-  assert.match(asking, /Step 3's confirmations get none/);
+  assert.match(asking, /step 3's confirmations get none/);
 });
 
 test("the round is briefed as analysis's round.md says, its report on the issue as a reading (AC.28.1.4)", () => {
-  assert.match(asking, /briefed as `analysis`'s `round\.md` says/);
-  assert.match(asking, /report (is|goes) on the issue as a reading/);
+  assert.match(asking, /\(`analysis`'s `round\.md`\)/);
+  assert.match(questions, /The same round, with no analysis issue/);
   assert.match(round, /posted on the issue as a reading/);
 });
 
@@ -48,7 +50,7 @@ test("Building's hard design question has its round first, and a set gets one ro
   assert.ok(hard, 'no "A hard design question" in Building');
   assert.match(hard, /its round first \(Starting 8\)/);
   assert.match(building('A round is one reading'), /One round; another only when/);
-  assert.match(asking, /[Oo]ne for the set/);
+  assert.match(asking, /The set has its round first/);
 });
 
 test("round.md and the glossary name a session's choice beside an analysis's result (AC.28.1.6)", () => {

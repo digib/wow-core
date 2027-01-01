@@ -1,7 +1,8 @@
 # An analysis round
 
-Read when starting an analysis round: always before an analysis's result reaches its decider, and
-whenever a person asks for a second opinion. What every round shares (who reads, what it isn't given,
+Read when starting an analysis round: always before an analysis's result reaches its decider and
+before a session puts its questions to theirs (`session`, Starting 8), and whenever a person asks
+for a second opinion. What every round shares (who reads, what it isn't given,
 how many, where a disagreement goes) is the `session` skill's (Building, A round).
 
 ## First, its own reading
@@ -29,3 +30,9 @@ the draft beside the first reader's findings.
 
 Short, posted on the issue as a reading: its own findings first, then its answer to the draft, then
 its recommendation.
+
+## A session's questions
+
+The same round, with no analysis issue: the session drafts its options and recommendation without
+showing them to the person, and the round reads first. The person then sees the questions once, with
+the session's recommendation and the round's together, and both where they differ.
