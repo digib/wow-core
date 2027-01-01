@@ -38,7 +38,7 @@ test("AC.26.1.2: preparing's step 1 reads the last sprint's issue, its review's 
 test('AC.26.1.3: the form has a prefilled line under Last sprint for what the last retro carried in', () => {
   const form = load(readFileSync(join(wow, '.github/ISSUE_TEMPLATE/sprint.yml'), 'utf8')) as { body: { id?: string; attributes: { value?: string } }[] };
   const last = form.body.find((f) => f.id === 'last-sprint');
-  assert.match(last?.attributes.value ?? '', /^Carried in from the last retro:/m);
+  assert.match(last?.attributes.value ?? '', /^Carried in from the last review and retro:/m);
 });
 
 test('AC.26.1.4: every retro action is an issue or a merged change, a candidate listed first at the next planning', () => {

@@ -22,8 +22,8 @@ its review or retro left empty
 - [x] `AC.26.1.2` Preparing's step 1 reads the last sprint's issue: its review's new issues and its
   retro's actions, each listed as a candidate with its owner, beside what the Project's sprint shows,
   with the command that finds that issue once it's closed
-- [x] `AC.26.1.3` The sprint's issue's form has a prefilled line under Last sprint for what was
-  carried in from the last retro
+- [x] `AC.26.1.3` The sprint's issue's form has a prefilled line under Last sprint for what the
+  last review and retro carried in
 - [x] `AC.26.1.4` Every retro action is an issue labelled `retro` and assigned to its owner, or a
   merged change, never only a line on the sprint's issue; it comes to the next planning as a
   candidate, listed first, and the product owner orders it; `retro.md` says so
