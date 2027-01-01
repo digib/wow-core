@@ -66,7 +66,9 @@ runs it:
 - in a group, a subshell, a function's body or a `case` arm;
 - behind `!`, `env`, `time`, `nohup`, `command`, `exec` or `sudo`, and the variables set before it;
 - inside `$(…)`, backticks or `<(…)`, bare, in double quotes or in an unquoted heredoc's body;
-- in the text `bash -c`, `sh -c` or `eval` is given.
+- in the text `bash -c`, `sh -c`, `eval` or `env -S` is given, four levels deep; deeper is refused.
+
+A command is found by its path too (`/usr/bin/git`), and behind a prefix in quotes.
 
 Each command's words are read as the shell passes them on. Quoted text, a quoted heredoc's body and a
 comment only name a command. A value a check depends on that the gate can't read before the shell runs
