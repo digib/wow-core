@@ -160,8 +160,7 @@ names, in whichever repository on the Project holds it (`sprint`, The sprint's i
 ## Finishing
 
 1. **The issue's whole result is in place,** as the Definition of Done asks (or `WOW.md`'s own, which
-   the team changes at a retro), read now from [done.md](done.md). The issue is done when its PR is
-   merged (an analysis with no diff: `analysis`) and each of its items holds.
+   the team changes at a retro), read now from [done.md](done.md).
 2. **Review the branch against `main`** before proposing the PR, a review round (Building), as
    [review.md](review.md) says: the work committed first, not pushed, which starting the round
    asks for, and the check passed; correctness and simplicity always; security, privacy, performance,
