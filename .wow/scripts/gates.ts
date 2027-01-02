@@ -102,7 +102,8 @@ const SKILLS = '.agents/skills';
 /** What a skill's gate.ts exports by default: what the skill refuses at each moment the gate has, one
  * line a problem. The core imports no skill: it loads the gate.ts of each skill that's there and not
  * under WOW.md's `skip`, so a skill's gate holds only where the skill is taken. What a skill checks
- * over the whole repository is a script WOW.md's `check` names instead (check-skills.ts). */
+ * over the whole repository is a script WOW.md's `check` names instead, its gate reading only what's
+ * touched (documentation's check-skills.ts and gate.ts). */
 export interface SkillGate {
   /** What's staged in the files, before a commit (check.ts --commit, the pre-commit hook) */
   commit?(files: string[]): string[] | Promise<string[]>;

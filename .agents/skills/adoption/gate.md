@@ -184,7 +184,10 @@ repository it's written to where the command names one.
 `playwright-accessibility`'s refuses a file scanning by itself, outside the skill's helpers. A skill skipped is held to none of it, and nothing else
 names its scripts; a `gate.ts` that can't be loaded refuses, naming its file. A project's own skill
 adds its gate the same way. What a skill checks over the whole repository isn't its gate: it's a
-script `WOW.md`'s `check` names (`documentation`'s `check-skills.ts`).
+script `WOW.md`'s `check` names. `documentation` has both: `check-skills.ts` reads every skill, and its
+gate holds to the same rules the project's own skills that a commit or the branch touches, a commit's
+as staged. A commit that only deletes a file a skill links to is refused on the branch, not at the
+commit: lefthook runs no job for a deletion alone.
 
 A script only one skill uses lives in that skill's folder; one a hook, a workflow, the gate or a second
 skill calls is in `.wow/scripts/`, which every project gets whatever it skips (digib/wow#414).
