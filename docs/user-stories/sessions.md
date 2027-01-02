@@ -282,7 +282,7 @@ to fit, or grows into splitting the skill
 
 - [x] `AC.33.1.1` A commit with a staged file of a skill is refused where the skill breaks a rule of
   `check-skills.ts`, the refusal naming the skill, the rule and that it's read as staged; a skill the
-  commit doesn't touch isn't read
+  commit doesn't touch isn't read, nor, in a merge, one taken as the other side has it
 - [x] `AC.33.1.2` The skill is read as staged, not as the working directory has it: a fix not staged
   doesn't pass the commit, and a break not staged doesn't refuse it
 - [x] `AC.33.1.3` A file beside `SKILL.md` is enough: one staged that `SKILL.md` doesn't name, or one

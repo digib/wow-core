@@ -31,11 +31,20 @@ function problems(names: string[], root: string, as = ''): string[] {
   return refused(root, own).map(([name, rule]) => `${name}${as}: ${rule}`);
 }
 
+/** Of the skills staged, those a merge being concluded doesn't take as the other side has them: another
+ * person's skill isn't this commit's to mend. All, where nothing is being merged */
+function merging(names: string[]): string[] {
+  let other: string;
+  try { other = git('rev-parse', '--verify', '-q', 'MERGE_HEAD').trim(); } catch { return names; }
+  const differs = touched(paths('diff', '--cached', '--no-renames', '--name-only', other));
+  return names.filter((name) => differs.includes(name));
+}
+
 /** The skills with anything staged, the index's copy of each put in a directory of its own with the
  * WOW.md and the record the commit would have. git is asked what's staged: the hook's files leave out
  * a deletion */
 function staged(): string[] {
-  const names = touched(paths('diff', '--cached', '--no-renames', '--name-only'));
+  const names = merging(touched(paths('diff', '--cached', '--no-renames', '--name-only')));
   if (!names.length) return [];
   const dir = mkdtempSync(join(tmpdir(), 'wow-skills-'));
   try {

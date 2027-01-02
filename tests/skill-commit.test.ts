@@ -125,6 +125,30 @@ test("a file only marked to be added isn't the commit's (AC.33.1.2)", () => {
   assert.match(commit(dir).err, /links to references\/places\.md, which isn't there/);
 });
 
+test("a merge isn't refused for a skill only main changed, and is for one both did (AC.33.1.1)", () => {
+  const dir = repository();
+  git(dir, 'switch', '-q', 'main');
+  put(dir, skillFile('ticket-pricing'), skill('ticket-pricing', LONG));
+  put(dir, `${folder('event-search')}/references/places.md`, '# Places\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', "another's");
+  git(dir, 'switch', '-q', 'GH-1-search');
+  put(dir, 'notes.md', 'A note.\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'mine');
+  git(dir, 'merge', '-q', '--no-commit', 'main');
+  const theirs = commit(dir);
+  assert.equal(theirs.status, 0, theirs.err);
+
+  git(dir, 'merge', '--abort');
+  put(dir, skillFile('event-search'), skill('event-search', 'Mine. Use when testing.', '\nRead [dates](references/dates.md).\n'));
+  git(dir, 'commit', '-qam', 'mine too');
+  git(dir, 'merge', '-q', '--no-commit', 'main');
+  const both = commit(dir);
+  assert.match(both.err, /event-search, as staged: references\/places\.md isn't named/);
+  assert.doesNotMatch(both.err, /ticket-pricing/);
+});
+
 test("a project's own skill is refused until its Additions line is staged (AC.33.1.4)", () => {
   const dir = repository();
   put(dir, '.wow/version', 'sync abc123\n');
