@@ -123,6 +123,11 @@ wow's choice, from the specification's recommendations. When adding or changing 
   `SKILL.md` or a file beside it, to a file of the skill that isn't there, its name's case included.
   A link is read from the file it's in, as Markdown reads it, or from the skill's root, as the
   specification writes it; one in code or a comment is an example, not followed.
+- **Its room:** the check warns, and passes, where a skill of the repository's own is over 90 % of
+  either limit (`check-skills.ts --near` lists them), and its split into files beside it is planned at
+  grooming (`sprint`'s `preparing.md`). A branch that would cross a limit doesn't trim other text to
+  fit: it says the least it can, its detail in a file beside `SKILL.md`, and the split is an issue of
+  its own.
 - **Its scripts** sit beside `SKILL.md` when only this skill uses them, importing the synced scripts by path
   (`../../../.wow/scripts/`); what it refuses at a commit, on the branch or in a body for GitHub is its
   `gate.ts` (`adoption` skill, gate.md's A skill's gate). A `package.json` of `{ "type": "module" }`
