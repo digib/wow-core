@@ -93,6 +93,11 @@ test("an organisation's wow repository is warned about the skills it owns, the c
   const { status, err } = node(p, SCRIPT);
   assert.equal(status, 0, err);
   assert.deepEqual(named(err), ['design', 'ee-tickets', 'event-search']);
+
+  put(p, '.wow/core', `core 1.0.0 ${'f'.repeat(40)}\nown ${dirname(skillFile('design'))}/\n`);
+  assert.deepEqual(named(node(p, SCRIPT).err), ['design'], "the core's commit isn't in the clone: only what's said to be its own");
+  put(p, '.wow/core', 'core: 1.0.0\n');
+  assert.equal(node(p, SCRIPT).err, '', "a record core.ts refuses isn't read as none");
 });
 
 test('--near lists only the skills over the warning, or says there are none (AC.32.1.5)', () => {

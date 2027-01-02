@@ -211,9 +211,12 @@ export function unlisted(root = '.'): string[] {
   });
 }
 
-/** The skills in wow's folders of modules, stack/<technology>/ and places/<code>/, by their folders */
+/** wow's folders of modules: stack/<technology>/ and places/<code>/ */
+const MODULES = ['stack', 'places'];
+
+/** The skills in them, by their folders */
 function modules(root: string): string[] {
-  return ['stack', 'places'].flatMap((folder) => (existsSync(join(root, folder))
+  return MODULES.flatMap((folder) => (existsSync(join(root, folder))
     ? readdirSync(join(root, folder), { recursive: true, encoding: 'utf8' }).map((file) => `${folder}/${file.split(sep).join('/')}`)
       .filter((file) => /^[^/]+\/[^/]+\/[^/]+\/SKILL\.md$/.test(file)).map((file) => dirname(file))
     : [])).sort();
@@ -222,8 +225,8 @@ function modules(root: string): string[] {
 /** The folders of the skills this repository can split, its own. In a project, those the record of the
  * sync (.wow/version) doesn't list with a hash: one kept from before wow is listed without. In an
  * organisation's wow repository, whose record (.wow/core) names the core's commit, those at a path of
- * its own or one the core doesn't have; where that commit isn't in the clone, which core.ts refuses,
- * none but its own paths. With neither record (where the core is developed, a project before its first
+ * its own or one the core doesn't have; where that commit isn't in the clone, its own paths only, and
+ * where the record can't be read, none: core.ts refuses both. With neither record (where the core is developed, a project before its first
  * sync), every skill. */
 export function splittable(root = '.'): string[] {
   const own = skills(root).map((name) => `${SKILLS}/${name}`);
@@ -234,19 +237,17 @@ export function splittable(root = '.'): string[] {
   }
   const all = [...own, ...modules(root)];
   const record = join(root, RECORD);
-  const core = existsSync(record) ? parseCore(readFileSync(record, 'utf8')) : undefined;
-  if (!core) return all;
-  const there = (object: string) => {
-    try {
-      execFileSync('git', ['cat-file', '-e', object], { cwd: root, stdio: 'ignore' });
-      return true;
-    } catch {
-      return false;
-    }
-  };
-  const unread = !there(`${core.commit}^{commit}`);
-  const cores = (file: string) => unread || there(`${core.commit}:${file}`);
-  return all.filter((dir) => isSkipped(`${dir}/SKILL.md`, core.own) || !cores(`${dir}/SKILL.md`));
+  if (!existsSync(record)) return all;
+  const core = parseCore(readFileSync(record, 'utf8'));
+  if (!core) return []; // core.ts refuses it, in the same check
+  let cores: Set<string> | undefined;
+  try {
+    const listed = execFileSync('git', ['ls-tree', '-r', '-z', '--name-only', core.commit, '--', SKILLS, ...MODULES], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    cores = new Set(listed.split('\0'));
+  } catch {
+    // The commit isn't in this clone, which core.ts refuses: only the own paths are known not to be the core's
+  }
+  return all.filter((dir) => isSkipped(`${dir}/SKILL.md`, core.own) || (cores !== undefined && !cores.has(`${dir}/SKILL.md`)));
 }
 
 /** A line for each skill this repository can split that's over 90 % of a limit */
