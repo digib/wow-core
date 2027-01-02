@@ -259,7 +259,8 @@ one in
 to fit, or grows into splitting the skill
 
 - [x] `AC.32.1.1` `check-skills.ts` warns of a skill whose body is over 4,500 tokens or 450 lines (90 %
-  of a limit), naming it, its size and that its split is to be planned, and still passes
+  of a limit), marked as a warning, naming it, its size and that its split is to be planned, and still
+  passes
 - [x] `AC.32.1.2` A source and its synced copy measure the same, for the warning and the limit: the
   stamp and the blank line before it, at the body's start, aren't counted; a stamp quoted further
   down is

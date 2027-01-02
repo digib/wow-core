@@ -27,7 +27,7 @@ const ofTokens = (name: string, tokens: number) => `${front(name)}\n# A\n\n${'x'
 /** A skill whose body is exactly so many lines, in few tokens */
 const ofLines = (name: string, lines: number) => `${front(name)}\n# A\n${'\n'.repeat(lines - 3)}x\n`;
 /** The skills a run's lines name, in order */
-const named = (text: string) => text.trim().split('\n').filter(Boolean).map((line) => line.split(':')[0]).sort();
+const named = (text: string) => text.trim().split('\n').filter(Boolean).map((line) => line.replace(/^warning: /, '').split(':')[0]).sort();
 
 test('a skill over 90 % of a limit is warned about, and the check passes (AC.32.1.1)', () => {
   const p = scratch();
@@ -44,6 +44,7 @@ test('a skill over 90 % of a limit is warned about, and the check passes (AC.32.
   ({ status, err } = node(p, SCRIPT));
   assert.equal(status, 0, err);
   assert.deepEqual(named(err), ['event-search', 'ticket-pricing']);
+  assert.ok(err.trim().split('\n').every((line) => line.startsWith('warning: ')), "a warning says it's one");
   assert.match(err, /event-search: .*4501 tokens of 5000.*split/);
   assert.match(err, /ticket-pricing: .*451 lines of 500.*split/);
 });

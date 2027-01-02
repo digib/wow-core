@@ -259,7 +259,7 @@ export function near(root = '.'): string[] {
       return []; // Front matter that can't be read is broken()'s to refuse
     }
     if (measured.tokens <= LIMIT.tokens * NEAR && measured.lines <= LIMIT.lines * NEAR) return [];
-    return [`${basename(dir)}: body is about ${measured.tokens} tokens of ${LIMIT.tokens}, ${measured.lines} lines of ${LIMIT.lines}: plan its split into references/, an issue of its own (documentation skill, Skills)`];
+    return [`${basename(dir)}: body is about ${measured.tokens} tokens of ${LIMIT.tokens}, ${measured.lines} lines of ${LIMIT.lines}: plan its split, an issue of its own (documentation skill, Skills)`];
   });
 }
 
@@ -268,7 +268,7 @@ if (import.meta.main && process.argv.includes('--near')) {
   console.log(found.length ? found.join('\n') : 'No skill of this repository\'s own is near its size limit.');
 } else if (import.meta.main) {
   let failed = false;
-  for (const line of near()) console.error(line);
+  for (const line of near()) console.error(`warning: ${line}`);
   for (const name of skills('.')) {
     for (const rule of broken(join(SKILLS, name))) {
       console.error(`${name}: ${rule}`);
