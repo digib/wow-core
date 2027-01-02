@@ -6,6 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import type { SkillGate } from '../../../.wow/scripts/gates.ts';
+import { branchBase } from '../../../.wow/scripts/sources.ts';
 
 const OWN = '.agents/skills/playwright-accessibility/';
 const CODE = /\.(?:[cm]?[jt]sx?)$/;
@@ -25,10 +26,7 @@ const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8',
 
 /** What the branch changes since its base (main, else origin/main), untracked files included; nothing where there's no base */
 export function changed(): string[] {
-  let base = '';
-  for (const ref of ['main', 'origin/main']) {
-    try { base = git('merge-base', 'HEAD', ref); break; } catch { /* no such ref */ }
-  }
+  const base = branchBase();
   if (!base) return [];
   return [...git('diff', '--name-only', '--diff-filter=AMR', base).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')].filter(Boolean);
 }
