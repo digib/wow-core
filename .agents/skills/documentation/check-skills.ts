@@ -215,7 +215,7 @@ export function unlisted(root = '.'): string[] {
 const MODULES = ['stack', 'places'];
 
 /** The skills in them, by their folders */
-function modules(root: string): string[] {
+export function modules(root: string): string[] {
   return MODULES.flatMap((folder) => (existsSync(join(root, folder))
     ? readdirSync(join(root, folder), { recursive: true, encoding: 'utf8' }).map((file) => `${folder}/${file.split(sep).join('/')}`)
       .filter((file) => /^[^/]+\/[^/]+\/[^/]+\/SKILL\.md$/.test(file)).map((file) => dirname(file))

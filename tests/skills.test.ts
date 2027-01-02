@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { broken } from '../.agents/skills/documentation/check-skills.ts';
+import { broken, modules } from '../.agents/skills/documentation/check-skills.ts';
 import { OPENING, OWN } from '../scripts/skills-overlap.ts';
 import { edit, node, run, scratch, wow } from './helpers.ts';
 
@@ -43,27 +43,18 @@ test("wow's skills hold the shared opening, and the own skill's paragraph where 
   }
 });
 
-/** Each skill in one of wow's folders of modules (stack/, places/), as `<module>/<skill>/SKILL.md` */
-const modules = (folder: string) => existsSync(join(wow, folder))
-  ? readdirSync(join(wow, folder), { recursive: true, encoding: 'utf8' }).filter((f) => /^[^/]+\/[^/]+\/SKILL\.md$/.test(f))
-  : [];
-
 test("each technology's and place's skills meet the limits and hold the shared opening, as wow's", () => {
-  for (const folder of ['stack', 'places']) {
-    for (const file of modules(folder)) {
-      const dir = dirname(join(wow, folder, file));
-      assert.deepEqual(broken(dir), [], file);
-      assert.deepEqual(lacks(readFileSync(join(dir, 'SKILL.md'), 'utf8'), basename(dir)), [], file);
-    }
+  for (const skill of modules(wow)) {
+    const dir = join(wow, skill);
+    assert.deepEqual(broken(dir), [], skill);
+    assert.deepEqual(lacks(readFileSync(join(dir, 'SKILL.md'), 'utf8'), basename(dir)), [], skill);
   }
 });
 
 test("a technology's or a place's skill is named for it, `<technology>-<part>` or `<place>-<part>` (#88)", () => {
-  for (const folder of ['stack', 'places']) {
-    for (const file of modules(folder)) {
-      const [module, skill] = file.split('/');
-      assert.ok(skill.startsWith(`${module}-`), `${folder}/${file} doesn't start with ${module}-`);
-    }
+  for (const file of modules(wow)) {
+    const [, module, skill] = file.split('/');
+    assert.ok(skill.startsWith(`${module}-`), `${file} doesn't start with ${module}-`);
   }
 });
 
