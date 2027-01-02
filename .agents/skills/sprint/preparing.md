@@ -98,9 +98,8 @@ steps, and the technical lead checks it.
    the table's recommendation; one with no fix yet is checked for whether a fix is out.
 
    **Skills near their limit:** `node .agents/skills/documentation/check-skills.ts --near`, in each
-   repository's clone, lists its own skills over 90 % of the size a skill may have (`documentation`,
-   Skills). Each has an issue to split it, searched for first and opened where there's none. A project
-   isn't shown wow's skills: theirs are wow's to split.
+   repository's clone, lists its own skills near the size a skill may have (`documentation`, Skills). Each has an issue to split it, searched for first and opened where there's none. A project
+   isn't shown wow's skills: those are wow's to split.
 
    **Priorities:** last, so what the rest found is in it: every Priority waiting for the product
    owner, read from the same sources at every planning, since the last one, so two preparations of
