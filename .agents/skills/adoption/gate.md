@@ -185,8 +185,8 @@ repository it's written to where the command names one.
 names its scripts; a `gate.ts` that can't be loaded refuses, naming its file. A project's own skill
 adds its gate the same way. What a skill checks over the whole repository isn't its gate: it's a
 script `WOW.md`'s `check` names. `documentation` has both: `check-skills.ts` reads every skill, and its
-gate holds to the same rules the project's own skills that a commit or the branch touches, a commit's
-as staged. A commit that only deletes a file a skill links to is refused on the branch, not at the
+gate holds the project's own skills to the same rules, those a commit (read as staged) or the branch
+touches. A commit that only deletes a file a skill links to is refused on the branch, not at the
 commit: lefthook runs no job for a deletion alone.
 
 A script only one skill uses lives in that skill's folder; one a hook, a workflow, the gate or a second

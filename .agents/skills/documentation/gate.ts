@@ -4,7 +4,8 @@
 // staged, the branch's as the working directory has them. wow's copies, which .wow/version lists with a
 // hash, are left to the whole check: a project can't mend one, and the sync's commit stages them all.
 // A commit that only deletes a file is the branch's to refuse: lefthook runs no job with a glob or
-// {staged_files} for it.
+// {staged_files} for it. So is a SKILL.md that's a link to a file outside its folder, which a commit's
+// copy of the folder can't follow.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
