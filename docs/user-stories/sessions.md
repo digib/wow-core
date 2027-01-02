@@ -273,3 +273,25 @@ to fit, or grows into splitting the skill
   that owns the skill
 - [x] `AC.32.2.2` `documentation` says a branch that would cross a limit doesn't trim other text to
   fit: it says the least it can, and the split is an issue of its own
+
+## Story 33: A skill over a limit is refused at the commit
+
+**As a** developer, committing a change to one of the project's skills  
+**I want to** have the commit refused where the skill breaks a limit, as the whole check would  
+**So that** I fix it in that commit, not in a second one after the check before the push
+
+- [x] `AC.33.1.1` A commit with a staged file of a skill is refused where the skill breaks a rule of
+  `check-skills.ts`, the refusal naming the skill, the rule and that it's read as staged; a skill the
+  commit doesn't touch isn't read, nor, in a merge, one taken as the other side has it
+- [x] `AC.33.1.2` The skill is read as staged, not as the working directory has it: a fix not staged
+  doesn't pass the commit, and a break not staged doesn't refuse it
+- [x] `AC.33.1.3` A file beside `SKILL.md` is enough: one staged that `SKILL.md` doesn't name, or one
+  deleted that it links to. A skill deleted or renamed away isn't asked
+- [x] `AC.33.1.4` A project's own skill is refused until its line in `WOW.md`'s Additions is staged
+  with it or committed before
+- [x] `AC.33.1.5` wow's copies, which `.wow/version` lists with a hash, aren't read at a commit or on
+  the branch: the whole check reads them. One kept from before wow is read as the project's own
+- [x] `AC.33.2.1` Before `WOW.md`'s check, the skills the branch changes since `main` are held to the
+  same, so a commit that only deletes a file, or one made without hooks, is refused there
+- [x] `AC.33.2.2` A skill near its limit isn't warned about at a commit, and a project that skips
+  `documentation` is held to none of it

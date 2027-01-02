@@ -237,6 +237,14 @@ export function staged(files: string[]): Gathered {
   return { texts, read: readings(show(RECORD) ?? ''), legacy: show(LEGACY) !== undefined };
 }
 
+/** The commit the branch left its base at (the one given, or main, else origin/main), or '' where there's no base */
+export function branchBase(base?: string): string {
+  for (const ref of base ? [base] : ['main', 'origin/main']) {
+    try { return git('merge-base', 'HEAD', ref).trim(); } catch { /* no such ref */ }
+  }
+  return '';
+}
+
 /** What the branch adds since its base (main, else origin/main), the working directory included; nothing where there's no base */
 export function since(base?: string): Gathered {
   const root = git('rev-parse', '--show-toplevel').trim();
@@ -245,10 +253,7 @@ export function since(base?: string): Gathered {
   const file = (at: string) => { try { return statSync(at).isFile(); } catch { return false; } };
   const disk = (path: string) => { const at = join(root, path); return file(at) ? readFileSync(at, 'utf8') : undefined; };
   const gathered = { read: readings(disk(RECORD) ?? ''), legacy: disk(LEGACY) !== undefined };
-  let from = '';
-  for (const ref of base ? [base] : ['main', 'origin/main']) {
-    try { from = git('merge-base', 'HEAD', ref).trim(); break; } catch { /* no such ref */ }
-  }
+  const from = branchBase(base);
   if (!from) return { texts: [], ...gathered };
   const synced = recorded(disk(SYNCED) ?? '');
   const diff = addedLines(git('-C', root, 'diff', '-M', '-U0', '--no-color', from));

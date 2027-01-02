@@ -19,6 +19,7 @@
 // A synced copy's size leaves out its stamp, so it measures as its source in wow does.
 // And a skill of the project's own that `WOW.md`'s Additions doesn't name (documentation skill, A
 // rule's home): one no line there answers for is a rule whose home no one asked.
+// A skill a commit or the branch touches is held to the same before that, by gate.ts beside this file.
 // It warns, and still passes, where a skill this repository can split is over 90 % of the body's limits:
 // its split is planned before a branch crosses them (digib/wow-core#258). With --near it lists only those:
 //   node .agents/skills/documentation/check-skills.ts --near
@@ -264,21 +265,21 @@ export function near(root = '.'): string[] {
   });
 }
 
+/** Each rule the skills in .agents/skills/ break, with its skill's name: every skill, or those named */
+export function refused(root = '.', only?: string[]): [string, string][] {
+  const asked = (name: string) => !only || only.includes(name);
+  return [
+    ...skills(root).filter(asked).flatMap((name) => broken(join(root, SKILLS, name)).map((rule): [string, string] => [name, rule])),
+    ...unlisted(root).filter(asked).map((name): [string, string] => [name, "isn't wow's, and isn't in `WOW.md`'s Additions: its line there says why it's this project's, or which pack's it is (documentation skill, A rule's home)"]),
+  ];
+}
+
 if (import.meta.main && process.argv.includes('--near')) {
   const found = near();
   console.log(found.length ? found.join('\n') : 'No skill of this repository\'s own is near its size limit.');
 } else if (import.meta.main) {
-  let failed = false;
   for (const line of near()) console.error(`warning: ${line}`);
-  for (const name of skills('.')) {
-    for (const rule of broken(join(SKILLS, name))) {
-      console.error(`${name}: ${rule}`);
-      failed = true;
-    }
-  }
-  for (const name of unlisted()) {
-    console.error(`${name}: isn't wow's, and isn't in \`WOW.md\`'s Additions: its line there says why it's this project's, or which pack's it is (documentation skill, A rule's home)`);
-    failed = true;
-  }
-  process.exitCode = failed ? 1 : 0;
+  const found = refused();
+  for (const [name, rule] of found) console.error(`${name}: ${rule}`);
+  process.exitCode = found.length ? 1 : 0;
 }

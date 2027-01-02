@@ -106,7 +106,8 @@ home](#a-rules-home)); a project's own starts from
 [skill-template.md](skill-template.md). [check-skills.ts](check-skills.ts), which `WOW.md`'s `check`
 runs (`node .agents/skills/documentation/check-skills.ts` from the root), refuses a skill in
 `.agents/skills/` that breaks a limit below on its front matter, its body or its files, and one of the
-project's own that `WOW.md`'s Additions doesn't name; the rest is checked by hand. The limits are
+project's own that `WOW.md`'s Additions doesn't name; the rest is checked by hand. Its
+[gate.ts](gate.ts) refuses the same at a commit, of the own skills it touches as staged, and on the branch. The limits are
 wow's choice, from the specification's recommendations. When adding or changing one, check:
 
 - **Its folder** is `.agents/skills/<name>/`, linked into `.claude/skills/` for Claude Code (once, for the whole folder).
