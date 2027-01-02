@@ -116,6 +116,15 @@ test("a linked file moved to another skill is read for the skill that lost it, a
   }
 });
 
+test("a file only marked to be added isn't the commit's (AC.33.1.2)", () => {
+  const dir = repository();
+  put(dir, skillFile('event-search'), skill('event-search', undefined, '\n[Dates](references/dates.md), [places](references/places.md).\n'));
+  git(dir, 'add', '-A');
+  put(dir, `${folder('event-search')}/references/places.md`, '# Places\n');
+  git(dir, 'add', '-N', '.');
+  assert.match(commit(dir).err, /links to references\/places\.md, which isn't there/);
+});
+
 test("a project's own skill is refused until its Additions line is staged (AC.33.1.4)", () => {
   const dir = repository();
   put(dir, '.wow/version', 'sync abc123\n');

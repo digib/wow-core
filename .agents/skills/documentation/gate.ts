@@ -16,7 +16,7 @@ import { refused } from './check-skills.ts';
 const SKILLS = '.agents/skills';
 const RECORD = '.wow/version';
 
-const paths = (...args: string[]) => git('--literal-pathspecs', ...args, '-z').split('\0').filter(Boolean);
+const paths = (command: string, ...args: string[]) => git(command, '-z', ...args).split('\0').filter(Boolean);
 
 /** The skills the files are in, by their folders' names */
 function touched(files: string[]): string[] {
@@ -39,7 +39,8 @@ function staged(): string[] {
   if (!names.length) return [];
   const dir = mkdtempSync(join(tmpdir(), 'wow-skills-'));
   try {
-    const files = paths('ls-files').filter((file) => file === 'WOW.md' || file === RECORD || names.some((name) => file.startsWith(`${SKILLS}/${name}/`)));
+    // The tree the commit would have: the index also lists a file only marked to be added (git add -N)
+    const files = paths('ls-tree', '-r', '--name-only', git('write-tree').trim(), '--', 'WOW.md', RECORD, ...names.map((name) => `${SKILLS}/${name}/`));
     execFileSync('git', ['checkout-index', '-z', '--stdin', `--prefix=${dir}${sep}`], { input: files.map((file) => `${file}\0`).join('') });
     return problems(names, dir, ', as staged');
   } finally {
