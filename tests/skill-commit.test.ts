@@ -104,6 +104,18 @@ test("a skill deleted isn't asked, and a renamed one is asked by its new name (A
   assert.doesNotMatch(err, /event-search, as staged/);
 });
 
+test("a linked file moved to another skill is read for the skill that lost it, at the commit and on the branch (AC.33.1.3)", () => {
+  const dir = repository();
+  put(dir, skillFile('ticket-pricing'), skill('ticket-pricing', undefined, '\nRead [dates](references/dates.md).\n'));
+  put(dir, `${folder('ticket-pricing')}/references/.gitkeep`, '');
+  git(dir, 'add', '-A');
+  git(dir, 'mv', `${folder('event-search')}/references/dates.md`, `${folder('ticket-pricing')}/references/dates.md`);
+  for (const { err } of [commit(dir), check(dir)]) {
+    assert.match(err, /event-search.*links to references\/dates\.md, which isn't there/);
+    assert.doesNotMatch(err, /ticket-pricing/);
+  }
+});
+
 test("a project's own skill is refused until its Additions line is staged (AC.33.1.4)", () => {
   const dir = repository();
   put(dir, '.wow/version', 'sync abc123\n');
