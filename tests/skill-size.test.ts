@@ -72,6 +72,10 @@ test("a project is warned about its own skills, one kept from before wow among t
   assert.deepEqual(named(err), ['design', 'event-search']);
 });
 
+test("wow's own check runs the script, so its warnings are seen there (AC.32.1.1)", () => {
+  assert.match(readFileSync(join(wow, 'scripts/check.ts'), 'utf8'), /^ {2}\['Skills', \['node', '\.agents\/skills\/documentation\/check-skills\.ts'\]\],$/m);
+});
+
 test("an organisation's wow repository is warned about the skills it owns, the core about all (AC.32.1.4)", () => {
   const p = scratch();
   git(p, 'init', '-q');
