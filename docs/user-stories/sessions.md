@@ -250,3 +250,25 @@ one in
 - [x] `AC.30.1.7` Starting 7 links `before-building.md`, which holds what's weighed before building
   what the step names; Finishing 6 links `after-the-merge.md`, which holds how the merge is checked
   and the plan ticked
+
+## Story 32: A skill near its limit is seen before a branch crosses it
+
+**As a** developer, whose branch adds a line or two to a skill  
+**I want to** have a skill near its size limit warned about, and its split planned at grooming  
+**So that** my branch, about something else, isn't the one that meets the limit, trims another rule
+to fit, or grows into splitting the skill
+
+- [x] `AC.32.1.1` `check-skills.ts` warns of a skill whose body is over 4,500 tokens or 450 lines (90 %
+  of a limit), naming it, its size and that its split is to be planned, and still passes
+- [x] `AC.32.1.2` A source and its synced copy measure the same, for the warning and the limit: the
+  stamp and the blank line before it, at the body's start, aren't counted; a stamp quoted further
+  down is
+- [x] `AC.32.1.3` A project is warned about its own skills, one kept from before wow among them, never
+  about wow's
+- [x] `AC.32.1.4` An organisation's wow repository is warned about the skills it owns, never about the
+  core's; where the core is developed, every skill is read, `stack/` and `places/` included
+- [x] `AC.32.1.5` `check-skills.ts --near` lists only the skills over the warning, or says there are none
+- [x] `AC.32.2.1` Grooming runs it, and each skill it lists has an issue to split it, in the repository
+  that owns the skill
+- [x] `AC.32.2.2` `documentation` says a branch that would cross a limit doesn't trim other text to
+  fit: it says the least it can, and the split is an issue of its own

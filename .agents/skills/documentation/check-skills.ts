@@ -16,15 +16,24 @@
 //     name's case included (links in code or a comment are examples, left out);
 //   - Markdown file beside SKILL.md isn't named there by its path: nothing tells an agent when to read
 //     it. A README, LICENSE or CHANGELOG, and what's under node_modules/ or a hidden folder, aren't asked.
-// Synced copies are checked as they are, stamp included: that's what an agent reads.
+// A synced copy's size leaves out its stamp, so it measures as its source in wow does.
 // And a skill of the project's own that `WOW.md`'s Additions doesn't name (documentation skill, A
 // rule's home): one no line there answers for is a rule whose home no one asked.
+// It warns, and still passes, where a skill this repository can split is over 90 % of the body's limits:
+// its split is planned before a branch crosses them (digib/wow-core#258). With --near it lists only those:
+//   node .agents/skills/documentation/check-skills.ts --near
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { BLOCK, list, parse } from '../../../.wow/scripts/front-matter.ts';
-import { recorded } from '../../../.wow/scripts/gates.ts';
+import { parse as parseCore, RECORD } from '../../../.wow/scripts/core.ts';
+import { isSkipped, recorded, stamped } from '../../../.wow/scripts/gates.ts';
 
 const SKILLS = '.agents/skills';
+
+/** A body's limits, and the part of one over which its skill is near it */
+const LIMIT = { tokens: 5000, lines: 500 };
+const NEAR = 0.9;
 
 /** The specification's front matter fields */
 const FIELDS = ['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools'];
@@ -35,21 +44,31 @@ export function tokens(body: string): number {
   return Math.floor((Buffer.byteLength(body.replace(/\n$/, '')) + 1) / 4);
 }
 
+/** The size of a SKILL.md's body, given the file's text: a synced copy's without the blank line and the
+ * stamp the sync puts at its start, so as its source's. A stamp quoted further down is the skill's text */
+export function size(text: string): { tokens: number; lines: number } {
+  let { body } = parse(text);
+  const [blank, stamp, ...rest] = body.split('\n');
+  if (blank === '' && stamp !== undefined && stamped(stamp)) body = rest.join('\n');
+  // The file's last newline ends a line, and starts none
+  const read = body.replace(/\n$/, '');
+  return { tokens: tokens(body), lines: read ? read.split('\n').length : 0 };
+}
+
 /** Each rule the skill in a folder breaks */
 export function broken(dir: string): string[] {
   const folder = basename(dir);
   let front;
+  let measured;
   try {
-    front = parse(readFileSync(join(dir, 'SKILL.md'), 'utf8'));
+    const text = readFileSync(join(dir, 'SKILL.md'), 'utf8');
+    front = parse(text);
+    measured = size(text);
   } catch (error) {
     return [`front matter: ${(error as Error).message}`];
   }
   const name = String(front.data.get('name') ?? '');
   const description = front.data.get('description') ?? '';
-  // The body as an agent reads it: the lines after the closing --- (the file's last newline ends one)
-  const body = front.body.replace(/\n$/, '');
-  const lines = body ? body.split('\n').length : 0;
-  const size = tokens(front.body);
   const rules: string[] = [];
   if (name !== folder) rules.push(`name "${name}" isn't its folder's, ${folder}`);
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) rules.push(`name "${name}" isn't lowercase letters, digits and single hyphens`);
@@ -59,8 +78,8 @@ export function broken(dir: string): string[] {
   } else if (characters(description) > 1024) {
     rules.push(`description is ${characters(description)} characters, over 1024`);
   }
-  if (lines >= 500) rules.push(`body is ${lines} lines, not under 500`);
-  if (size > 5000) rules.push(`body is about ${size} tokens (characters / 4), over 5000`);
+  if (measured.lines >= LIMIT.lines) rules.push(`body is ${measured.lines} lines, not under ${LIMIT.lines}`);
+  if (measured.tokens > LIMIT.tokens) rules.push(`body is about ${measured.tokens} tokens (characters / 4), over ${LIMIT.tokens}`);
   const others = [...front.data.keys()].filter((key) => !FIELDS.includes(key));
   if (others.length) rules.push(`${others.join(', ')}: not the specification's fields (${FIELDS.join(', ')})`);
   for (const key of ['license', 'compatibility', 'allowed-tools']) {
@@ -192,8 +211,64 @@ export function unlisted(root = '.'): string[] {
   });
 }
 
-if (import.meta.main) {
+/** The skills in wow's folders of modules, stack/<technology>/ and places/<code>/, by their folders */
+function modules(root: string): string[] {
+  return ['stack', 'places'].flatMap((folder) => (existsSync(join(root, folder))
+    ? readdirSync(join(root, folder), { recursive: true, encoding: 'utf8' }).map((file) => `${folder}/${file.split(sep).join('/')}`)
+      .filter((file) => /^[^/]+\/[^/]+\/[^/]+\/SKILL\.md$/.test(file)).map((file) => dirname(file))
+    : [])).sort();
+}
+
+/** The folders of the skills this repository can split, its own. In a project, those the record of the
+ * sync (.wow/version) doesn't list with a hash: one kept from before wow is listed without. In an
+ * organisation's wow repository, whose record (.wow/core) names the core's commit, those at a path of
+ * its own or one the core doesn't have; where that commit isn't in the clone, which core.ts refuses,
+ * none but its own paths. With neither record (where the core is developed, a project before its first
+ * sync), every skill. */
+export function splittable(root = '.'): string[] {
+  const own = skills(root).map((name) => `${SKILLS}/${name}`);
+  const version = join(root, '.wow/version');
+  if (existsSync(version)) {
+    const synced = recorded(readFileSync(version, 'utf8'));
+    return own.filter((dir) => !synced.get(`${dir}/SKILL.md`));
+  }
+  const all = [...own, ...modules(root)];
+  const record = join(root, RECORD);
+  const core = existsSync(record) ? parseCore(readFileSync(record, 'utf8')) : undefined;
+  if (!core) return all;
+  const there = (object: string) => {
+    try {
+      execFileSync('git', ['cat-file', '-e', object], { cwd: root, stdio: 'ignore' });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const unread = !there(`${core.commit}^{commit}`);
+  const cores = (file: string) => unread || there(`${core.commit}:${file}`);
+  return all.filter((dir) => isSkipped(`${dir}/SKILL.md`, core.own) || !cores(`${dir}/SKILL.md`));
+}
+
+/** A line for each skill this repository can split that's over 90 % of a limit */
+export function near(root = '.'): string[] {
+  return splittable(root).flatMap((dir) => {
+    let measured;
+    try {
+      measured = size(readFileSync(join(root, dir, 'SKILL.md'), 'utf8'));
+    } catch {
+      return []; // Front matter that can't be read is broken()'s to refuse
+    }
+    if (measured.tokens <= LIMIT.tokens * NEAR && measured.lines <= LIMIT.lines * NEAR) return [];
+    return [`${basename(dir)}: body is about ${measured.tokens} tokens of ${LIMIT.tokens}, ${measured.lines} lines of ${LIMIT.lines}: plan its split into references/, an issue of its own (documentation skill, Skills)`];
+  });
+}
+
+if (import.meta.main && process.argv.includes('--near')) {
+  const found = near();
+  console.log(found.length ? found.join('\n') : 'No skill of this repository\'s own is near its size limit.');
+} else if (import.meta.main) {
   let failed = false;
+  for (const line of near()) console.error(line);
   for (const name of skills('.')) {
     for (const rule of broken(join(SKILLS, name))) {
       console.error(`${name}: ${rule}`);

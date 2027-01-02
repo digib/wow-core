@@ -3,9 +3,10 @@
 // the same lint and parse, and the synced checks run there as a project runs them
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { before, test } from 'node:test';
+import { size } from '../.agents/skills/documentation/check-skills.ts';
 import { yamlErrors } from '../scripts/check-yaml.ts';
 import { agentSettings, agentsOf, clashes, coAuthored, codingAgentsKnown, placesKnown, synced, technologies } from '../scripts/sync.ts';
 import type { Adapter } from '../.wow/scripts/coding-agents.ts';
@@ -54,6 +55,12 @@ function arrives(): string {
   // The project's own synced copies, stamps included, run from its root
   const skills = run(p, process.execPath, ['.agents/skills/documentation/check-skills.ts']);
   assert.equal(skills.status, 0, skills.err);
+  assert.equal(skills.err, '', "a project isn't warned about wow's skills");
+  // Each copy measures as its source, so none crosses a limit its source doesn't (AC.32.1.2)
+  for (const name of readdirSync(join(p, '.agents/skills'))) {
+    const at = join('.agents/skills', name, 'SKILL.md');
+    assert.deepEqual(size(readFileSync(join(p, at), 'utf8')), size(readFileSync(join(clone, at), 'utf8')), at);
+  }
   const stories = run(p, process.execPath, ['.agents/skills/ux/check-stories.ts']);
   assert.equal(stories.status, 0, stories.err);
   assert.match(stories.out, /no stories to check/);

@@ -63,3 +63,4 @@ criteria of the story of the person it acts for, and no story starts "As a codin
 | 29: The gate reads a command as the shell runs it | [sessions.md](sessions.md) | |
 | 30: The session skill keeps room for the next lesson | [sessions.md](sessions.md) | |
 | 31: Rules said twice are found and decided before each retro | [retro.md](retro.md) | [Before a retro](journeys.md#before-a-retro) |
+| 32: A skill near its limit is seen before a branch crosses it | [sessions.md](sessions.md) | |
